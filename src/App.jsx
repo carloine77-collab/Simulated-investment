@@ -212,7 +212,7 @@ function App(){
         const q=bySymbol.get(p.symbol);
         return q&&!q.stale&&Number.isFinite(q.price)&&q.price>0?{...p,last:q.price}:p;
       })}));
-      const hasStaleQuote=result.quotes.some(q=>q.stale);
+      const hasStaleQuote=Boolean(result.stale)||result.quotes.some(q=>q.stale);
       const hasFailure=(result.errors||[]).length>0;
       const statusError=[
         ...(result.notFound?.length?['未找到：'+result.notFound.join('、')]:[]),
