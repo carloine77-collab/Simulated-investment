@@ -114,7 +114,7 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
       }
     }
     if (!row.source) errors.push('缺少逐证券行情来源：' + String(id || row.symbol || '空值'));
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(row.marketDate || ''))) errors.push('缺少或无效的交易所行情日期：' + String(id || row.symbol || '空值'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(row.marketDate || ''))) errors.push('缺少或无效的交易所行情日期：' + String(id || row.symbol || '空值'));
     if (row.retrievedAt && Number.isNaN(Date.parse(row.retrievedAt))) errors.push('无效的本地采集时间：' + String(id || row.symbol || '空值'));
   }
   return { valid: errors.length === 0, errors, quoteCount: rows.length };
