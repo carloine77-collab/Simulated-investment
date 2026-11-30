@@ -20,10 +20,10 @@ const INITIAL_STOCKS = [
   {symbol:'00700',name:'腾讯控股',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:382.40,change:0.84,sector:'互联网',lot:100,exchange:'香港交易所',desc:'互联网与科技企业。港股每只证券买卖单位可能不同。'},
   {symbol:'09988',name:'阿里巴巴-W',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:118.60,change:-1.24,sector:'互联网',lot:100,exchange:'香港交易所',desc:'电商与云计算企业。'},
   {symbol:'03690',name:'美团-W',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:102.30,change:1.76,sector:'互联网',lot:100,exchange:'香港交易所',desc:'本地生活服务平台。'},
-  {symbol:'AAPL',name:'苹果',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:0.01,currency:'USD',price:271.40,change:0.62,sector:'科技',lot:1,exchange:'NASDAQ',desc:'消费电子与软件服务公司。'},
-  {symbol:'NVDA',name:'英伟达',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:0.01,currency:'USD',price:181.20,change:2.88,sector:'半导体',lot:1,exchange:'NASDAQ',desc:'GPU 与人工智能计算平台供应商。'},
-  {symbol:'MSFT',name:'微软',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:0.01,currency:'USD',price:512.70,change:-0.35,sector:'软件',lot:1,exchange:'NASDAQ',desc:'软件、云服务与人工智能公司。'},
-  {symbol:'TSLA',name:'特斯拉',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:0.01,currency:'USD',price:438.50,change:1.91,sector:'汽车',lot:1,exchange:'NASDAQ',desc:'电动汽车与能源公司。'}
+  {symbol:'AAPL',name:'苹果',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:271.40,change:0.62,sector:'科技',lot:1,exchange:'NASDAQ',desc:'消费电子与软件服务公司。'},
+  {symbol:'NVDA',name:'英伟达',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:181.20,change:2.88,sector:'半导体',lot:1,exchange:'NASDAQ',desc:'GPU 与人工智能计算平台供应商。'},
+  {symbol:'MSFT',name:'微软',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:512.70,change:-0.35,sector:'软件',lot:1,exchange:'NASDAQ',desc:'软件、云服务与人工智能公司。'},
+  {symbol:'TSLA',name:'特斯拉',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:438.50,change:1.91,sector:'汽车',lot:1,exchange:'NASDAQ',desc:'电动汽车与能源公司。'}
 ];
 const FX = {CNY:1,HKD:0.91,USD:7.12};
 const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
