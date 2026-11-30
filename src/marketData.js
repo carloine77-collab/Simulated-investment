@@ -1,5 +1,13 @@
 const PROVIDER_URL = 'https://api.ashareapi.com/v1/quote';
 const SOURCE_LABEL = 'AshareAPI（免费行情）';
+let lastProviderRequestAt = 0;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function respectProviderRateLimit(minIntervalMs) {
+  if (!minIntervalMs) return;
+  const remaining = minIntervalMs - (Date.now() - lastProviderRequestAt);
+  if (remaining > 0) await wait(remaining);
+  lastProviderRequestAt = Date.now();
+}
 
 function providerSymbol(stock) {
   if (stock.providerSymbol) return stock.providerSymbol;
@@ -8,7 +16,7 @@ function providerSymbol(stock) {
   return 'us' + stock.symbol;
 }
 
-export async function fetchMarketQuotes(stocks, fetcher = fetch) {
+export async function fetchMarketQuotes(stocks, fetcher = fetch, options = {}) {
   const uniqueSymbols = [...new Set(stocks.map(providerSymbol))];
   const byProviderSymbol = new Map();
   const notFound = [];
@@ -20,6 +28,7 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
 
   for (let start = 0; start < uniqueSymbols.length; start += 5) {
     const batch = uniqueSymbols.slice(start, start + 5);
+    await respectProviderRateLimit(Number(options.minIntervalMs) || 0);
     const url = PROVIDER_URL + '?code=' + encodeURIComponent(batch.join(','));
     try {
       const response = await fetcher(url, { headers: { Accept: 'application/json' } });
