@@ -212,8 +212,9 @@ function App(){
       try{
         const payload=JSON.parse(String(reader.result||''));
         const incoming=payload.account||payload;
+        const normalized=normalizeAccount(incoming);
         accountRecoverySnapshot=null;
-        setAccount(normalizeAccount(incoming));
+        setAccount(normalized);
         setLearned(Array.isArray(payload.learned)?payload.learned:[]);
         flash('账户备份已导入。');
       }catch(error){flash('导入失败：'+(error?.message||'备份文件无效'));}
@@ -335,7 +336,7 @@ function App(){
     setAccount({...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist],createdAt:new Date().toISOString()});
     flash('已启用新的模拟账户。');
   }
-  function resetAccount(){if(!window.confirm('确定重置模拟账户？持仓、委托和交易记录将被清空。此操作不可撤销。'))return;setAccount({...starter,createdAt:new Date().toISOString()});flash('模拟账户已重置。');}
+  function resetAccount(){if(account.storageRecoveryRequired){activateEmptyAccount();return;}if(!window.confirm('确定重置模拟账户？持仓、委托和交易记录将被清空。此操作不可撤销。'))return;setAccount({...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist],createdAt:new Date().toISOString()});flash('模拟账户已重置。');}
   function exportTrades(){const rows=[['时间','方向','代码','名称','数量','价格','币种','费用','状态'],...account.trades.map(t=>[new Date(t.time).toLocaleString(),t.side,t.symbol,t.name,t.qty,t.price,t.currency,t.fee,t.status])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='模拟交易记录.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   const changeColor=(v)=>v>=0?'positive':'negative';
   const Stat=({label,value,sub,good})=><div className="stat"><div className="muted small">{label}</div><div className="stat-value">{value}</div>{sub&&<div className={'small '+(good===undefined?'muted':good?'positive':'negative')}>{sub}</div>}</div>;
