@@ -88,3 +88,12 @@ test('Chinese exchange instrument names normalize to exact rule categories', () 
   assert.equal(classifySecurity({...shStock,securityType:'交易型货币市场基金'}).sameDayRoundTrip,true);
   assert.equal(classifySecurity({...shStock,securityType:'跨境上市开放式基金'}).sameDayRoundTrip,false);
 });
+
+test('legacy HK position with unknown board lot can only be fully closed', () => {
+  const hk={symbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:false};
+  const position={qty:200,legacyUntrackedQty:200,lots:[]};
+  const partial=validateOrder({stock:hk,side:'卖出',quantity:100,price:100,position,now});
+  const full=validateOrder({stock:hk,side:'卖出',quantity:200,price:100,position,now});
+  assert.equal(partial.valid,false);
+  assert.equal(full.valid,true);
+});
