@@ -159,6 +159,7 @@ function App(){
   const selectedSeries=useMemo(()=>seedSeries(stock.price,stock.change),[stock.symbol,stock.price,stock.change]);
   const watchStocks=stocks.filter(s=>account.watchlist.includes(s.symbol));
   const freshQuoteCount=stocks.filter(s=>s.quoteMode==='external').length;
+  const staleQuoteCount=stocks.filter(s=>s.quoteMode==='stale').length;
   const fmtMoney=(n)=>money(n,'CNY');
   function flash(msg){setNotice(msg);if(noticeTimerRef.current)clearTimeout(noticeTimerRef.current);noticeTimerRef.current=setTimeout(()=>setNotice(''),3200);}
   function quoteTimeLabel(value){
@@ -177,21 +178,40 @@ function App(){
       const result=await fetchMarketQuotes(stocksRef.current);
       if(!result.quotes.length)throw new Error('数据源没有返回可用报价');
       const bySymbol=new Map(result.quotes.map(q=>[q.symbol,q]));
+      const failedSymbols=new Set(result.failedSymbols||[]);
       setStocks(current=>current.map(s=>{
         const q=bySymbol.get(s.symbol);
         if(!q||!Number.isFinite(q.price)||q.price<=0){
-          return s.quoteMode==='external'?{...s,quoteMode:'stale'}:s;
+          const providerCode=providerSymbolForUi(s);
+          return failedSymbols.has(providerCode)&&s.quoteMode==='external'?{...s,quoteMode:'stale',quoteError:result.errors?.join('；')||'该批次行情请求失败'}:s;
         }
-        return {...s,price:q.price,change:Number.isFinite(q.changePercent)?q.changePercent:s.change,quoteTime:q.time||result.updatedAt||null,quoteSource:result.source,quoteMode:result.stale?'stale':'external'};
+        return {
+          ...s,
+          price:q.price,
+          change:Number.isFinite(q.changePercent)?q.changePercent:s.change,
+          quoteTime:q.time||result.updatedAt||null,
+          quoteSource:result.source,
+          quoteMode:q.stale?'stale':'external',
+          quoteStaleAgeSeconds:q.staleAgeSeconds,
+          quoteError:q.staleReason||''
+        };
       }));
       setAccount(current=>({...current,positions:current.positions.map(p=>{
         const q=bySymbol.get(p.symbol);
-        return q&&Number.isFinite(q.price)&&q.price>0?{...p,last:q.price}:p;
+        return q&&!q.stale&&Number.isFinite(q.price)&&q.price>0?{...p,last:q.price}:p;
       })}));
-      setQuoteStatus({mode:result.stale?'stale':'external',updatedAt:result.updatedAt||null,source:result.source,error:[...(result.notFound?.length?['未找到：'+result.notFound.join('、')]:[]),...(result.errors||[])].join('；')});
-      flash(result.stale?'数据源返回的报价已标记为过期，不能用于新交易。':'外部报价已更新；请留意每只证券的报价时间。');
+      const hasStaleQuote=result.quotes.some(q=>q.stale);
+      const hasFailure=(result.errors||[]).length>0;
+      const statusError=[
+        ...(result.notFound?.length?['未找到：'+result.notFound.join('、')]:[]),
+        ...(result.errors||[]),
+        ...(result.diagnostics||[]).filter(d=>d.reason).map(d=>d.reason),
+        ...(result.diagnostics||[]).filter(d=>d.staleAgeSeconds!=null).map(d=>'数据滞后 '+d.staleAgeSeconds+' 秒')
+      ];
+      setQuoteStatus({mode:hasStaleQuote||hasFailure?'stale':'external',updatedAt:result.updatedAt||null,source:result.source,error:[...new Set(statusError)].join('；')});
+      flash(hasStaleQuote||hasFailure?'部分行情已过期或刷新失败；只有成功更新的证券可以交易。':'外部报价已更新；请留意每只证券的报价时间。');
     }catch(error){
-      setStocks(current=>current.map(s=>s.quoteMode==='external'?{...s,quoteMode:'stale'}:s));
+      setStocks(current=>current.map(s=>s.quoteMode==='external'?{...s,quoteMode:'stale',quoteError:error?.message||'行情刷新失败'}:s));
       setQuoteStatus(current=>({...current,mode:current.mode==='external'?'stale':current.mode,error:error?.message||'行情服务暂时不可用'}));
       flash('行情更新失败，保留已有报价；旧报价已禁止用于新交易。');
     }finally{
@@ -351,7 +371,7 @@ function App(){
       <aside className={'sidebar '+(sideOpen?'open':'')}><div className="account-mini"><div className="muted small">模拟账户 · 总资产</div><div className="account-mini-value">{fmtMoney(total)}</div><div className={'small '+changeColor(pnl)}>{pnl>=0?'+':''}{fmtMoney(pnl)} 持仓浮动</div></div><div className="nav-label">投资工作台</div>{navItems.map(([label,Icon])=><button key={label} className={'nav-item '+(tab===label?'active':'')} onClick={()=>{setTab(label);setSideOpen(false);}}><Icon size={18}/>{label}{label==='自选股'&&<span className="nav-count">{account.watchlist.length}</span>}</button>)}<div className="sidebar-bottom"><div className="data-note"><ShieldCheck size={16}/><span>虚拟资金，不连接真实券商</span></div><button className="nav-item" onClick={()=>setModal('settings')}><Settings2 size={18}/>账户设置</button><button className="nav-item" onClick={()=>setTab('新手课堂')}><CircleHelp size={18}/>帮助与规则</button></div></aside>
       <main className="main-content">
         <div className="page-heading"><div><div className="eyebrow">PAPER INVESTMENT WORKSPACE</div><h1>{tab}</h1><p>{tab==='总览'?'跨市场观察账户资产、市场行情与投资动态。':tab==='行情中心'?'搜索并研究 A 股、港股和美股的证券信息。':tab==='新手课堂'?'从基础概念开始，理解市场、订单和风险。':'查看模拟账户数据与投资表现。'}</p></div><div className="heading-actions"><button className="btn secondary" onClick={()=>setModal('exchange')}><ArrowLeftRight size={16}/>模拟换汇</button><button className="btn primary" onClick={()=>openTrade('买入',stock)}><Plus size={16}/>买入股票</button></div></div>
-        {tab==='总览'&&<><div className="notice-banner"><div className="notice-icon"><Activity size={19}/></div><div><b>{quoteStatus.mode==='external'?'已取得部分外部报价':quoteStatus.mode==='stale'?'行情数据可能过期':'当前使用演示行情'}</b><span>{quoteStatus.mode==='external'?'数据由第三方接口转发腾讯财经报价，非官方授权行情，可能延迟；数据源时间：'+quoteTimeLabel(quoteStatus.updatedAt)+'。只有明确标记为外部且未过期的证券才允许模拟交易。':quoteStatus.mode==='stale'?'外部行情刷新失败或数据源标记过期，页面保留最后一次报价；旧报价不能用于新交易。'+(quoteStatus.error?' 原因：'+quoteStatus.error:''):'尚未取得外部报价，当前显示内置示例数据；演示价格不能用于模拟成交。'+(quoteStatus.error?' 原因：'+quoteStatus.error:'')}</span></div><button onClick={refreshQuotes} disabled={quoteLoading}>{quoteLoading?'更新中':'刷新行情'} <RefreshCw size={15}/></button></div>
+        {tab==='总览'&&<><div className="notice-banner"><div className="notice-icon"><Activity size={19}/></div><div><b>{quoteStatus.mode==='external'?'已取得部分外部报价':quoteStatus.mode==='stale'?'行情数据可能过期':'当前使用演示行情'}</b><span>{quoteStatus.mode==='external'?'数据由第三方接口转发腾讯财经报价，非官方授权行情，可能延迟；数据源时间：'+quoteTimeLabel(quoteStatus.updatedAt)+'。只有明确标记为外部且未过期的证券才允许模拟交易。':quoteStatus.mode==='stale'?'外部行情刷新失败或数据源标记过期，页面保留最后一次报价；旧报价不能用于新交易。'+(quoteStatus.error?' 诊断：'+quoteStatus.error:''):'尚未取得外部报价，当前显示内置示例数据；演示价格不能用于模拟成交。'+(quoteStatus.error?' 诊断：'+quoteStatus.error:'')+(staleQuoteCount?'；过期证券 '+staleQuoteCount+' 只':'')+(freshQuoteCount?'；可用外部报价 '+freshQuoteCount+' 只':'')}</span></div><button onClick={refreshQuotes} disabled={quoteLoading}>{quoteLoading?'更新中':'刷新行情'} <RefreshCw size={15}/></button></div>
           <section className="stats-grid"><Stat label="账户总资产（折合人民币）" value={fmtMoney(total)} sub={'初始本金 '+fmtMoney(account.initialBase)}/><Stat label="持仓市值" value={fmtMoney(positionsValue)} sub={account.positions.length+' 只证券'}/><Stat label="可用现金（折合人民币）" value={fmtMoney(availableCashValue)} sub={'CNY '+fmt(account.cash.CNY)+' · HKD '+fmt(account.cash.HKD)+' · USD '+fmt(account.cash.USD)+' · 待交收 '+fmtMoney(pendingCashValue)}/><Stat label="累计收益率" value={pct(totalReturn)} sub={(totalReturn>=0?'较初始本金增加 ':'较初始本金减少 ')+fmtMoney(Math.abs(total-account.initialBase))} good={totalReturn>=0}/></section>
           <div className="dashboard-grid"><section className="panel asset-panel"><div className="panel-head"><div><h2>资产概览</h2><span className="muted small">按当前报价估值 · {fxData.status==='reference'?'Frankfurter 参考汇率 '+fxData.date:fxData.status==='stale'?'参考汇率暂不可刷新':'示例汇率'}</span></div><button className="text-btn" onClick={()=>setTab('投资分析')}>资产分析 <ChevronDown size={14}/></button></div><div className="asset-chart-wrap"><div className="donut"><div><b>{account.positions.length}</b><span>持仓数量</span></div></div><div className="asset-legend"><div><i className="dot cash-dot"/><span>可用现金</span><b>{fmtMoney(availableCashValue)}</b></div><div><i className="dot cash-dot"/><span>待交收资金</span><b>{fmtMoney(pendingCashValue)}</b></div><div><i className="dot stock-dot"/><span>证券市值</span><b>{fmtMoney(positionsValue)}</b></div><div className="legend-total"><span>账户净资产</span><b>{fmtMoney(total)}</b></div></div></div><div className="currency-strip">{['CNY','HKD','USD'].map(c=><div key={c}><span className="muted small">{c} 现金</span><b>{money(account.cash[c],c)}</b></div>)}</div></section>
           <section className="panel market-panel"><div className="panel-head"><div><h2>全球市场</h2><span className="muted small">示例指数数据 · 非实时</span></div><Globe2 size={18} className="muted"/></div><div className="index-row"><div><b>上证指数</b><span className="muted small">000001 · SH</span></div><strong>3,892.45</strong><span className="positive">+0.48%</span></div><div className="index-row"><div><b>恒生指数</b><span className="muted small">HSI · HK</span></div><strong>25,612.80</strong><span className="negative">−0.21%</span></div><div className="index-row"><div><b>纳斯达克</b><span className="muted small">IXIC · US</span></div><strong>22,781.16</strong><span className="positive">+0.73%</span></div><div className="market-foot"><Clock3 size={14}/>市场状态需以交易所日历和实际行情源为准</div></section></div>
