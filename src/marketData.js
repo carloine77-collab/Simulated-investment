@@ -13,8 +13,10 @@ export async function fetchMarketQuotes(stocks) {
   const response = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error('行情服务返回 HTTP ' + response.status);
   const payload = await response.json();
-  if (payload.code !== undefined && Number(payload.code) !== 0) {
-    throw new Error(payload.message || '行情服务暂不可用');
+  // Miao API's public endpoints may use either 0 or HTTP-style 200 for success.
+  // Treat other explicit codes as provider errors instead of silently parsing an error payload.
+  if (payload.code !== undefined && ![0, 200].includes(Number(payload.code))) {
+    throw new Error(payload.message || '行情服务暂不可用（状态码：' + payload.code + '）');
   }
   const data = payload.data || payload;
   const rows = Array.isArray(data.quotes) ? data.quotes : [];
