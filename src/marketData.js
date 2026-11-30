@@ -8,21 +8,36 @@ function providerSymbol(stock) {
   return 'us' + stock.symbol;
 }
 
-export async function fetchMarketQuotes(stocks) {
-  const symbols = stocks.map(providerSymbol);
-  const requestSymbols=symbols.slice(0,30);
-  const url = PROVIDER_URL + '?symbols=' + encodeURIComponent(requestSymbols.join(','));
-  const response = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error('行情服务返回 HTTP ' + response.status);
-  const payload = await response.json();
-  // Miao API's public endpoints may use either 0 or HTTP-style 200 for success.
-  // Treat other explicit codes as provider errors instead of silently parsing an error payload.
-  if (payload.code !== undefined && ![0, 200].includes(Number(payload.code))) {
-    throw new Error(payload.message || '行情服务暂不可用（状态码：' + payload.code + '）');
+export async function fetchMarketQuotes(stocks, fetcher = fetch) {
+  const uniqueSymbols = [...new Set(stocks.map(providerSymbol))];
+  const byProviderSymbol = new Map();
+  const notFound = [];
+  const errors = [];
+  let updatedAt = null;
+  let stale = false;
+
+  for (let start = 0; start < uniqueSymbols.length; start += 30) {
+    const batch = uniqueSymbols.slice(start, start + 30);
+    const url = PROVIDER_URL + '?symbols=' + encodeURIComponent(batch.join(','));
+    try {
+      const response = await fetcher(url, { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('行情服务返回 HTTP ' + response.status);
+      const payload = await response.json();
+      if (payload.code !== undefined && ![0, 200].includes(Number(payload.code))) {
+        throw new Error(payload.message || '行情服务暂不可用（状态码：' + payload.code + '）');
+      }
+      const data = payload.data || payload;
+      const rows = Array.isArray(data.quotes) ? data.quotes : [];
+      rows.forEach(row => byProviderSymbol.set(String(row.symbol || '').toLowerCase(), row));
+      if (Array.isArray(data.notFound)) notFound.push(...data.notFound);
+      updatedAt = payload.updatedAt || data.updatedAt || updatedAt;
+      stale = stale || Boolean(payload.stale || data.stale);
+    } catch (error) {
+      errors.push(error?.message || '行情请求失败');
+      stale = true;
+    }
   }
-  const data = payload.data || payload;
-  const rows = Array.isArray(data.quotes) ? data.quotes : [];
-  const byProviderSymbol = new Map(rows.map(row => [String(row.symbol || '').toLowerCase(), row]));
+
   const quotes = stocks.flatMap(stock => {
     const row = byProviderSymbol.get(providerSymbol(stock).toLowerCase());
     if (!row) return [];
@@ -37,19 +52,14 @@ export async function fetchMarketQuotes(stocks) {
       time: row.time || null
     }];
   });
-  return {
-    quotes,
-    notFound: Array.isArray(data.notFound) ? data.notFound : [],
-    updatedAt: payload.updatedAt || data.updatedAt || null,
-    stale: Boolean(payload.stale || data.stale),
-    source: SOURCE_LABEL
-  };
+  if (uniqueSymbols.length && !quotes.length && errors.length) throw new Error(errors.join('；'));
+  return { quotes, notFound, updatedAt, stale, errors, source: SOURCE_LABEL };
 }
 
-export async function searchMarketStocks(keyword) {
+export async function searchMarketStocks(keyword, fetcher = fetch) {
   const q=String(keyword||'').trim();
   if(q.length<2)return [];
-  const response=await fetch('https://api.miao.club/api/stock/search?q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});
+  const response=await fetcher('https://api.miao.club/api/stock/search?q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('证券搜索服务返回 HTTP '+response.status);
   const payload=await response.json();
   if(payload.code!==undefined&&![0,200].includes(Number(payload.code)))throw new Error(payload.message||'证券搜索服务暂不可用');
@@ -65,12 +75,12 @@ export async function searchMarketStocks(keyword) {
     const currency=market==='港股'?'HKD':market==='美股'?'USD':code.startsWith('900')?'USD':code.startsWith('200')?'HKD':'CNY';
     const exchange=prefix==='sh'?'上交所':prefix==='sz'?'深交所':prefix==='bj'?'北交所':prefix==='hk'?'香港交易所':'美国市场';
     const typeName=String(row.typeName||'未分类');
-    const typeMap={'股票':'EQUITY','普通股':'EQUITY','ETF':'EQUITY_ETF','股票ETF':'EQUITY_ETF','债券ETF':'BOND_ETF','债券交易型开放式指数基金':'BOND_ETF','货币ETF':'MONEY_MARKET_FUND','货币市场基金':'MONEY_MARKET_FUND','交易型货币市场基金':'MONEY_MARKET_FUND','黄金ETF':'GOLD_ETF','黄金交易型开放式证券投资基金':'GOLD_ETF','商品期货ETF':'COMMODITY_FUTURES_ETF','商品期货交易型开放式指数基金':'COMMODITY_FUTURES_ETF','跨境ETF':'CROSS_BORDER_ETF','跨境交易型开放式指数基金':'CROSS_BORDER_ETF','跨境LOF':'CROSS_BORDER_LOF','跨境上市开放式基金':'CROSS_BORDER_LOF','权证':'WARRANT','债券':'BOND','指数':'INDEX','基金':'FUND','期货':'FUTURE'};
+    const typeMap={'A股':'EQUITY','股票':'EQUITY','普通股':'EQUITY','B股':'B_SHARE','ETF':'EQUITY_ETF','股票ETF':'EQUITY_ETF','债券ETF':'BOND_ETF','债券交易型开放式指数基金':'BOND_ETF','货币ETF':'MONEY_MARKET_FUND','货币市场基金':'MONEY_MARKET_FUND','交易型货币市场基金':'MONEY_MARKET_FUND','黄金ETF':'GOLD_ETF','黄金交易型开放式证券投资基金':'GOLD_ETF','商品期货ETF':'COMMODITY_FUTURES_ETF','商品期货交易型开放式指数基金':'COMMODITY_FUTURES_ETF','跨境ETF':'CROSS_BORDER_ETF','跨境交易型开放式指数基金':'CROSS_BORDER_ETF','跨境LOF':'CROSS_BORDER_LOF','跨境上市开放式基金':'CROSS_BORDER_LOF','权证':'WARRANT','债券':'BOND','指数':'INDEX','基金':'FUND','期货':'FUTURE'};
     const securityType=typeMap[typeName]||'UNKNOWN';
-    const tradable=['EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF','COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF','WARRANT'].includes(securityType);
+    const tradable=['EQUITY','B_SHARE','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF','COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF','WARRANT'].includes(securityType);
     const providerLot=Number(row.lotSize??row.lot??row.unit);
     const lot=Number.isInteger(providerLot)&&providerLot>0?providerLot:market==='A股'&&securityType==='EQUITY'?100:market==='美股'&&securityType==='EQUITY'?1:null;
     const lotVerified=(Number.isInteger(providerLot)&&providerLot>0)||(market==='A股'&&securityType==='EQUITY')||(market==='美股'&&securityType==='EQUITY');
-    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot,lotVerified,tickSize:market==='A股'&&securityType==='EQUITY'?0.01:null,sector:'未分类',securityType,tradable,desc:'来自第三方证券搜索结果。证券类别：'+typeName+'；未知类别、港股交易单位或价格最小变动单位未核实的证券不会开放交易。',quoteMode:'demo'}];
+    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,price:0,change:0,name:String(row.name||row.enName||code),market,currency,exchange,lot,lotVerified,tickSize:market==='A股'&&securityType==='EQUITY'?0.01:null,sector:'未分类',securityType,tradable,desc:'来自第三方证券搜索结果。证券类别：'+typeName+'；未知类别、港股交易单位或价格最小变动单位未核实的证券不会开放交易。',quoteMode:'demo'}];
   });
 }
