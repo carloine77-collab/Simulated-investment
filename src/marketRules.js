@@ -74,13 +74,13 @@ export function classifySecurity(stock = {}) {
     market === 'A股' ? (stock.lotVerified !== false && lotSize !== null) :
     market === '美股' ? lotSize === 1 : false;
   const tickSize = Number(stock.tickSize) > 0 ? Number(stock.tickSize) :
-    market === 'A股' ? 0.01 : market === '港股' ? null : 0.01;
+    market === 'A股' && instrumentType === 'EQUITY' ? 0.01 : null;
 
   return {
     market, exchange, instrumentType, isTradable, sameDayRoundTrip, roundTripBasis,
     settlementDays, settlementLabel: 'T+' + settlementDays,
     lotSize, lotVerified, tickSize,
-    tickVerified: Number(stock.tickSize) > 0 || market === 'A股' || market === '美股',
+    tickVerified: Number(stock.tickSize) > 0,
     timezone: MARKET_TIMEZONES[market] || null
   };
 }
