@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchMarketQuotes, searchMarketStocks } from './marketData.js';
 
-test('quote requests are split into batches of at most 30 symbols', async () => {
+test('quote requests are split into batches of at most five symbols', async () => {
   const stocks=Array.from({length:31},(_,i)=>{
     const code=String(600000+i);
     return {symbol:code,market:'A股',exchange:'上交所',providerSymbol:'sh'+code};
@@ -78,4 +78,44 @@ test('AshareAPI historical rows select the newest quote and derive change from p
   assert.equal(result.quotes[0].prevClose,1472.36);
   assert.ok(Math.abs(result.quotes[0].changePercent-((1465.5/1472.36-1)*100))<1e-10);
   assert.equal(result.quotes[0].time,'2026-11-30');
+});
+
+
+test('stale and degraded provider metadata is retained per quote with diagnostics', async () => {
+  const stocks=[
+    {symbol:'600519',market:'A股',exchange:'上交所',providerSymbol:'sh600519'},
+    {symbol:'000001',market:'A股',exchange:'深交所',providerSymbol:'sz000001'}
+  ];
+  const fakeFetch=async()=>({ok:true,json:async()=>({
+    ok:true,stale:true,degraded:true,stale_age_s:420,reason:'upstream cache is old',
+    data:[
+      {symbol:'sh600519',date:'2026-11-30',last:'1465.50'},
+      {symbol:'sz000001',date:'2026-11-30',last:'11.20'}
+    ]
+  })});
+  const result=await fetchMarketQuotes(stocks,fakeFetch);
+  assert.equal(result.stale,true);
+  assert.equal(result.quotes.length,2);
+  assert.ok(result.quotes.every(q=>q.stale));
+  assert.ok(result.quotes.every(q=>q.staleAgeSeconds===420));
+  assert.equal(result.diagnostics[0].reason,'upstream cache is old');
+});
+
+test('failed batch identifies only its own symbols while preserving other batch quotes', async () => {
+  const stocks=Array.from({length:6},(_,i)=>({
+    symbol:String(600000+i),market:'A股',exchange:'上交所',
+    providerSymbol:'sh'+String(600000+i)
+  }));
+  let calls=0;
+  const fakeFetch=async url=>{
+    calls++;
+    if(calls===2)return {ok:false,status:429,json:async()=>({message:'rate limit'})};
+    const symbols=new URL(url).searchParams.get('code').split(',');
+    return {ok:true,json:async()=>({ok:true,data:symbols.map(symbol=>({symbol,date:'2026-11-30',last:'10'}))})};
+  };
+  const result=await fetchMarketQuotes(stocks,fakeFetch);
+  assert.equal(result.quotes.length,5);
+  assert.deepEqual(result.failedSymbols,['sh600005']);
+  assert.equal(result.quotes.every(q=>!q.stale),true);
+  assert.match(result.errors[0],/HTTP 429/);
 });
