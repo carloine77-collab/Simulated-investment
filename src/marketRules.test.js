@@ -107,3 +107,9 @@ test('B shares become resellable on the next trading day but use T+3 settlement'
   assert.equal(getSellableQuantity(position,bShare,now),100);
   assert.equal(settlementDateFor(bShare,new Date('2026-11-27T02:00:00.000Z')),'2026-12-02');
 });
+
+test('orders without a positive quote are rejected', () => {
+  const result=validateOrder({stock:shStock,side:'买入',quantity:100,price:0,now});
+  assert.equal(result.valid,false);
+  assert.match(result.reason,/有效成交价格/);
+});
