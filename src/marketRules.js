@@ -68,7 +68,8 @@ export function classifySecurity(stock = {}) {
   const isTradable = stock.tradable !== false && ['EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF',
     'COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF','WARRANT','B_SHARE'].includes(instrumentType);
 
-  const settlementDays = market === '港股' ? 2 : market === '美股' ? 1 : 1;
+  const resaleDays = instrumentType === 'B_SHARE' ? 1 : market === '港股' || market === '美股' ? 0 : 1;
+  const settlementDays = instrumentType === 'B_SHARE' ? 3 : market === '港股' ? 2 : 1;
   const lotSize = Number.isInteger(Number(stock.lot)) && Number(stock.lot) > 0 ? Number(stock.lot) : null;
   const lotVerified = market === '港股' ? stock.lotVerified === true :
     market === 'A股' ? (stock.lotVerified !== false && lotSize !== null) :
@@ -78,7 +79,7 @@ export function classifySecurity(stock = {}) {
 
   return {
     market, exchange, instrumentType, isTradable, sameDayRoundTrip, roundTripBasis,
-    settlementDays, settlementLabel: 'T+' + settlementDays,
+    resaleDays, settlementDays, settlementLabel: 'T+' + settlementDays,
     lotSize, lotVerified, tickSize,
     tickVerified: Number(stock.tickSize) > 0,
     timezone: MARKET_TIMEZONES[market] || null
@@ -120,7 +121,7 @@ function lotIsSettled(lot, profile, now) {
   const acquired = new Date(lot.acquiredAt);
   if (Number.isNaN(acquired.getTime())) return false;
   const acquiredDate = marketDate(acquired, profile.market);
-  const eligibleDate = addBusinessDays(acquiredDate, profile.settlementDays);
+  const eligibleDate = addBusinessDays(acquiredDate, profile.resaleDays);
   return marketDate(now, profile.market) >= eligibleDate;
 }
 
