@@ -198,14 +198,15 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
 
   if (!profile.isTradable) return { valid: false, reason: '证券类别未确认或不支持模拟交易。', profile, session, sellableQty };
   if (!Number.isInteger(qty) || qty <= 0) return { valid: false, reason: '委托数量必须是正整数。', profile, session, sellableQty };
-  if (!profile.lotVerified) return { valid: false, reason: '该证券交易单位尚未核实，暂不允许模拟成交。', profile, session, sellableQty };
+  const legacyHKFullClose = profile.market === '港股' && side === '卖出' && position && qty === Number(position.qty) && !profile.lotVerified;
+  if (!profile.lotVerified && !legacyHKFullClose) return { valid: false, reason: '该证券交易单位尚未核实，暂不允许模拟成交；旧港股持仓仅允许一次性全部卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > sellableQty) return { valid: false, reason: '当前可卖数量为 ' + sellableQty + ' 股；未交收的买入证券不能卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > (Number(position?.qty) || 0)) return { valid: false, reason: '持仓数量不足。', profile, session, sellableQty };
   if (profile.market === 'A股' && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty && qty === (Number(position?.qty) || 0))) {
     return { valid: false, reason: 'A 股买入须按 100 股整数倍；卖出零股须一次性卖出全部已持有且可卖的余股。', profile, session, sellableQty };
   }
-  if (profile.market === '港股' && (!profile.lotVerified || !profile.lotSize || qty % profile.lotSize !== 0)) {
-    return { valid: false, reason: '港股必须按该证券已核实的每手买卖单位委托。', profile, session, sellableQty };
+  if (profile.market === '港股' && !legacyHKFullClose && (!profile.lotVerified || !profile.lotSize || qty % profile.lotSize !== 0)) {
+    return { valid: false, reason: '港股必须按该证券已核实的每手买卖单位委托；旧持仓单位未核实时仅允许一次性全部卖出。', profile, session, sellableQty };
   }
   if (profile.market === '美股' && qty % 1 !== 0) return { valid: false, reason: '当前模拟账户仅支持整数股，不支持碎股委托。', profile, session, sellableQty };
   if (orderType === '限价单') {
