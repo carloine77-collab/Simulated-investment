@@ -55,3 +55,22 @@ export function loadFxData(){
   }catch{}
   return {rates:FALLBACK_FX,date:null,status:'demo',source:'内置示例汇率'};
 }
+
+export function createAccountBackup(account, learned = []) {
+  if (!account || account.storageRecoveryRequired) throw new Error('账户存档尚未恢复，不能生成覆盖性备份。');
+  return {
+    format: 'papertrade-backup-v1',
+    exportedAt: new Date().toISOString(),
+    account,
+    learned: Array.isArray(learned) ? learned : []
+  };
+}
+
+export function restoreAccountBackup(payload) {
+  if (!payload || typeof payload !== 'object') throw new Error('备份文件格式无效。');
+  const incoming = payload.account || payload;
+  return {
+    account: normalizeAccount(incoming),
+    learned: Array.isArray(payload.learned) ? payload.learned.filter(x => typeof x === 'string') : []
+  };
+}
