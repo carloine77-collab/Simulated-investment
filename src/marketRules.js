@@ -23,13 +23,13 @@ function normalizeType(value) {
     '货币ETF': 'MONEY_MARKET_FUND', '货币市场基金': 'MONEY_MARKET_FUND', '交易型货币市场基金': 'MONEY_MARKET_FUND',
     '黄金ETF': 'GOLD_ETF', '黄金交易型开放式证券投资基金': 'GOLD_ETF', '商品期货ETF': 'COMMODITY_FUTURES_ETF', '商品期货交易型开放式指数基金': 'COMMODITY_FUTURES_ETF',
     '跨境ETF': 'CROSS_BORDER_ETF', '跨境交易型开放式指数基金': 'CROSS_BORDER_ETF', '跨境LOF': 'CROSS_BORDER_LOF', '跨境上市开放式基金': 'CROSS_BORDER_LOF',
-    '权证': 'WARRANT', '债券': 'BOND', '指数': 'INDEX',
+    '权证': 'WARRANT', 'B股': 'B_SHARE', '债券': 'BOND', '指数': 'INDEX',
     '基金': 'FUND', '期货': 'FUTURE', '未分类': 'UNKNOWN'
   };
   return aliases[raw] || ([
     'EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF',
     'COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF',
-    'WARRANT','BOND','INDEX','FUND','FUTURE','UNKNOWN'
+    'WARRANT','B_SHARE','BOND','INDEX','FUND','FUTURE','UNKNOWN'
   ].includes(raw) ? raw : 'UNKNOWN');
 }
 
