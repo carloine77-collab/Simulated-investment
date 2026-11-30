@@ -1,11 +1,11 @@
-import sse from './data/sse.json';
-import szse from './data/szse.json';
-import bse from './data/bse.json';
-import hkex from './data/hkex.json';
-import nasdaq from './data/nasdaq.json';
-import nyse from './data/nyse.json';
-import amex from './data/amex.json';
-import snapshot from './data/market-snapshot.json';
+import sse from './data/sse.json' assert { type: 'json' };
+import szse from './data/szse.json' assert { type: 'json' };
+import bse from './data/bse.json' assert { type: 'json' };
+import hkex from './data/hkex.json' assert { type: 'json' };
+import nasdaq from './data/nasdaq.json' assert { type: 'json' };
+import nyse from './data/nyse.json' assert { type: 'json' };
+import amex from './data/amex.json' assert { type: 'json' };
+import snapshot from './data/market-snapshot.json' assert { type: 'json' };
 
 export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
 export const MARKET_SNAPSHOT = snapshot;
@@ -84,13 +84,19 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
   const seen = new Set();
   const errors = [];
   for (const row of rows) {
-    const id = row.id || row.symbol;
-    if (!id || seen.has(id)) errors.push('证券标识缺失或重复：' + String(id || '空值'));
-    seen.add(id);
-    if (!ids.has(id) && !securities.some(s => s.symbol === row.symbol)) errors.push('行情对应的证券不在主数据库：' + id);
-    if (!Number.isFinite(Number(row.price)) || Number(row.price) <= 0) errors.push('无效价格：' + id);
-    if (row.changePercent != null && !Number.isFinite(Number(row.changePercent))) errors.push('无效涨跌幅：' + id);
-    if (row.volume != null && (!Number.isFinite(Number(row.volume)) || Number(row.volume) < 0)) errors.push('无效成交量：' + id);
+    const id = row.id;
+    if (!id) errors.push('行情记录缺少证券主键');
+    if (id && seen.has(id)) errors.push('证券标识重复：' + id);
+    if (id) seen.add(id);
+    if (id && !ids.has(id)) errors.push('行情对应的证券主键不在主数据库：' + id);
+    if (!Number.isFinite(Number(row.price)) || Number(row.price) <= 0) errors.push('无效价格：' + String(id || row.symbol || '空值'));
+    for (const field of ['changePercent','prevClose','open','high','low','volume','turnover']) {
+      if (row[field] != null && (!Number.isFinite(Number(row[field])) || (['volume','turnover'].includes(field) && Number(row[field]) < 0))) {
+        errors.push('无效行情字段 ' + field + '：' + String(id || row.symbol || '空值'));
+      }
+    }
+    if (!row.source) errors.push('缺少逐证券行情来源：' + String(id || row.symbol || '空值'));
+    if (!row.marketDate) errors.push('缺少交易所行情日期：' + String(id || row.symbol || '空值'));
   }
   return { valid: errors.length === 0, errors, quoteCount: rows.length };
 }
