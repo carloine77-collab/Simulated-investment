@@ -29,7 +29,7 @@ function normalizeType(value) {
   return aliases[raw] || ([
     'EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF',
     'COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF',
-    'WARRANT','B_SHARE','BOND','INDEX','FUND','FUTURE','UNKNOWN'
+    'WARRANT','B_SHARE','BOND','INDEX','FUND','FUTURE','ADR','REIT','PREFERRED','RIGHT','UNIT','UNKNOWN'
   ].includes(raw) ? raw : 'UNKNOWN');
 }
 
@@ -66,7 +66,7 @@ export function classifySecurity(stock = {}) {
   }
 
   const isTradable = stock.tradable !== false && ['EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF',
-    'COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF','WARRANT','B_SHARE'].includes(instrumentType);
+    'COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF','WARRANT','B_SHARE','ADR','REIT','PREFERRED','FUND'].includes(instrumentType);
 
   const resaleDays = instrumentType === 'B_SHARE' ? 1 : market === '港股' || market === '美股' ? 0 : 1;
   const settlementDays = instrumentType === 'B_SHARE' ? 3 : market === '港股' ? 2 : 1;
