@@ -50,7 +50,7 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
         diagnostics.push({
           symbols: batch,
           stale: batchStale || batchDegraded,
-          staleAgeSeconds: Number.isFinite(Number(staleAge)) ? Number(staleAge) : null,
+          staleAgeSeconds: staleAge != null && Number.isFinite(Number(staleAge)) ? Number(staleAge) : null,
           degraded: batchDegraded,
           reason: String(reason || '')
         });
@@ -79,7 +79,7 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
           prevClose: Number.isFinite(previousClose) && previousClose > 0 ? previousClose : null,
           time: latest.date || latest.time || null,
           stale: batchStale || batchDegraded || Boolean(latest.stale),
-          staleAgeSeconds: Number.isFinite(Number(latest.stale_age_s ?? staleAge)) ? Number(latest.stale_age_s ?? staleAge) : null,
+          staleAgeSeconds: (latest.stale_age_s ?? staleAge) != null && Number.isFinite(Number(latest.stale_age_s ?? staleAge)) ? Number(latest.stale_age_s ?? staleAge) : null,
           staleReason: String(latest.reason || reason || '')
         });
       });
