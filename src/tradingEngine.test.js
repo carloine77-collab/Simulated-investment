@@ -7,7 +7,7 @@ const stock = {
   symbol:'600519', displaySymbol:'600519', name:'贵州茅台',
   market:'A股', currency:'CNY', exchange:'上交所',
   securityType:'EQUITY', lot:100, lotVerified:true, tickSize:0.01,
-  price:100, quoteMode:'external'
+  price:100, quoteMode:'snapshot'
 };
 const account = () => ({
   cash:{CNY:100000,HKD:0,USD:0}, positions:[], orders:[], trades:[],
