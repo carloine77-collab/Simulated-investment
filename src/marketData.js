@@ -1,12 +1,12 @@
-import sse from './data/sse.json' assert { type: 'json' };
-import szse from './data/szse.json' assert { type: 'json' };
-import bse from './data/bse.json' assert { type: 'json' };
-import hkex from './data/hkex.json' assert { type: 'json' };
-import nasdaq from './data/nasdaq.json' assert { type: 'json' };
-import nyse from './data/nyse.json' assert { type: 'json' };
-import amex from './data/amex.json' assert { type: 'json' };
-import snapshot from './data/market-snapshot.json' assert { type: 'json' };
-import masterManifest from './data/security-master-manifest.json' assert { type: 'json' };
+import sse from './data/sse.json' with { type: 'json' };
+import szse from './data/szse.json' with { type: 'json' };
+import bse from './data/bse.json' with { type: 'json' };
+import hkex from './data/hkex.json' with { type: 'json' };
+import nasdaq from './data/nasdaq.json' with { type: 'json' };
+import nyse from './data/nyse.json' with { type: 'json' };
+import amex from './data/amex.json' with { type: 'json' };
+import snapshot from './data/market-snapshot.json' with { type: 'json' };
+import masterManifest from './data/security-master-manifest.json' with { type: 'json' };
 
 export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
 export const MARKET_SNAPSHOT = snapshot;
