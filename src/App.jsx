@@ -274,7 +274,7 @@ function App(){
     if(!profile.isTradable){flash('证券类别尚未确认或不支持模拟交易，不能按普通股票规则处理。');return;}
     if(side==='买入'&&!profile.lotVerified){flash('该证券交易单位尚未核实，暂不允许模拟买入。');return;}
     if(s.quoteMode==='stale'){flash('该证券报价已过期，请刷新行情后再交易。');return;}
-    if(s.quoteMode!=='external'&&!window.confirm('该证券目前只有内置演示价格，并非真实市场报价。是否仍按演示价格进行模拟交易？'))return;
+    if(s.quoteMode!=='external'){flash('该证券尚未取得有效外部报价，演示价格不能用于模拟交易。请先刷新行情。');return;}
     if(!stocksRef.current.some(item=>item.symbol===s.symbol))setStocks(current=>[...current,{...s,price:s.last||s.price||0,change:0,quoteMode:s.quoteMode||'demo',desc:s.desc||'从本地账户恢复的持仓证券。'}]);
     setSelected(s.symbol);setTradeSide(side);setQuantity(String(profile.lotSize||1));setLimitPrice(String(s.price.toFixed(2)));setOrderType('市价单');setModal('trade');
   }
@@ -286,7 +286,7 @@ function App(){
     if(!validation.valid){flash(validation.reason);return;}
     if(!Number.isFinite(Number(stock.price))||Number(stock.price)<=0){flash('当前没有有效成交报价，已阻止模拟成交。');return;}
     if(stock.quoteMode==='stale'){flash('当前证券报价已过期，已阻止模拟成交。');return;}
-    if(stock.quoteMode!=='external'&&!window.confirm('当前成交价为内置演示价格，不代表市场价格。确认继续模拟成交？'))return;
+    if(stock.quoteMode!=='external'){flash('当前证券没有有效外部报价，已阻止模拟成交。请先刷新行情。');return;}
     const marketable=orderType==='市价单'||(tradeSide==='买入'?requestedPrice>=stock.price:requestedPrice<=stock.price);
     if(!marketable){
       const order={id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,limitPrice:requestedPrice,currency:stock.currency,time:now.toISOString(),status:'等待触发',settlementCycle:validation.profile.settlementLabel};
