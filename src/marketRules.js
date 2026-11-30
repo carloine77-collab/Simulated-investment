@@ -1,5 +1,3 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 const A_SHARE_INTRADAY_TYPES = new Set([
   'BOND_ETF',
   'MONEY_MARKET_FUND',
@@ -39,10 +37,10 @@ export function classifySecurity(stock = {}) {
   const market = stock.market;
   const code = String(stock.displaySymbol || stock.symbol || '').replace(/^\D+/, '');
   let instrumentType = normalizeType(stock.securityType);
-  const hasExplicitType = Boolean(stock.securityType && !['未分类', 'UNKNOWN'].includes(String(stock.securityType).toUpperCase()));
+  const hasTypeMetadata = stock.securityType != null && String(stock.securityType).trim() !== '';
 
   if (market === 'A股' && /^(200|900)/.test(code)) instrumentType = 'B_SHARE';
-  else if (!hasExplicitType && instrumentType === 'UNKNOWN') {
+  else if (!hasTypeMetadata && instrumentType === 'UNKNOWN') {
     if (market === 'A股') instrumentType = 'EQUITY';
     else if ((market === '港股' || market === '美股') && stock.tradable !== false && stock.securityType == null) instrumentType = 'EQUITY';
   }
@@ -67,7 +65,7 @@ export function classifySecurity(stock = {}) {
     }
   }
 
-  const isTradable = ['EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF',
+  const isTradable = stock.tradable !== false && ['EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF',
     'COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF','WARRANT','B_SHARE'].includes(instrumentType);
 
   const settlementDays = market === '港股' ? 2 : market === '美股' ? 1 : 1;
@@ -200,7 +198,7 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
 
   if (!profile.isTradable) return { valid: false, reason: '证券类别未确认或不支持模拟交易。', profile, session, sellableQty };
   if (!Number.isInteger(qty) || qty <= 0) return { valid: false, reason: '委托数量必须是正整数。', profile, session, sellableQty };
-  if (side === '买入' && !profile.lotVerified) return { valid: false, reason: '该证券交易单位尚未核实，暂不允许模拟买入。', profile, session, sellableQty };
+  if (!profile.lotVerified) return { valid: false, reason: '该证券交易单位尚未核实，暂不允许模拟成交。', profile, session, sellableQty };
   if (side === '卖出' && qty > sellableQty) return { valid: false, reason: '当前可卖数量为 ' + sellableQty + ' 股；未交收的买入证券不能卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > (Number(position?.qty) || 0)) return { valid: false, reason: '持仓数量不足。', profile, session, sellableQty };
   if (profile.market === 'A股' && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty)) {
