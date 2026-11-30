@@ -69,3 +69,33 @@ export function releaseMaturedSettlements(account, now = new Date()) {
     settlementHistory: [...ready.map(item => ({ ...item, status: '已交收', releasedAt: now.toISOString() })), ...(account.settlementHistory || [])]
   };
 }
+
+export function addPositionCostBasisCNY(position, purchaseCost, fxRate) {
+  const qty = Number(position?.qty) || 0;
+  const existing = Number.isFinite(Number(position?.costBasisCNY))
+    ? Number(position.costBasisCNY)
+    : (Number(position?.avg) || 0) * qty * (Number(fxRate) || 1);
+  return Math.round((existing + Number(purchaseCost) * (Number(fxRate) || 1) + Number.EPSILON) * 100) / 100;
+}
+
+export function reducePositionCostBasisCNY(position, soldQty, fxRate) {
+  const qty = Math.max(0, Number(position?.qty) || 0);
+  const basis = Number.isFinite(Number(position?.costBasisCNY))
+    ? Number(position.costBasisCNY)
+    : (Number(position?.avg) || 0) * qty * (Number(fxRate) || 1);
+  const ratio = qty > 0 ? Math.min(1, Math.max(0, Number(soldQty) || 0) / qty) : 0;
+  const allocatedCostBasisCNY = Math.round((basis * ratio + Number.EPSILON) * 100) / 100;
+  return {
+    allocatedCostBasisCNY,
+    remainingCostBasisCNY: Math.round((Math.max(0, basis - allocatedCostBasisCNY) + Number.EPSILON) * 100) / 100
+  };
+}
+
+export function getPositionUnrealizedPnlCNY(position, fxRate) {
+  if (!position) return 0;
+  const marketValue = (Number(position.qty) || 0) * (Number(position.last) || 0) * (Number(fxRate) || 1);
+  const basis = Number.isFinite(Number(position.costBasisCNY))
+    ? Number(position.costBasisCNY)
+    : (Number(position.avg) || 0) * (Number(position.qty) || 0) * (Number(fxRate) || 1);
+  return marketValue - basis;
+}
