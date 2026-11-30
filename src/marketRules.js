@@ -197,6 +197,7 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   const session = getMarketSession(stock, now);
   const sellableQty = getSellableQuantity(position, stock, now);
 
+  if (!Number.isFinite(px) || px <= 0) return { valid: false, reason: '当前证券没有有效成交价格。', profile, session, sellableQty };
   if (!profile.isTradable) return { valid: false, reason: '证券类别未确认或不支持模拟交易。', profile, session, sellableQty };
   if (!Number.isInteger(qty) || qty <= 0) return { valid: false, reason: '委托数量必须是正整数。', profile, session, sellableQty };
   const legacyHKFullClose = profile.market === '港股' && side === '卖出' && position && qty === Number(position.qty) && !profile.lotVerified;
