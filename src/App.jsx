@@ -61,6 +61,16 @@ const INITIAL_STOCKS = [
   {symbol:'COST',name:'好市多',market:'美股',currency:'USD',price:0,change:0,sector:'零售',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'会员制仓储零售商。等待外部报价。'},
   {symbol:'DIS',name:'迪士尼',market:'美股',currency:'USD',price:0,change:0,sector:'传媒与娱乐',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NYSE',desc:'娱乐与媒体集团。等待外部报价。'}
 ];
+function providerSymbolForUi(stock){
+  if(stock.providerSymbol)return stock.providerSymbol.toLowerCase();
+  if(stock.market==='A股')return (String(stock.exchange||'').includes('上交所')?'sh':String(stock.exchange||'').includes('北交所')?'bj':'sz')+stock.symbol;
+  if(stock.market==='港股')return 'hk'+String(stock.symbol).padStart(5,'0');
+  return 'us'+stock.symbol;
+}
+const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
+const pct = n => (n>0?'+':'')+Number(n||0).toFixed(2)+'%';
+const fmt = n => new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n||0);
+const seedSeries = (price,change) => Array.from({length:24},(_,i)=>({t:String(i+1).padStart(2,'0')+':00',v:Number((price*(1-change/100+(i/23)*(change/100)+Math.sin(i*1.7)*0.0018)).toFixed(2))}));
 const navItems = [
   ['总览',LayoutDashboard],['行情中心',ChartNoAxesCombined],['自选股',Star],
   ['我的持仓',BriefcaseBusiness],['交易记录',History],['投资分析',TrendingUp],
