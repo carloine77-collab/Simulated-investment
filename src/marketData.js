@@ -2,6 +2,7 @@ const PROVIDER_URL = 'https://api.miao.club/api/stock/quote';
 const SOURCE_LABEL = '腾讯财经（经 Miao API 转发）';
 
 function providerSymbol(stock) {
+  if (stock.providerSymbol) return stock.providerSymbol;
   if (stock.market === 'A股') return (stock.exchange === '上交所' ? 'sh' : 'sz') + stock.symbol;
   if (stock.market === '港股') return 'hk' + stock.symbol.padStart(5, '0');
   return 'us' + stock.symbol;
@@ -42,4 +43,26 @@ export async function fetchMarketQuotes(stocks) {
     stale: Boolean(payload.stale || data.stale),
     source: SOURCE_LABEL
   };
+}
+
+export async function searchMarketStocks(keyword) {
+  const q=String(keyword||'').trim();
+  if(q.length<2)return [];
+  const response=await fetch('https://api.miao.club/api/stock/search?q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('证券搜索服务返回 HTTP '+response.status);
+  const payload=await response.json();
+  if(payload.code!==undefined&&![0,200].includes(Number(payload.code)))throw new Error(payload.message||'证券搜索服务暂不可用');
+  const data=payload.data??payload;
+  const rows=Array.isArray(data)?data:Array.isArray(data.items)?data.items:Array.isArray(data.results)?data.results:[];
+  return rows.flatMap(row=>{
+    const providerSymbol=String(row.symbol||'').trim();
+    const prefix=providerSymbol.slice(0,2).toLowerCase();
+    const marketMap={sh:'A股',sz:'A股',bj:'A股',hk:'港股',us:'美股'};
+    const market=marketMap[prefix];
+    if(!market||!providerSymbol||row.symbol==null)return [];
+    const code=String(row.code||providerSymbol.slice(2));
+    const currency=market==='A股'?'CNY':market==='港股'?'HKD':'USD';
+    const exchange=prefix==='sh'?'上交所':prefix==='sz'?'深交所':prefix==='bj'?'北交所':prefix==='hk'?'香港交易所':'美国市场';
+    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot:market==='A股'?100:market==='美股'?1:null,sector:String(row.typeName||'未分类'),desc:'来自第三方证券搜索结果。交易单位、证券类别及公司资料仍需核实。',quoteMode:'demo'}];
+  });
 }
