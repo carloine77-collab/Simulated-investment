@@ -58,8 +58,25 @@ test('snapshot validation rejects duplicate identifiers and invalid prices', () 
 
 test('snapshot validation accepts a known security with a positive quote', () => {
   const result = validateMarketSnapshot({ quotes: [
-    { id: 'SSE:600519', symbol: '600519', price: 1500, changePercent: 1.2, volume: 1000, marketDate: '2026-11-27', source: '公开收盘行情' }
+    { id: 'SSE:600519', symbol: '600519', market: 'A股', currency: 'CNY', price: 1500, changePercent: 1.2, volume: 1000, marketDate: '2026-11-27', source: '公开收盘行情' }
   ] });
   assert.equal(result.valid, true);
   assert.equal(result.quoteCount, 1);
+});
+
+test('a provenance-complete local snapshot quote is usable for simulation', () => {
+  assert.equal(hasUsableSnapshotQuote({
+    quoteMode: 'snapshot', price: 1500, quoteMarketDate: '2026-11-27', quoteSource: '公开收盘行情'
+  }), true);
+  assert.equal(hasUsableSnapshotQuote({
+    quoteMode: 'snapshot', price: 1500, quoteMarketDate: '2026-11-27', quoteSource: ''
+  }), false);
+});
+
+test('snapshot validation rejects mismatched security identity', () => {
+  const result = validateMarketSnapshot({ quotes: [
+    { id: 'SSE:600519', symbol: '000001', price: 1500, marketDate: '2026-11-27', source: '公开收盘行情' }
+  ] });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('证券代码与主数据库不一致')));
 });
