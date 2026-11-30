@@ -113,9 +113,72 @@ test('failed batch identifies only its own symbols while preserving other batch 
     const symbols=new URL(url).searchParams.get('code').split(',');
     return {ok:true,json:async()=>({ok:true,data:symbols.map(symbol=>({symbol,date:'2026-11-30',last:'10'}))})};
   };
-  const result=await fetchMarketQuotes(stocks,fakeFetch);
+  const result=await fetchMarketQuotes(stocks,fakeFetch, {maxRetryWaitMs:0});
   assert.equal(result.quotes.length,5);
   assert.deepEqual(result.failedSymbols,['sh600005']);
   assert.equal(result.quotes.every(q=>!q.stale),true);
   assert.match(result.errors[0],/HTTP 429/);
+});
+
+
+test('degraded quote response waits for retry_after_s and retries once', async () => {
+  let calls=0;
+  const waits=[];
+  const fakeFetch=async url=>{
+    calls++;
+    const symbols=new URL(url).searchParams.get('code').split(',');
+    if(calls===1)return {ok:true,json:async()=>({
+      ok:true,degraded:true,reason:'temporarily_unavailable',retry_after_s:2,
+      data:[{symbol:symbols[0],date:'2026-11-30',last:'10'}]
+    })};
+    return {ok:true,json:async()=>({ok:true,data:[
+      {symbol:symbols[0],date:'2026-11-30',last:'11'}
+    ]})};
+  };
+  const result=await fetchMarketQuotes([
+    {symbol:'600519',market:'A股',exchange:'上交所',providerSymbol:'sh600519'}
+  ],fakeFetch,{sleep:async ms=>waits.push(ms)});
+  assert.equal(calls,2);
+  assert.deepEqual(waits,[2000]);
+  assert.equal(result.quotes[0].price,11);
+  assert.equal(result.quotes[0].stale,false);
+});
+
+test('HTTP 429 honors Retry-After and retries only once', async () => {
+  let calls=0;
+  const waits=[];
+  const fakeFetch=async url=>{
+    calls++;
+    if(calls===1)return {
+      ok:false,status:429,
+      headers:{get:name=>name==='Retry-After'?'3':null},
+      json:async()=>({message:'rate limit'})
+    };
+    return {ok:true,json:async()=>({ok:true,data:[
+      {symbol:'sh600519',date:'2026-11-30',last:'10'}
+    ]})};
+  };
+  const result=await fetchMarketQuotes([
+    {symbol:'600519',market:'A股',exchange:'上交所',providerSymbol:'sh600519'}
+  ],fakeFetch,{sleep:async ms=>waits.push(ms)});
+  assert.equal(calls,2);
+  assert.deepEqual(waits,[3000]);
+  assert.equal(result.quotes[0].price,10);
+});
+
+test('long provider retry_after_s is surfaced without blocking the page for minutes', async () => {
+  let calls=0;
+  const fakeFetch=async url=>{
+    calls++;
+    return {ok:true,json:async()=>({
+      ok:true,degraded:true,reason:'temporarily_unavailable',retry_after_s:240,
+      data:[{symbol:'sh600519',date:'2026-11-30',last:'10'}]
+    })};
+  };
+  const result=await fetchMarketQuotes([
+    {symbol:'600519',market:'A股',exchange:'上交所',providerSymbol:'sh600519'}
+  ],fakeFetch,{maxRetryWaitMs:60_000});
+  assert.equal(calls,1);
+  assert.equal(result.quotes[0].stale,true);
+  assert.equal(result.diagnostics[0].retryAfterSeconds,240);
 });
