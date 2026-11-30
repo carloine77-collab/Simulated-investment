@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchMarketQuotes, searchMarketStocks } from './marketData.js';
+import { classifySecurity, getSellableQuantity, consumeSellableLots, settlementDateFor, validateOrder } from './marketRules.js';
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
   ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Globe2, LayoutDashboard,
@@ -13,16 +14,16 @@ import {
 } from 'recharts';
 
 const INITIAL_STOCKS = [
-  {symbol:'600519',name:'贵州茅台',market:'A股',currency:'CNY',price:1468.20,change:1.32,sector:'白酒',lot:100,exchange:'上交所',desc:'高端白酒龙头企业。'},
-  {symbol:'000001',name:'平安银行',market:'A股',currency:'CNY',price:11.42,change:-0.78,sector:'银行',lot:100,exchange:'深交所',desc:'全国性股份制商业银行。示例行情，非实时。'},
-  {symbol:'300750',name:'宁德时代',market:'A股',currency:'CNY',price:238.60,change:2.16,sector:'电池',lot:100,exchange:'深交所',desc:'动力电池与储能系统供应商。示例行情，非实时。'},
-  {symbol:'00700',name:'腾讯控股',market:'港股',currency:'HKD',price:382.40,change:0.84,sector:'互联网',lot:100,exchange:'香港交易所',desc:'互联网与科技企业。港股每只证券买卖单位可能不同。'},
-  {symbol:'09988',name:'阿里巴巴-W',market:'港股',currency:'HKD',price:118.60,change:-1.24,sector:'互联网',lot:100,exchange:'香港交易所',desc:'电商与云计算企业。'},
-  {symbol:'03690',name:'美团-W',market:'港股',currency:'HKD',price:102.30,change:1.76,sector:'互联网',lot:100,exchange:'香港交易所',desc:'本地生活服务平台。'},
-  {symbol:'AAPL',name:'苹果',market:'美股',currency:'USD',price:271.40,change:0.62,sector:'科技',lot:1,exchange:'NASDAQ',desc:'消费电子与软件服务公司。'},
-  {symbol:'NVDA',name:'英伟达',market:'美股',currency:'USD',price:181.20,change:2.88,sector:'半导体',lot:1,exchange:'NASDAQ',desc:'GPU 与人工智能计算平台供应商。'},
-  {symbol:'MSFT',name:'微软',market:'美股',currency:'USD',price:512.70,change:-0.35,sector:'软件',lot:1,exchange:'NASDAQ',desc:'软件、云服务与人工智能公司。'},
-  {symbol:'TSLA',name:'特斯拉',market:'美股',currency:'USD',price:438.50,change:1.91,sector:'汽车',lot:1,exchange:'NASDAQ',desc:'电动汽车与能源公司。'}
+  {symbol:'600519',name:'贵州茅台',market:'A股',currency:'CNY',price:1468.20,change:1.32,sector:'白酒',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'高端白酒龙头企业。'},
+  {symbol:'000001',name:'平安银行',market:'A股',currency:'CNY',price:11.42,change:-0.78,sector:'银行',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'深交所',desc:'全国性股份制商业银行。示例行情，非实时。'},
+  {symbol:'300750',name:'宁德时代',market:'A股',currency:'CNY',price:238.60,change:2.16,sector:'电池',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'深交所',desc:'动力电池与储能系统供应商。示例行情，非实时。'},
+  {symbol:'00700',name:'腾讯控股',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:382.40,change:0.84,sector:'互联网',lot:100,exchange:'香港交易所',desc:'互联网与科技企业。港股每只证券买卖单位可能不同。'},
+  {symbol:'09988',name:'阿里巴巴-W',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:118.60,change:-1.24,sector:'互联网',lot:100,exchange:'香港交易所',desc:'电商与云计算企业。'},
+  {symbol:'03690',name:'美团-W',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:102.30,change:1.76,sector:'互联网',lot:100,exchange:'香港交易所',desc:'本地生活服务平台。'},
+  {symbol:'AAPL',name:'苹果',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:0.01,currency:'USD',price:271.40,change:0.62,sector:'科技',lot:1,exchange:'NASDAQ',desc:'消费电子与软件服务公司。'},
+  {symbol:'NVDA',name:'英伟达',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:0.01,currency:'USD',price:181.20,change:2.88,sector:'半导体',lot:1,exchange:'NASDAQ',desc:'GPU 与人工智能计算平台供应商。'},
+  {symbol:'MSFT',name:'微软',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:0.01,currency:'USD',price:512.70,change:-0.35,sector:'软件',lot:1,exchange:'NASDAQ',desc:'软件、云服务与人工智能公司。'},
+  {symbol:'TSLA',name:'特斯拉',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:0.01,currency:'USD',price:438.50,change:1.91,sector:'汽车',lot:1,exchange:'NASDAQ',desc:'电动汽车与能源公司。'}
 ];
 const FX = {CNY:1,HKD:0.91,USD:7.12};
 const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
@@ -37,7 +38,7 @@ function normalizeAccount(value){
   if(!value||typeof value!=='object'||!value.cash||typeof value.cash!=='object')throw new Error('账户备份缺少现金账本');
   const cash={};
   for(const currency of ['CNY','HKD','USD']){const amount=Number(value.cash[currency]??0);if(!Number.isFinite(amount))throw new Error('现金余额不是有效数字：'+currency);cash[currency]=amount;}
-  const positions=Array.isArray(value.positions)?value.positions.filter(p=>p&&typeof p.symbol==='string'&&Number.isFinite(Number(p.qty))&&Number(p.qty)>0&&Number.isFinite(Number(p.avg))&&Number(p.avg)>0&&Number.isFinite(Number(p.last))&&Number(p.last)>0).map(p=>({...p,qty:Number(p.qty),avg:Number(p.avg),last:Number(p.last)})):[];
+  const positions=Array.isArray(value.positions)?value.positions.filter(p=>p&&typeof p.symbol==='string'&&Number.isFinite(Number(p.qty))&&Number(p.qty)>0&&Number.isFinite(Number(p.avg))&&Number(p.avg)>0&&Number.isFinite(Number(p.last))&&Number(p.last)>0).map(p=>({...p,qty:Number(p.qty),avg:Number(p.avg),last:Number(p.last),lots:Array.isArray(p.lots)?p.lots:[],legacyUntrackedQty:Number.isFinite(Number(p.legacyUntrackedQty))?Math.max(0,Number(p.legacyUntrackedQty)):(Array.isArray(p.lots)?0:Number(p.qty))})):[];
   const trades=Array.isArray(value.trades)?value.trades.filter(t=>t&&typeof t.symbol==='string'&&Number.isFinite(Number(t.qty))&&Number.isFinite(Number(t.price))):[];
   const orders=Array.isArray(value.orders)?value.orders.filter(o=>o&&typeof o.symbol==='string'&&Number.isFinite(Number(o.qty))&&Number.isFinite(Number(o.limitPrice))):[];
   const initialBase=Number(value.initialBase??starter.initialBase);
@@ -81,6 +82,9 @@ function App(){
   const backupInputRef=useRef(null);
   const noticeTimerRef=useRef(null);
   const stock=stocks.find(s=>s.symbol===selected)||stocks[0];
+  const tradeProfile=classifySecurity(stock);
+  const tradePosition=account.positions.find(p=>p.symbol===stock.symbol);
+  const tradeSellableQty=getSellableQuantity(tradePosition,stock,new Date());
   useEffect(()=>{try{localStorage.setItem('papertrade-account-v1',JSON.stringify(account));}catch{setNotice('浏览器无法保存本地账户数据；请立即导出备份。');}},[account]);
   useEffect(()=>{try{localStorage.setItem('papertrade-learned-v1',JSON.stringify(learned));}catch{}},[learned]);
   const positionsValue=account.positions.reduce((sum,p)=>sum+p.qty*p.last*FX[p.currency],0);
@@ -187,43 +191,51 @@ function App(){
   },[query]);
   function toggleWatch(symbol){setAccount(a=>({...a,watchlist:a.watchlist.includes(symbol)?a.watchlist.filter(x=>x!==symbol):[...a.watchlist,symbol]}));}
   function openTrade(side,s=stock){
-    if(s.tradable===false){flash('该证券属于指数、基金或其他非股票类别，当前不支持模拟股票交易。');return;}
-    if(s.market==='港股'&&!Number.isFinite(s.lot)){flash('这只港股的每手买卖单位尚未核实，暂不能模拟交易。');return;}
+    const profile=classifySecurity(s);
+    if(!profile.isTradable){flash('证券类别尚未确认或不支持模拟交易，不能按普通股票规则处理。');return;}
+    if(side==='买入'&&!profile.lotVerified){flash('该证券交易单位尚未核实，暂不允许模拟买入。');return;}
     if(s.quoteMode==='stale'){flash('该证券报价已过期，请刷新行情后再交易。');return;}
     if(s.quoteMode!=='external'&&!window.confirm('该证券目前只有内置演示价格，并非真实市场报价。是否仍按演示价格进行模拟交易？'))return;
-    setSelected(s.symbol);setTradeSide(side);setQuantity(String(s.lot));setLimitPrice(String(s.price.toFixed(2)));setOrderType('市价单');setModal('trade');
+    setSelected(s.symbol);setTradeSide(side);setQuantity(String(profile.lotSize||1));setLimitPrice(String(s.price.toFixed(2)));setOrderType('市价单');setModal('trade');
   }
   function executeTrade(){
+    const now=new Date();
+    const current=account.positions.find(p=>p.symbol===stock.symbol);
+    const qty=Number(quantity),requestedPrice=orderType==='限价单'?Number(limitPrice):stock.price;
+    const validation=validateOrder({stock,side:tradeSide,quantity:qty,price:requestedPrice,orderType,position:current,now});
+    if(!validation.valid){flash(validation.reason);return;}
     if(stock.quoteMode==='stale'){flash('当前证券报价已过期，已阻止模拟成交。');return;}
     if(stock.quoteMode!=='external'&&!window.confirm('当前成交价为内置演示价格，不代表市场价格。确认继续模拟成交？'))return;
-    const qty=Number(quantity),requestedPrice=orderType==='限价单'?Number(limitPrice):stock.price;
-    if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(requestedPrice)||requestedPrice<=0){flash('请检查委托数量和价格。');return;}
-    const current=account.positions.find(p=>p.symbol===stock.symbol);
-    if(stock.market==='A股'&&tradeSide==='买入'&&qty%100!==0){flash('A 股买入按 100 股整数倍委托。');return;}
-    if(stock.market==='A股'&&tradeSide==='卖出'&&qty%100!==0&&qty!==current?.qty){flash('A 股卖出零股时，需一次性卖出该证券全部剩余持仓。');return;}
-    if(!Number.isInteger(qty)){flash('当前模拟系统仅支持整数股数量。');return;}
-    if(stock.market==='港股'&&qty%stock.lot!==0){flash('港股需按该证券买卖单位的整数倍委托。当前示例单位：'+stock.lot+' 股。');return;}
-    if(tradeSide==='卖出'&&(!current||current.qty<qty)){flash('持仓数量不足，无法卖出。');return;}
     const marketable=orderType==='市价单'||(tradeSide==='买入'?requestedPrice>=stock.price:requestedPrice<=stock.price);
     if(!marketable){
-      const order={id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,qty,limitPrice:requestedPrice,currency:stock.currency,time:new Date().toISOString(),status:'等待触发'};
+      const order={id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,limitPrice:requestedPrice,currency:stock.currency,time:now.toISOString(),status:'等待触发',settlementCycle:validation.profile.settlementLabel};
       setAccount(a=>({...a,orders:[order,...(a.orders||[])]}));
       setModal('');
-      flash('限价委托已挂单。当前示例行情不会自动刷新触发，委托不会预先冻结现金或持仓。');
+      flash('限价委托已记录。当前系统不模拟自动撮合、队列优先级或部分成交。');
       return;
     }
     const price=stock.price;
     const feeRate=stock.market==='A股'?0.0003:stock.market==='港股'?0.0008:0.001;
     const fee=Math.max(stock.currency==='USD'?0.5:5,qty*price*feeRate);
     const cost=qty*price+(tradeSide==='买入'?fee:-fee);
+    const settlementDate=settlementDateFor(stock,now);
     if(tradeSide==='买入'){
       if(account.cash[stock.currency]<cost){flash('该币种现金余额不足。请先在换汇模块模拟兑换，或减少委托数量。');return;}
-      setAccount(a=>{const old=a.positions.find(p=>p.symbol===stock.symbol);const positions=old?a.positions.map(p=>p.symbol===stock.symbol?{...p,avg:(p.avg*p.qty+price*qty+fee)/(p.qty+qty),qty:p.qty+qty,last:stock.price}:p):[...a.positions,{symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,qty,avg:price+fee/qty,last:stock.price}];return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,qty,price,fee,currency:stock.currency,time:new Date().toISOString(),status:stock.quoteMode==='external'?(orderType==='市价单'?'模拟成交（外部报价）':'限价单即时成交（简化模拟）'):(orderType==='市价单'?'演示价格模拟成交':'演示价格限价成交')},...a.trades]};});
+      setAccount(a=>{
+        const old=a.positions.find(p=>p.symbol===stock.symbol);
+        const newLot={id:Date.now(),qty,price,acquiredAt:now.toISOString(),settlementDate};
+        const positions=old
+          ?a.positions.map(p=>p.symbol===stock.symbol?{...p,avg:(p.avg*p.qty+price*qty+fee)/(p.qty+qty),qty:p.qty+qty,last:stock.price,lots:[...(p.lots||[]),newLot],legacyUntrackedQty:Number(p.legacyUntrackedQty)||0}:p)
+          :[...a.positions,{symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,securityType:validation.profile.instrumentType,exchange:stock.exchange,qty,avg:price+fee/qty,last:stock.price,lots:[newLot],legacyUntrackedQty:0}];
+        return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]};
+      });
     }else{
-      setAccount(a=>({...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]+qty*price-fee},positions:a.positions.map(p=>p.symbol===stock.symbol?{...p,qty:p.qty-qty}:p).filter(p=>p.qty>0),trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,qty,price,fee,currency:stock.currency,time:new Date().toISOString(),status:stock.quoteMode==='external'?(orderType==='市价单'?'模拟成交（外部报价）':'限价单即时成交（简化模拟）'):(orderType==='市价单'?'演示价格模拟成交':'演示价格限价成交')},...a.trades]}));
+      const consumed=consumeSellableLots(current,qty,stock,now);
+      if(consumed.remainingUnconsumed>0){flash('可卖持仓批次不足，已阻止卖出。');return;}
+      setAccount(a=>({...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]+qty*price-fee},positions:a.positions.map(p=>p.symbol===stock.symbol?{...p,qty:p.qty-qty,lots:consumed.lots,legacyUntrackedQty:consumed.legacyUntrackedQty}:p).filter(p=>p.qty>0),trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]}));
     }
     setModal('');
-    flash(orderType==='限价单'?'限价条件已满足，按当前页面报价模拟成交。':'模拟订单已成交。成交价采用当前页面报价。');
+    flash(tradeSide==='买入'&&!validation.profile.sameDayRoundTrip?'模拟成交。该批次预计于 '+settlementDate+'（市场当地日期）交收后可卖；交易日历节假日尚未接入。':'模拟订单已成交。');
   }
   function cancelOrder(id){setAccount(a=>({...a,orders:(a.orders||[]).filter(o=>o.id!==id)}));flash('委托已撤销。');}
   function resetAccount(){if(!window.confirm('确定重置模拟账户？持仓、委托和交易记录将被清空。此操作不可撤销。'))return;setAccount({...starter,createdAt:new Date().toISOString()});flash('模拟账户已重置。');}
