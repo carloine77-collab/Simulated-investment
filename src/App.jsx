@@ -149,15 +149,16 @@ function App(){
   function flash(msg){setNotice(msg);if(noticeTimerRef.current)clearTimeout(noticeTimerRef.current);noticeTimerRef.current=setTimeout(()=>setNotice(''),3200);}
   function quoteTimeLabel(value){
     if(!value)return '时间未知';
-    if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value))return value+'（交易所当地时间）';
-    const numeric=typeof value==='string'&&/^\d{10,13}$/.test(value)?Number(value):value;
+    if(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return value+'（交易日；接口未提供盘中时分）';
+    if(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(value))return value+'（交易所当地时间）';
+    const numeric=typeof value==='string'&&/^\\d{10,13}$/.test(value)?Number(value):value;
     const date=new Date(typeof numeric==='number'&&numeric<1e12?numeric*1000:numeric);
     return Number.isNaN(date.getTime())?String(value):date.toLocaleString('zh-CN');
   }
   function quoteBannerText(){
     const counts=(staleQuoteCount?'；过期证券 '+staleQuoteCount+' 只':'')+(freshQuoteCount?'；可用外部报价 '+freshQuoteCount+' 只':'');
     const diagnostic=quoteStatus.error?' 诊断：'+quoteStatus.error:'';
-    if(quoteStatus.mode==='external')return '数据由第三方接口提供，可能延迟；数据源时间：'+quoteTimeLabel(quoteStatus.updatedAt)+'。只有明确标记为外部且未过期的证券才允许模拟交易。'+counts;
+    if(quoteStatus.mode==='external')return '数据由第三方接口提供，可能延迟；本机获取时间：'+quoteTimeLabel(quoteStatus.updatedAt)+'。只有明确标记为外部且未过期的证券才允许模拟交易。'+counts;
     if(quoteStatus.mode==='stale')return '外部行情刷新失败或数据源标记过期，页面保留最后一次报价；旧报价不能用于新交易。'+diagnostic+counts;
     return '尚未取得外部报价，当前显示内置示例数据；演示价格不能用于模拟成交。'+diagnostic+counts;
   }
