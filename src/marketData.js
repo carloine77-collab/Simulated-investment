@@ -71,6 +71,6 @@ export async function searchMarketStocks(keyword) {
     const providerLot=Number(row.lotSize??row.lot??row.unit);
     const lot=Number.isInteger(providerLot)&&providerLot>0?providerLot:market==='A股'&&securityType==='EQUITY'?100:market==='美股'&&securityType==='EQUITY'?1:null;
     const lotVerified=(Number.isInteger(providerLot)&&providerLot>0)||(market==='A股'&&securityType==='EQUITY')||(market==='美股'&&securityType==='EQUITY');
-    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot,lotVerified,tickSize:market==='A股'||market==='美股'?0.01:null,sector:'未分类',securityType,tradable,desc:'来自第三方证券搜索结果。证券类别：'+typeName+'；未知类别、港股交易单位或价格最小变动单位未核实的证券不会开放交易。',quoteMode:'demo'}];
+    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot,lotVerified,tickSize:market==='A股'&&securityType==='EQUITY'?0.01:null,sector:'未分类',securityType,tradable,desc:'来自第三方证券搜索结果。证券类别：'+typeName+'；未知类别、港股交易单位或价格最小变动单位未核实的证券不会开放交易。',quoteMode:'demo'}];
   });
 }
