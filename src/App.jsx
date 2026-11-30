@@ -143,11 +143,13 @@ function App(){
   },[]);
   function toggleWatch(symbol){setAccount(a=>({...a,watchlist:a.watchlist.includes(symbol)?a.watchlist.filter(x=>x!==symbol):[...a.watchlist,symbol]}));}
   function openTrade(side,s=stock){
-    if(s.quoteMode!=='external'){flash(s.quoteMode==='stale'?'该证券报价已过期，刷新成功后才能交易。':'该证券目前只有演示价格，暂不能据此模拟成交。');return;}
+    if(s.quoteMode==='stale'){flash('该证券报价已过期，请刷新行情后再交易。');return;}
+    if(s.quoteMode!=='external'&&!window.confirm('该证券目前只有内置演示价格，并非真实市场报价。是否仍按演示价格进行模拟交易？'))return;
     setSelected(s.symbol);setTradeSide(side);setQuantity(String(s.lot));setLimitPrice(String(s.price.toFixed(2)));setOrderType('市价单');setModal('trade');
   }
   function executeTrade(){
-    if(stock.quoteMode!=='external'){flash('当前证券没有可用的新鲜外部报价，已阻止模拟成交。');return;}
+    if(stock.quoteMode==='stale'){flash('当前证券报价已过期，已阻止模拟成交。');return;}
+    if(stock.quoteMode!=='external'&&!window.confirm('当前成交价为内置演示价格，不代表市场价格。确认继续模拟成交？'))return;
     const qty=Number(quantity),requestedPrice=orderType==='限价单'?Number(limitPrice):stock.price;
     if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(requestedPrice)||requestedPrice<=0){flash('请检查委托数量和价格。');return;}
     if(stock.market==='A股'&&qty%100!==0){flash('A 股模拟交易按 100 股整数倍委托。');return;}
@@ -168,9 +170,9 @@ function App(){
     const cost=qty*price+(tradeSide==='买入'?fee:-fee);
     if(tradeSide==='买入'){
       if(account.cash[stock.currency]<cost){flash('该币种现金余额不足。请先在换汇模块模拟兑换，或减少委托数量。');return;}
-      setAccount(a=>{const old=a.positions.find(p=>p.symbol===stock.symbol);const positions=old?a.positions.map(p=>p.symbol===stock.symbol?{...p,avg:(p.avg*p.qty+price*qty)/(p.qty+qty),qty:p.qty+qty,last:stock.price}:p):[...a.positions,{symbol:stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,qty,avg:price,last:stock.price}];return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,name:stock.name,qty,price,fee,currency:stock.currency,time:new Date().toISOString(),status:orderType==='市价单'?'模拟成交':'限价单即时成交（简化模拟）'},...a.trades]};});
+      setAccount(a=>{const old=a.positions.find(p=>p.symbol===stock.symbol);const positions=old?a.positions.map(p=>p.symbol===stock.symbol?{...p,avg:(p.avg*p.qty+price*qty)/(p.qty+qty),qty:p.qty+qty,last:stock.price}:p):[...a.positions,{symbol:stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,qty,avg:price,last:stock.price}];return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,name:stock.name,qty,price,fee,currency:stock.currency,time:new Date().toISOString(),status:stock.quoteMode==='external'?(orderType==='市价单'?'模拟成交（外部报价）':'限价单即时成交（简化模拟）'):(orderType==='市价单'?'演示价格模拟成交':'演示价格限价成交')},...a.trades]};});
     }else{
-      setAccount(a=>({...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]+qty*price-fee},positions:a.positions.map(p=>p.symbol===stock.symbol?{...p,qty:p.qty-qty}:p).filter(p=>p.qty>0),trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,name:stock.name,qty,price,fee,currency:stock.currency,time:new Date().toISOString(),status:orderType==='市价单'?'模拟成交':'限价单即时成交（简化模拟）'},...a.trades]}));
+      setAccount(a=>({...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]+qty*price-fee},positions:a.positions.map(p=>p.symbol===stock.symbol?{...p,qty:p.qty-qty}:p).filter(p=>p.qty>0),trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,name:stock.name,qty,price,fee,currency:stock.currency,time:new Date().toISOString(),status:stock.quoteMode==='external'?(orderType==='市价单'?'模拟成交（外部报价）':'限价单即时成交（简化模拟）'):(orderType==='市价单'?'演示价格模拟成交':'演示价格限价成交')},...a.trades]}));
     }
     setModal('');
     flash(orderType==='限价单'?'限价条件已满足，按当前页面报价模拟成交。':'模拟订单已成交。成交价采用当前页面报价。');
