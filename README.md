@@ -2,6 +2,12 @@
 
 面向零基础用户的 A 股、港股、美股模拟投资学习网站。
 
+## GitHub Pages 部署
+
+项目使用 Vite 构建，部署工作流位于 `.github/workflows/deploy.yml`。仓库路径已配置为 `/Simulated-investment/`。
+
+首次启用时，请在 GitHub 仓库的 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。之后推送到 `main` 会自动构建并发布 `dist`，不需要手动上传构建文件。
+
 ## 本地运行
 
 ```bash
