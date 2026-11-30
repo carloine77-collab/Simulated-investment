@@ -10,7 +10,7 @@ export async function fetchReferenceRates(fetcher = fetch) {
     const quote = String(row?.quote || '').toUpperCase();
     const rate = Number(row?.rate);
     const date = String(row?.date || '');
-    if (!['CNY','HKD','USD'].includes(quote) || !Number.isFinite(rate) || rate <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) continue;
+    if (!['CNY','HKD','USD'].includes(quote) || !Number.isFinite(rate) || rate <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
     if (!latestByQuote[quote] || date > latestByQuote[quote].date) latestByQuote[quote] = { rate, date };
   }
   const hkd = latestByQuote.HKD?.rate;
