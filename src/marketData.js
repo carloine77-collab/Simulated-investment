@@ -3,7 +3,7 @@ const SOURCE_LABEL = '腾讯财经（经 Miao API 转发）';
 
 function providerSymbol(stock) {
   if (stock.providerSymbol) return stock.providerSymbol;
-  if (stock.market === 'A股') return (stock.exchange === '上交所' ? 'sh' : 'sz') + stock.symbol;
+  if (stock.market === 'A股') { const prefix = String(stock.exchange||'').includes('上交所') ? 'sh' : String(stock.exchange||'').includes('北交所') ? 'bj' : 'sz'; return prefix + stock.symbol; }
   if (stock.market === '港股') return 'hk' + stock.symbol.padStart(5, '0');
   return 'us' + stock.symbol;
 }
