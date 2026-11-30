@@ -56,7 +56,7 @@ test('snapshot validation rejects duplicate identifiers and invalid prices', () 
 
 test('snapshot validation accepts a known security with a positive quote', () => {
   const result = validateMarketSnapshot({ quotes: [
-    { id: 'SSE:600519', symbol: '600519', price: 1500, changePercent: 1.2, volume: 1000 }
+    { id: 'SSE:600519', symbol: '600519', price: 1500, changePercent: 1.2, volume: 1000, marketDate: '2026-11-27', source: '公开收盘行情' }
   ] });
   assert.equal(result.valid, true);
   assert.equal(result.quoteCount, 1);
