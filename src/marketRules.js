@@ -72,7 +72,7 @@ export function classifySecurity(stock = {}) {
   const lotSize = Number.isInteger(Number(stock.lot)) && Number(stock.lot) > 0 ? Number(stock.lot) : null;
   const lotVerified = market === '港股' ? stock.lotVerified === true :
     market === 'A股' ? (stock.lotVerified !== false && lotSize !== null) :
-    market === '美股' ? lotSize === 1 : false;
+    market === '美股' ? stock.lotVerified !== false && lotSize === 1 : false;
   const tickSize = Number(stock.tickSize) > 0 ? Number(stock.tickSize) :
     market === 'A股' && instrumentType === 'EQUITY' ? 0.01 : null;
 
