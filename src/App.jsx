@@ -111,6 +111,7 @@ function App(){
   stocksRef.current=stocks;
   const quoteRequestRef=useRef(false);
   const quoteQueuedRef=useRef(false);
+  const lastQuoteAttemptRef=useRef(0);
   const backupInputRef=useRef(null);
   const noticeTimerRef=useRef(null);
   const stock=stocks.find(s=>s.symbol===selected)||stocks[0];
@@ -170,6 +171,7 @@ function App(){
   async function refreshQuotes(){
     if(quoteRequestRef.current){quoteQueuedRef.current=true;return;}
     quoteRequestRef.current=true;
+    lastQuoteAttemptRef.current=Date.now();
     setQuoteLoading(true);
     try{
       const result=await fetchMarketQuotes(stocksRef.current);
@@ -224,12 +226,12 @@ function App(){
   }
   useEffect(()=>{refreshQuotes();},[stocks.length]);
   useEffect(()=>{
-    const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshQuotes();},30*60*1000);
+    const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshQuotes();},2*60*60*1000);
     return ()=>clearInterval(timer);
   },[]);
   useEffect(()=>{
     const onVisible=()=>{
-      if(document.visibilityState!=='visible')return;
+      if(document.visibilityState!=='visible'||Date.now()-lastQuoteAttemptRef.current<5*60*1000)return;
       setStocks(current=>current.map(item=>item.quoteMode==='external'?{...item,quoteMode:'stale'}:item));
       setQuoteStatus(current=>({...current,mode:current.mode==='external'?'stale':current.mode}));
       refreshQuotes();
