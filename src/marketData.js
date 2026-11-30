@@ -16,12 +16,21 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
   let updatedAt = null;
   let stale = false;
 
-  for (let start = 0; start < uniqueSymbols.length; start += 30) {
-    const batch = uniqueSymbols.slice(start, start + 30);
+  for (let start = 0; start < uniqueSymbols.length; start += 5) {
+    const batch = uniqueSymbols.slice(start, start + 5);
     const url = PROVIDER_URL + '?code=' + encodeURIComponent(batch.join(','));
     try {
       const response = await fetcher(url, { headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('行情服务返回 HTTP ' + response.status);
+      if (!response.ok) {
+        let detail = '';
+        try {
+          const body = await response.json();
+          detail = body.error || body.message || (body.max_codes ? '单次最多查询 ' + body.max_codes + ' 只，当前请求 ' + (body.requested_codes || batch.length) + ' 只' : '');
+        } catch {
+          try { detail = await response.text(); } catch {}
+        }
+        throw new Error('行情服务返回 HTTP ' + response.status + (detail ? '：' + detail : ''));
+      }
       const payload = await response.json();
       if (payload.code !== undefined && ![0, 200].includes(Number(payload.code))) {
         throw new Error(payload.message || '行情服务暂不可用（状态码：' + payload.code + '）');
