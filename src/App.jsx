@@ -103,7 +103,7 @@ function App(){
   const tradePosition=account.positions.find(p=>p.symbol===stock.symbol);
   const tradeSellableQty=getSellableQuantity(tradePosition,stock,new Date());
   const tradeSession=getMarketSession(stock,new Date());
-  useEffect(()=>{if(account.storageRecoveryRequired)return;try{saveAccount(account);}catch{setNotice('浏览器无法保存本地账户数据；请立即导出备份。');}},[account]);
+  useEffect(()=>{if(account.storageRecoveryRequired)return;if(!saveAccount(account))setNotice('浏览器无法保存本地账户数据；请立即导出备份。');},[account]);
   useEffect(()=>{setStocks(current=>{const missing=account.positions.filter(p=>!current.some(s=>s.symbol===p.symbol)).map(p=>({...p,name:p.name||p.symbol,price:p.last,change:0,quoteMode:'demo',quoteSource:'本地持仓记录',desc:'从本地账户恢复的持仓证券；请重新搜索以尝试取得外部行情。'}));return missing.length?[...current,...missing]:current;});},[account.positions]);
   useEffect(()=>{try{localStorage.setItem('papertrade-learned-v1',JSON.stringify(learned));}catch{}},[learned]);
   useEffect(()=>{
@@ -345,7 +345,7 @@ function App(){
   }
   function activateEmptyAccount(){
     if(!window.confirm('请确认已下载原始存档或不再需要旧数据。继续后将启用新的空白模拟账户。'))return;
-    accountRecoverySnapshot=null;
+    clearAccountRecoverySnapshot();
     setAccount({...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist],createdAt:new Date().toISOString()});
     flash('已启用新的模拟账户。');
   }
