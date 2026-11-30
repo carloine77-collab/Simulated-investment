@@ -108,12 +108,10 @@ function App(){
         }
         return {...s,price:q.price,change:Number.isFinite(q.changePercent)?q.changePercent:s.change,quoteTime:q.time||result.updatedAt||null,quoteSource:result.source,quoteMode:result.stale?'stale':'external'};
       }));
-      if(!result.stale){
-        setAccount(current=>({...current,positions:current.positions.map(p=>{
-          const q=bySymbol.get(p.symbol);
-          return q&&Number.isFinite(q.price)&&q.price>0?{...p,last:q.price}:p;
-        })}));
-      }
+      setAccount(current=>({...current,positions:current.positions.map(p=>{
+        const q=bySymbol.get(p.symbol);
+        return q&&Number.isFinite(q.price)&&q.price>0?{...p,last:q.price}:p;
+      })}));
       setQuoteStatus({mode:result.stale?'stale':'external',updatedAt:result.updatedAt||null,source:result.source,error:result.notFound?.length?('未找到：'+result.notFound.join('、')):''});
       flash(result.stale?'数据源返回的报价已标记为过期，不能用于新交易。':'外部报价已更新；请留意每只证券的报价时间。');
     }catch(error){
