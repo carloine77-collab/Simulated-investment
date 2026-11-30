@@ -62,9 +62,9 @@ export async function searchMarketStocks(keyword) {
     const market=marketMap[prefix];
     if(!market||!providerSymbol||row.symbol==null)return [];
     const code=String(row.code||providerSymbol.slice(2));
-    const currency=market==='A股'?'CNY':market==='港股'?'HKD':'USD';
+    const currency=market==='港股'?'HKD':market==='美股'?'USD':code.startsWith('900')?'USD':code.startsWith('200')?'HKD':'CNY';
     const exchange=prefix==='sh'?'上交所':prefix==='sz'?'深交所':prefix==='bj'?'北交所':prefix==='hk'?'香港交易所':'美国市场';
     const typeName=String(row.typeName||'未分类');
-    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot:market==='A股'?100:market==='美股'?1:null,sector:typeName,tradable:!['指数','基金','债券','期货'].includes(typeName),desc:'来自第三方证券搜索结果。交易单位、证券类别及公司资料仍需核实。',quoteMode:'demo'}];
+    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot:market==='A股'?100:market==='美股'?1:null,sector:'未分类',securityType:typeName,tradable:!['指数','基金','债券','期货'].includes(typeName),desc:'来自第三方证券搜索结果。证券类别：'+typeName+'；行业、交易单位及公司资料仍需核实。',quoteMode:'demo'}];
   });
 }
