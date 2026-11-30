@@ -10,7 +10,8 @@ function providerSymbol(stock) {
 
 export async function fetchMarketQuotes(stocks) {
   const symbols = stocks.map(providerSymbol);
-  const url = PROVIDER_URL + '?symbols=' + encodeURIComponent(symbols.join(','));
+  const requestSymbols=symbols.slice(0,30);
+  const url = PROVIDER_URL + '?symbols=' + encodeURIComponent(requestSymbols.join(','));
   const response = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error('行情服务返回 HTTP ' + response.status);
   const payload = await response.json();
@@ -63,6 +64,7 @@ export async function searchMarketStocks(keyword) {
     const code=String(row.code||providerSymbol.slice(2));
     const currency=market==='A股'?'CNY':market==='港股'?'HKD':'USD';
     const exchange=prefix==='sh'?'上交所':prefix==='sz'?'深交所':prefix==='bj'?'北交所':prefix==='hk'?'香港交易所':'美国市场';
-    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot:market==='A股'?100:market==='美股'?1:null,sector:String(row.typeName||'未分类'),desc:'来自第三方证券搜索结果。交易单位、证券类别及公司资料仍需核实。',quoteMode:'demo'}];
+    const typeName=String(row.typeName||'未分类');
+    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot:market==='A股'?100:market==='美股'?1:null,sector:typeName,tradable:!['指数','基金','债券','期货'].includes(typeName),desc:'来自第三方证券搜索结果。交易单位、证券类别及公司资料仍需核实。',quoteMode:'demo'}];
   });
 }
