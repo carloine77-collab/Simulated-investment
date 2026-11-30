@@ -266,11 +266,11 @@ function App(){
       if(account.cash[stock.currency]<cost){flash('该币种现金余额不足。请先在换汇模块模拟兑换，或减少委托数量。');return;}
       setAccount(a=>{
         const old=a.positions.find(p=>p.symbol===stock.symbol);
-        const newLot={id:Date.now(),qty,price,acquiredAt:now.toISOString(),settlementDate,fxRateToCNY};
+        const newLot={id:Date.now(),qty,price,acquiredAt:now.toISOString(),settlementDate,fxRateToCNY,fxRateDate:fxData.rateDates?.[stock.currency]||fxData.date||null};
         const positions=old
           ?a.positions.map(p=>p.symbol===stock.symbol?{...p,avg:(p.avg*p.qty+price*qty+fee)/(p.qty+qty),costBasisCNY:addPositionCostBasisCNY(p,notional+fee,fxRateToCNY),qty:p.qty+qty,last:stock.price,lots:[...(p.lots||[]),newLot],legacyUntrackedQty:Number(p.legacyUntrackedQty)||0}:p)
           :[...a.positions,{symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,securityType:validation.profile.instrumentType,exchange:stock.exchange,lot:validation.profile.lotSize,lotVerified:validation.profile.lotVerified,tickSize:validation.profile.tickSize,providerSymbol:stock.providerSymbol,qty,avg:price+fee/qty,costBasisCNY:addPositionCostBasisCNY(null,notional+fee,fxRateToCNY),last:stock.price,lots:[newLot],legacyUntrackedQty:0}];
-        return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,feeBreakdown,notional,fxRateToCNY,fxRateDate:fxData.date||null,fxRateSource:fxData.source||'示例汇率',currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]};
+        return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,feeBreakdown,notional,fxRateToCNY,fxRateDate:fxData.rateDates?.[stock.currency]||fxData.date||null,fxRateSource:fxData.source||'示例汇率',currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]};
       });
     }else{
       const consumed=consumeSellableLots(current,qty,stock,now);
