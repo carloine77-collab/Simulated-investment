@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchMarketQuotes, searchMarketStocks } from './marketData.js';
 import { executeSimulationTrade } from './tradingEngine.js';
-import { starter, normalizeAccount, loadAccount, loadFxData, saveAccount, getAccountRecoverySnapshot, clearAccountRecoverySnapshot, FALLBACK_FX } from './accountStore.js';
+import { starter, normalizeAccount, loadAccount, loadFxData, saveAccount, getAccountRecoverySnapshot, clearAccountRecoverySnapshot, createAccountBackup, restoreAccountBackup, FALLBACK_FX } from './accountStore.js';
 import { classifySecurity, getSellableQuantity, getMarketSession } from './marketRules.js';
 import { DEFAULT_FEE_SETTINGS, calculateTradeFees, releaseMaturedSettlements, getPositionUnrealizedPnlCNY } from './tradingLedger.js';
 import { fetchReferenceRates } from './fxRates.js';
@@ -221,7 +221,7 @@ function App(){
     }
   }
   function exportAccountBackup(){
-    const payload={format:'papertrade-backup-v1',exportedAt:new Date().toISOString(),account,learned};
+    const payload=createAccountBackup(account,learned);
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=url;a.download='PaperTrade-账户备份.json';a.click();
@@ -233,11 +233,10 @@ function App(){
     reader.onload=()=>{
       try{
         const payload=JSON.parse(String(reader.result||''));
-        const incoming=payload.account||payload;
-        const normalized=normalizeAccount(incoming);
+        const restored=restoreAccountBackup(payload);
         clearAccountRecoverySnapshot();
-        setAccount(normalized);
-        setLearned(Array.isArray(payload.learned)?payload.learned:[]);
+        setAccount(restored.account);
+        setLearned(restored.learned);
         flash('账户备份已导入。');
       }catch(error){flash('导入失败：'+(error?.message||'备份文件无效'));}
       event.target.value='';
