@@ -110,6 +110,7 @@ function App(){
   const stocksRef=useRef(stocks);
   stocksRef.current=stocks;
   const quoteRequestRef=useRef(false);
+  const quoteQueuedRef=useRef(false);
   const backupInputRef=useRef(null);
   const noticeTimerRef=useRef(null);
   const stock=stocks.find(s=>s.symbol===selected)||stocks[0];
@@ -167,7 +168,7 @@ function App(){
     return Number.isNaN(date.getTime())?String(value):date.toLocaleString('zh-CN');
   }
   async function refreshQuotes(){
-    if(quoteRequestRef.current)return;
+    if(quoteRequestRef.current){quoteQueuedRef.current=true;return;}
     quoteRequestRef.current=true;
     setQuoteLoading(true);
     try{
@@ -194,6 +195,7 @@ function App(){
     }finally{
       quoteRequestRef.current=false;
       setQuoteLoading(false);
+      if(quoteQueuedRef.current){quoteQueuedRef.current=false;Promise.resolve().then(()=>refreshQuotes());}
     }
   }
   function exportAccountBackup(){
@@ -223,6 +225,16 @@ function App(){
   useEffect(()=>{
     const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshQuotes();},30*60*1000);
     return ()=>clearInterval(timer);
+  },[]);
+  useEffect(()=>{
+    const onVisible=()=>{
+      if(document.visibilityState!=='visible')return;
+      setStocks(current=>current.map(item=>item.quoteMode==='external'?{...item,quoteMode:'stale'}:item));
+      setQuoteStatus(current=>({...current,mode:current.mode==='external'?'stale':current.mode}));
+      refreshQuotes();
+    };
+    document.addEventListener('visibilitychange',onVisible);
+    return ()=>document.removeEventListener('visibilitychange',onVisible);
   },[]);
   useEffect(()=>{
     const term=query.trim();
