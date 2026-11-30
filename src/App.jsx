@@ -220,7 +220,7 @@ function App(){
     lastQuoteAttemptRef.current=Date.now();
     setQuoteLoading(true);
     try{
-      const result=await fetchMarketQuotes(stocksRef.current,fetch,{minIntervalMs:12_500});
+      const result=await fetchMarketQuotes(stocksRef.current,fetch,{minIntervalMs:13_000,maxRetryWaitMs:60_000});
       if(!result.quotes.length)throw new Error('数据源没有返回可用报价');
       const bySymbol=new Map(result.quotes.map(q=>[q.symbol,q]));
       const failedSymbols=new Set(result.failedSymbols||[]);
@@ -250,7 +250,8 @@ function App(){
         ...(result.notFound?.length?['未找到：'+result.notFound.join('、')]:[]),
         ...(result.errors||[]),
         ...(result.diagnostics||[]).filter(d=>d.reason).map(d=>d.reason),
-        ...(result.diagnostics||[]).filter(d=>d.staleAgeSeconds!=null).map(d=>'数据滞后 '+d.staleAgeSeconds+' 秒')
+        ...(result.diagnostics||[]).filter(d=>d.staleAgeSeconds!=null).map(d=>'数据滞后 '+d.staleAgeSeconds+' 秒'),
+        ...(result.diagnostics||[]).filter(d=>d.retryAfterSeconds!=null).map(d=>'服务建议等待 '+Math.ceil(d.retryAfterSeconds)+' 秒后重试')
       ];
       setQuoteStatus({mode:hasStaleQuote||hasFailure?'stale':'external',updatedAt:result.updatedAt||null,source:result.source,error:[...new Set(statusError)].join('；')});
       flash(hasStaleQuote||hasFailure?'部分行情已过期或刷新失败；只有成功更新的证券可以交易。':'外部报价已更新；请留意每只证券的报价时间。');
