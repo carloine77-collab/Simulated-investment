@@ -11,6 +11,14 @@ test('A-share equity stamp duty applies only on sell side', () => {
   assert.equal(buy.brokerage,5);
 });
 
+test('A-share equity transfer fee is charged on both sides', () => {
+  const stock={market:'A股',currency:'CNY',securityType:'EQUITY'};
+  const buy=calculateTradeFees({stock,side:'买入',notional:10000});
+  const sell=calculateTradeFees({stock,side:'卖出',notional:10000});
+  assert.equal(buy.transfer,0.1);
+  assert.equal(sell.transfer,0.1);
+});
+
 test('A-share ETF does not inherit stock stamp duty', () => {
   const stock={market:'A股',currency:'CNY',securityType:'EQUITY_ETF'};
   const sell=calculateTradeFees({stock,side:'卖出',notional:10000});
