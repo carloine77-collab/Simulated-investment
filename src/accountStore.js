@@ -44,3 +44,14 @@ export function saveAccount(account){
   try { localStorage.setItem('papertrade-account-v1',JSON.stringify(persistable)); return true; }
   catch { return false; }
 }
+
+export function loadFxData(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('papertrade-fx-v1')||'null');
+    const rates=saved?.rates;
+    if(saved?.rateConvention==='CNY_PER_UNIT'&&rates&&['CNY','HKD','USD'].every(c=>Number.isFinite(Number(rates[c]))&&Number(rates[c])>0)){
+      return {...saved,rates:{CNY:1,HKD:Number(rates.HKD),USD:Number(rates.USD)}};
+    }
+  }catch{}
+  return {rates:FALLBACK_FX,date:null,status:'demo',source:'内置示例汇率'};
+}
