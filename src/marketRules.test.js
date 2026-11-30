@@ -67,3 +67,18 @@ test('US regular session uses New York local time', () => {
   const result=validateOrder({stock:us,side:'买入',quantity:1,price:200,now:new Date('2026-11-30T16:00:00.000Z')});
   assert.equal(result.session.isOpen,true);
 });
+
+test('A-share odd-lot sale must dispose of the entire remaining position', () => {
+  const settledPosition={qty:150,lots:[{qty:150,acquiredAt:'2026-11-27T02:00:00.000Z'}]};
+  const partial=validateOrder({stock:shStock,side:'卖出',quantity:50,price:100,position:settledPosition,now});
+  const full=validateOrder({stock:shStock,side:'卖出',quantity:150,price:100,position:settledPosition,now});
+  assert.equal(partial.valid,false);
+  assert.equal(full.valid,true);
+});
+
+test('limit orders are blocked when the instrument tick size is unknown', () => {
+  const us={symbol:'XYZ',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1};
+  const result=validateOrder({stock:us,side:'买入',quantity:1,price:12.34,orderType:'限价单',now:new Date('2026-11-30T16:00:00.000Z')});
+  assert.equal(result.valid,false);
+  assert.match(result.reason,/最小变动单位/);
+});
