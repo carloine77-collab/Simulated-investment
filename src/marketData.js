@@ -11,7 +11,12 @@ import masterManifest from './data/security-master-manifest.json' with { type: '
 export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
 export const MARKET_SNAPSHOT = snapshot;
 export const SECURITY_MASTER_META = masterManifest;
-const quoteById = new Map((snapshot.quotes || []).map(q => [q.id || q.symbol, q]));
+const quoteById = new Map();
+for (const quote of snapshot.quotes || []) {
+  if (validateMarketSnapshot({ quotes: [quote] }).valid && !quoteById.has(quote.id)) {
+    quoteById.set(quote.id, quote);
+  }
+}
 
 export function getInitialStocks() {
   return SECURITY_MASTER.map(security => {
@@ -40,7 +45,7 @@ export function getInitialStocks() {
 
 export function getSnapshotStatus() {
   const quotes = snapshot.quotes || [];
-  const valid = quotes.filter(q => Number.isFinite(Number(q.price)) && Number(q.price) > 0);
+  const valid = quotes.filter(q => validateMarketSnapshot({ quotes: [q] }).valid);
   return {
     mode: valid.length ? 'snapshot' : 'missing',
     updatedAt: snapshot.updatedAt || null,
@@ -51,7 +56,7 @@ export function getSnapshotStatus() {
     masterUpdatedAt: masterManifest.updatedAt,
     masterSource: masterManifest.sourceName,
     coverage: snapshot.coverage || {},
-    validation: snapshot.validation || {}
+    validation: { ...(snapshot.validation || {}), ...validateMarketSnapshot(snapshot) }
   };
 }
 
@@ -79,12 +84,13 @@ export function searchMarketStocks(keyword, options = {}) {
 export function hasUsableSnapshotQuote(stock) {
   return stock?.quoteMode === 'snapshot' &&
     Number.isFinite(Number(stock.price)) && Number(stock.price) > 0 &&
-    Boolean(stock.quoteMarketDate || stock.quoteRetrievedAt);
+    Boolean(stock.quoteMarketDate || stock.quoteRetrievedAt) && Boolean(stock.quoteSource);
 }
 
 export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTER) {
   const rows = Array.isArray(nextSnapshot?.quotes) ? nextSnapshot.quotes : [];
-  const ids = new Set(securities.map(s => s.id));
+  const securityById = new Map(securities.map(s => [s.id, s]));
+  const ids = new Set(securityById.keys());
   const seen = new Set();
   const errors = [];
   for (const row of rows) {
@@ -93,6 +99,10 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
     if (id && seen.has(id)) errors.push('证券标识重复：' + id);
     if (id) seen.add(id);
     if (id && !ids.has(id)) errors.push('行情对应的证券主键不在主数据库：' + id);
+    const security = id ? securityById.get(id) : null;
+    if (security && row.symbol && row.symbol !== security.symbol) errors.push('证券代码与主数据库不一致：' + id);
+    if (security && row.market && row.market !== security.market) errors.push('证券市场与主数据库不一致：' + id);
+    if (security && row.currency && row.currency !== security.currency) errors.push('计价货币与主数据库不一致：' + id);
     if (!Number.isFinite(Number(row.price)) || Number(row.price) <= 0) errors.push('无效价格：' + String(id || row.symbol || '空值'));
     for (const field of ['changePercent','prevClose','open','high','low','volume','turnover']) {
       if (row[field] != null && (!Number.isFinite(Number(row[field])) || (['volume','turnover'].includes(field) && Number(row[field]) < 0))) {
@@ -100,7 +110,8 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
       }
     }
     if (!row.source) errors.push('缺少逐证券行情来源：' + String(id || row.symbol || '空值'));
-    if (!row.marketDate) errors.push('缺少交易所行情日期：' + String(id || row.symbol || '空值'));
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(row.marketDate || ''))) errors.push('缺少或无效的交易所行情日期：' + String(id || row.symbol || '空值'));
+    if (row.retrievedAt && Number.isNaN(Date.parse(row.retrievedAt))) errors.push('无效的本地采集时间：' + String(id || row.symbol || '空值'));
   }
   return { valid: errors.length === 0, errors, quoteCount: rows.length };
 }
