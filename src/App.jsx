@@ -89,6 +89,7 @@ function App(){
   const filtered=stocks.filter(s=>(market==='全部市场'||s.market===market)&&(s.symbol.toLowerCase().includes(query.toLowerCase())||s.name.toLowerCase().includes(query.toLowerCase())));
   const selectedSeries=useMemo(()=>seedSeries(stock.price,stock.change),[stock.symbol,stock.price,stock.change]);
   const watchStocks=stocks.filter(s=>account.watchlist.includes(s.symbol));
+  const freshQuoteCount=stocks.filter(s=>s.quoteMode==='external').length;
   const fmtMoney=(n)=>money(n,'CNY');
   function flash(msg){setNotice(msg);setTimeout(()=>setNotice(''),3200);}
   function quoteTimeLabel(value){
@@ -151,7 +152,7 @@ function App(){
   }
   useEffect(()=>{refreshQuotes();},[stocks.length]);
   useEffect(()=>{
-    const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshQuotes();},20*60*1000);
+    const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshQuotes();},30*60*1000);
     return ()=>clearInterval(timer);
   },[]);
   useEffect(()=>{
@@ -229,7 +230,7 @@ function App(){
   const MarketPill=({name})=><span className={'market-pill '+(name==='A股'?'cn':name==='港股'?'hk':'us')}>{name}</span>;
   const StockRows=({items})=><div className="stock-list">{items.map(s=><button className={'stock-row '+(selected===s.symbol?'selected':'')} key={s.symbol} onClick={()=>{setSelected(s.symbol);setTab('行情中心');}}><div className="stock-main"><strong>{s.name}</strong><span className="muted small">{s.displaySymbol||s.symbol} · {s.sector}</span></div><MarketPill name={s.market}/><div className="stock-price"><strong>{money(s.price,s.currency)}</strong><span className={'small '+changeColor(s.change)}>{pct(s.change)}</span></div></button>)}</div>;
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><div className="brand-mark"><CandlestickChart size={21}/></div><div><b>PaperTrade</b><span>模拟证券投资终端</span></div></div><button className="mobile-menu icon-btn" onClick={()=>setSideOpen(!sideOpen)}><Menu/></button><div className="top-search"><Search size={17}/><input value={query} onChange={e=>{setQuery(e.target.value);setTab('行情中心');}} placeholder="搜索股票名称 / 代码，例如 AAPL、腾讯控股"/></div><div className="top-actions"><span className="data-state"><i/>{quoteStatus.mode==='external'?'部分外部行情':quoteStatus.mode==='stale'?'行情可能过期':'演示行情'}</span><button className="icon-btn" title="通知"><Bell size={18}/></button><button className="avatar" onClick={()=>setModal('settings')}>模</button></div></header>
+    <header className="topbar"><div className="brand"><div className="brand-mark"><CandlestickChart size={21}/></div><div><b>PaperTrade</b><span>模拟证券投资终端</span></div></div><button className="mobile-menu icon-btn" onClick={()=>setSideOpen(!sideOpen)}><Menu/></button><div className="top-search"><Search size={17}/><input value={query} onChange={e=>{setQuery(e.target.value);setTab('行情中心');}} placeholder="搜索股票名称 / 代码，例如 AAPL、腾讯控股"/></div><div className="top-actions"><span className="data-state"><i/>{quoteStatus.mode==='external'?(freshQuoteCount===stocks.length?'外部行情':'部分外部行情'):quoteStatus.mode==='stale'?'行情可能过期':'演示行情'}</span><button className="icon-btn" title="通知"><Bell size={18}/></button><button className="avatar" onClick={()=>setModal('settings')}>模</button></div></header>
     <div className="body-layout">
       <aside className={'sidebar '+(sideOpen?'open':'')}><div className="account-mini"><div className="muted small">模拟账户 · 总资产</div><div className="account-mini-value">{fmtMoney(total)}</div><div className={'small '+changeColor(pnl)}>{pnl>=0?'+':''}{fmtMoney(pnl)} 持仓浮动</div></div><div className="nav-label">投资工作台</div>{navItems.map(([label,Icon])=><button key={label} className={'nav-item '+(tab===label?'active':'')} onClick={()=>{setTab(label);setSideOpen(false);}}><Icon size={18}/>{label}{label==='自选股'&&<span className="nav-count">{account.watchlist.length}</span>}</button>)}<div className="sidebar-bottom"><div className="data-note"><ShieldCheck size={16}/><span>虚拟资金，不连接真实券商</span></div><button className="nav-item" onClick={()=>setModal('settings')}><Settings2 size={18}/>账户设置</button><button className="nav-item" onClick={()=>setTab('新手课堂')}><CircleHelp size={18}/>帮助与规则</button></div></aside>
       <main className="main-content">
