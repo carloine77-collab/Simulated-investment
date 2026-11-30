@@ -13,6 +13,8 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
   const byProviderSymbol = new Map();
   const notFound = [];
   const errors = [];
+  const failedSymbols = [];
+  const diagnostics = [];
   let updatedAt = null;
   let stale = false;
 
@@ -32,11 +34,28 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
         throw new Error('行情服务返回 HTTP ' + response.status + (detail ? '：' + detail : ''));
       }
       const payload = await response.json();
+      if (payload.ok === false) {
+        throw new Error(payload.reason || payload.message || payload.error || '行情数据源未能提供有效报价');
+      }
       if (payload.code !== undefined && ![0, 200].includes(Number(payload.code))) {
-        throw new Error(payload.message || '行情服务暂不可用（状态码：' + payload.code + '）');
+        throw new Error(payload.message || payload.reason || '行情服务暂不可用（状态码：' + payload.code + '）');
       }
       const data = payload.data ?? payload;
       const rows = Array.isArray(data) ? data : Array.isArray(data.quotes) ? data.quotes : [];
+      const batchStale = Boolean(payload.stale ?? data.stale);
+      const batchDegraded = Boolean(payload.degraded ?? data.degraded);
+      const staleAge = payload.stale_age_s ?? data.stale_age_s ?? null;
+      const reason = payload.reason || data.reason || payload.message || '';
+      if (batchStale || batchDegraded || reason) {
+        diagnostics.push({
+          symbols: batch,
+          stale: batchStale || batchDegraded,
+          staleAgeSeconds: Number.isFinite(Number(staleAge)) ? Number(staleAge) : null,
+          degraded: batchDegraded,
+          reason: String(reason || '')
+        });
+      }
+      if (batchStale || batchDegraded) stale = true;
       const grouped = new Map();
       rows.forEach(row => {
         const key = String(row.symbol || '').toLowerCase();
@@ -58,14 +77,20 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
           price,
           changePercent,
           prevClose: Number.isFinite(previousClose) && previousClose > 0 ? previousClose : null,
-          time: latest.date || latest.time || null
+          time: latest.date || latest.time || null,
+          stale: batchStale || batchDegraded || Boolean(latest.stale),
+          staleAgeSeconds: Number.isFinite(Number(latest.stale_age_s ?? staleAge)) ? Number(latest.stale_age_s ?? staleAge) : null,
+          staleReason: String(latest.reason || reason || '')
         });
       });
       if (Array.isArray(payload.notFound)) notFound.push(...payload.notFound);
       updatedAt = payload.updatedAt || updatedAt;
       stale = stale || Boolean(payload.stale);
     } catch (error) {
-      errors.push(error?.message || '行情请求失败');
+      const message = error?.message || '行情请求失败';
+      errors.push(message);
+      failedSymbols.push(...batch);
+      diagnostics.push({ symbols: batch, stale: true, degraded: true, staleAgeSeconds: null, reason: message });
       stale = true;
     }
   }
@@ -81,11 +106,14 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
       price,
       changePercent: Number.isFinite(changePercent) ? changePercent : null,
       prevClose: row.prevClose == null ? null : Number(row.prevClose),
-      time: row.time || null
+      time: row.time || null,
+      stale: Boolean(row.stale),
+      staleAgeSeconds: row.staleAgeSeconds ?? null,
+      staleReason: row.staleReason || ''
     }];
   });
   if (uniqueSymbols.length && !quotes.length && errors.length) throw new Error(errors.join('；'));
-  return { quotes, notFound, updatedAt, stale, errors, source: SOURCE_LABEL };
+  return { quotes, notFound, updatedAt, stale, errors, failedSymbols, diagnostics, source: SOURCE_LABEL };
 }
 
 export async function searchMarketStocks(keyword, fetcher = fetch) {
