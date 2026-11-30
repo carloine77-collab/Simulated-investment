@@ -33,7 +33,18 @@ const starter = {
   cash:{CNY:100000,HKD:0,USD:0},positions:[],orders:[],trades:[],
   watchlist:['600519','00700','AAPL','NVDA'],initialBase:100000,createdAt:new Date().toISOString()
 };
-function loadAccount(){try{const x=JSON.parse(localStorage.getItem('papertrade-account-v1'));return x&&x.cash?x:starter;}catch{return starter;}}
+function normalizeAccount(value){
+  if(!value||typeof value!=='object'||!value.cash||typeof value.cash!=='object')throw new Error('账户备份缺少现金账本');
+  const cash={};
+  for(const currency of ['CNY','HKD','USD']){const amount=Number(value.cash[currency]??0);if(!Number.isFinite(amount))throw new Error('现金余额不是有效数字：'+currency);cash[currency]=amount;}
+  const positions=Array.isArray(value.positions)?value.positions.filter(p=>p&&typeof p.symbol==='string'&&Number.isFinite(Number(p.qty))&&Number(p.qty)>0&&Number.isFinite(Number(p.avg))&&Number(p.avg)>0&&Number.isFinite(Number(p.last))&&Number(p.last)>0).map(p=>({...p,qty:Number(p.qty),avg:Number(p.avg),last:Number(p.last)})):[];
+  const trades=Array.isArray(value.trades)?value.trades.filter(t=>t&&typeof t.symbol==='string'&&Number.isFinite(Number(t.qty))&&Number.isFinite(Number(t.price))):[];
+  const orders=Array.isArray(value.orders)?value.orders.filter(o=>o&&typeof o.symbol==='string'&&Number.isFinite(Number(o.qty))&&Number.isFinite(Number(o.limitPrice))):[];
+  const initialBase=Number(value.initialBase??starter.initialBase);
+  if(!Number.isFinite(initialBase)||initialBase<=0)throw new Error('初始本金必须是大于零的有效数字');
+  return {...starter,...value,cash,positions,trades,orders,watchlist:Array.isArray(value.watchlist)?[...new Set(value.watchlist.filter(x=>typeof x==='string'))]:[...starter.watchlist],initialBase};
+}
+function loadAccount(){try{const raw=localStorage.getItem('papertrade-account-v1');return raw?normalizeAccount(JSON.parse(raw)):{...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist]};}catch{return {...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist]};}}
 const navItems = [
   ['总览',LayoutDashboard],['行情中心',ChartNoAxesCombined],['自选股',Star],
   ['我的持仓',BriefcaseBusiness],['交易记录',History],['投资分析',TrendingUp],
@@ -128,8 +139,7 @@ function App(){
       try{
         const payload=JSON.parse(String(reader.result||''));
         const incoming=payload.account||payload;
-        if(!incoming.cash||!Array.isArray(incoming.positions)||!Array.isArray(incoming.trades))throw new Error('文件结构不正确');
-        setAccount({...starter,...incoming,cash:{...starter.cash,...incoming.cash},orders:Array.isArray(incoming.orders)?incoming.orders:[],watchlist:Array.isArray(incoming.watchlist)?incoming.watchlist:[]});
+        setAccount(normalizeAccount(incoming));
         flash('账户备份已导入。');
       }catch(error){flash('导入失败：'+(error?.message||'备份文件无效'));}
       event.target.value='';
