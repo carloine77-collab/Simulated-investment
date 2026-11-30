@@ -6,9 +6,11 @@ import nasdaq from './data/nasdaq.json' assert { type: 'json' };
 import nyse from './data/nyse.json' assert { type: 'json' };
 import amex from './data/amex.json' assert { type: 'json' };
 import snapshot from './data/market-snapshot.json' assert { type: 'json' };
+import masterManifest from './data/security-master-manifest.json' assert { type: 'json' };
 
 export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
 export const MARKET_SNAPSHOT = snapshot;
+export const SECURITY_MASTER_META = masterManifest;
 const quoteById = new Map((snapshot.quotes || []).map(q => [q.id || q.symbol, q]));
 
 export function getInitialStocks() {
@@ -46,6 +48,8 @@ export function getSnapshotStatus() {
     source: snapshot.source || '尚未采集',
     quoteCount: valid.length,
     totalCount: SECURITY_MASTER.length,
+    masterUpdatedAt: masterManifest.updatedAt,
+    masterSource: masterManifest.sourceName,
     coverage: snapshot.coverage || {},
     validation: snapshot.validation || {}
   };
