@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SECURITY_MASTER, MARKET_SNAPSHOT, getInitialStocks, getSnapshotStatus,
+  SECURITY_MASTER, SECURITY_MASTER_META, MARKET_SNAPSHOT, getInitialStocks, getSnapshotStatus,
   searchMarketStocks, hasUsableSnapshotQuote, validateMarketSnapshot
 } from './marketData.js';
 
@@ -12,6 +12,8 @@ test('security master covers the three markets and keeps exchange-qualified iden
   assert.equal(SECURITY_MASTER.filter(s => s.market === '美股').length, 7367);
   assert.equal(new Set(SECURITY_MASTER.map(s => s.id)).size, SECURITY_MASTER.length);
   assert.ok(SECURITY_MASTER.every(s => s.listingStatus === 'LISTED'));
+  assert.equal(SECURITY_MASTER_META.updatedAt, '2026-11-28');
+  assert.equal(SECURITY_MASTER_META.counts.total, SECURITY_MASTER.length);
 });
 
 test('local security search returns exact ticker matches before partial matches', () => {
