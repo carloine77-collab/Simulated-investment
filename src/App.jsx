@@ -127,8 +127,9 @@ function App(){
   }
   function quoteBannerText(){
     const coverage='证券目录 '+stocks.length.toLocaleString('zh-CN')+' 只；有效行情 '+freshQuoteCount.toLocaleString('zh-CN')+' 只；过期行情 '+staleQuoteCount.toLocaleString('zh-CN')+' 只；缺少行情 '+missingQuoteCount.toLocaleString('zh-CN')+' 只。';
-    if(quoteStatus.mode==='snapshot')return '证券目录日期：'+(quoteStatus.masterUpdatedAt||'未知')+'；使用本地行情快照；交易所行情日期：'+(quoteStatus.marketDate||'未标注')+'；本次采集更新时间：'+quoteTimeLabel(quoteStatus.updatedAt)+'；来源：'+(quoteStatus.source||'未注明')+'。'+coverage;
-    return '证券目录日期：'+(quoteStatus.masterUpdatedAt||'未知')+'；证券主数据库已载入，但尚无人工采集的行情快照。未取得有效报价的证券不会显示虚构价格，也不能模拟成交。'+coverage;
+    const validationNote=quoteStatus.validation?.valid===false?' 快照校验提示：'+(quoteStatus.validation.errors||[]).slice(0,3).join('；'):'';
+    if(quoteStatus.mode==='snapshot')return '证券目录日期：'+(quoteStatus.masterUpdatedAt||'未知')+'；使用本地行情快照；交易所行情日期：'+(quoteStatus.marketDate||'未标注')+'；本次采集更新时间：'+quoteTimeLabel(quoteStatus.updatedAt)+'；来源：'+(quoteStatus.source||'未注明')+'。'+coverage+validationNote;
+    return '证券目录日期：'+(quoteStatus.masterUpdatedAt||'未知')+'；证券主数据库已载入，但尚无有效人工行情快照。未取得有效报价的证券不会显示虚构价格，也不能模拟成交。'+coverage+validationNote;
   }
   function refreshQuotes(){
     setQuoteLoading(true);
