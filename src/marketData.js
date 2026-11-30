@@ -65,7 +65,7 @@ export async function searchMarketStocks(keyword) {
     const currency=market==='港股'?'HKD':market==='美股'?'USD':code.startsWith('900')?'USD':code.startsWith('200')?'HKD':'CNY';
     const exchange=prefix==='sh'?'上交所':prefix==='sz'?'深交所':prefix==='bj'?'北交所':prefix==='hk'?'香港交易所':'美国市场';
     const typeName=String(row.typeName||'未分类');
-    const typeMap={'股票':'EQUITY','普通股':'EQUITY','ETF':'EQUITY_ETF','股票ETF':'EQUITY_ETF','债券ETF':'BOND_ETF','货币ETF':'MONEY_MARKET_FUND','货币市场基金':'MONEY_MARKET_FUND','黄金ETF':'GOLD_ETF','商品期货ETF':'COMMODITY_FUTURES_ETF','跨境ETF':'CROSS_BORDER_ETF','跨境LOF':'CROSS_BORDER_LOF','权证':'WARRANT','债券':'BOND','指数':'INDEX','基金':'FUND','期货':'FUTURE'};
+    const typeMap={'股票':'EQUITY','普通股':'EQUITY','ETF':'EQUITY_ETF','股票ETF':'EQUITY_ETF','债券ETF':'BOND_ETF','债券交易型开放式指数基金':'BOND_ETF','货币ETF':'MONEY_MARKET_FUND','货币市场基金':'MONEY_MARKET_FUND','交易型货币市场基金':'MONEY_MARKET_FUND','黄金ETF':'GOLD_ETF','黄金交易型开放式证券投资基金':'GOLD_ETF','商品期货ETF':'COMMODITY_FUTURES_ETF','商品期货交易型开放式指数基金':'COMMODITY_FUTURES_ETF','跨境ETF':'CROSS_BORDER_ETF','跨境交易型开放式指数基金':'CROSS_BORDER_ETF','跨境LOF':'CROSS_BORDER_LOF','跨境上市开放式基金':'CROSS_BORDER_LOF','权证':'WARRANT','债券':'BOND','指数':'INDEX','基金':'FUND','期货':'FUTURE'};
     const securityType=typeMap[typeName]||'UNKNOWN';
     const tradable=['EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF','COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF','WARRANT'].includes(securityType);
     const providerLot=Number(row.lotSize??row.lot??row.unit);
