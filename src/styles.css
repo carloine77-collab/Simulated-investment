@@ -10,3 +10,5 @@
 .quote-meta{margin:-3px 0 12px;line-height:1.6}
 .backup-actions{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:760px){.backup-actions{width:100%;justify-content:flex-end}.setting-item{align-items:flex-start}}
+
+.search-feedback{padding:8px 4px;margin:4px 0 8px;background:#f7f9fb;border-radius:5px;line-height:1.5}
