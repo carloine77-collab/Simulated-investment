@@ -76,8 +76,8 @@ function App(){
   function flash(msg){setNotice(msg);setTimeout(()=>setNotice(''),3200);}
   function quoteTimeLabel(value){
     if(!value)return '时间未知';
-    if(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(value))return value+'（交易所当地时间）';
-    const numeric=typeof value==='string'&&/^\\d{10,13}$/.test(value)?Number(value):value;
+    if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value))return value+'（交易所当地时间）';
+    const numeric=typeof value==='string'&&/^\d{10,13}$/.test(value)?Number(value):value;
     const date=new Date(typeof numeric==='number'&&numeric<1e12?numeric*1000:numeric);
     return Number.isNaN(date.getTime())?String(value):date.toLocaleString('zh-CN');
   }
