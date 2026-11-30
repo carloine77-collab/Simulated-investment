@@ -21,11 +21,13 @@ export async function fetchReferenceRates(fetcher = fetch) {
   const dates = { HKD: latestByQuote.HKD.date, USD: latestByQuote.USD.date };
   const valuationDate = dates.HKD < dates.USD ? dates.HKD : dates.USD;
   return {
-    rates: { CNY: 1, HKD: hkd, USD: usd },
+    rates: { CNY: 1, HKD: 1 / hkd, USD: 1 / usd },
+    rateConvention: 'CNY_PER_UNIT',
+    schemaVersion: 2,
     date: valuationDate,
     rateDates: dates,
     status: 'reference',
-    source: 'Frankfurter v2（多家中央银行及官方来源的参考汇率汇总）',
+    source: 'Frankfurter v2（多家中央银行及官方来源的参考汇率；已换算为每单位外币折合人民币）',
     base: 'CNY'
   };
 }
