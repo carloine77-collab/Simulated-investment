@@ -1,5 +1,6 @@
 const PROVIDER_URL = 'https://api.ashareapi.com/v1/quote';
-const SOURCE_LABEL = 'AshareAPI（免费行情）';
+const SOURCE_LABEL = 'AshareAPI（免费匿名行情，约 5 分钟缓存）';
+const MARKET_TIMEZONES = { 'A股': 'Asia/Shanghai', '港股': 'Asia/Hong_Kong', '美股': 'America/New_York' };
 let lastProviderRequestAt = 0;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function respectProviderRateLimit(minIntervalMs) {
@@ -137,6 +138,7 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch, options = {}) {
       }
       if (batchStale || batchDegraded) stale = true;
 
+      const batchRetrievedAt = new Date().toISOString();
       const grouped = new Map();
       rows.forEach(row => {
         const key = String(row.symbol || '').toLowerCase();
@@ -161,7 +163,12 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch, options = {}) {
           time: latest.date || latest.time || null,
           stale: batchStale || batchDegraded || Boolean(latest.stale),
           staleAgeSeconds: (latest.stale_age_s ?? staleAge) != null && Number.isFinite(Number(latest.stale_age_s ?? staleAge)) ? Number(latest.stale_age_s ?? staleAge) : null,
-          staleReason: String(latest.reason || reason || '')
+          staleReason: String(latest.reason || reason || ''),
+          marketDate: latest.date || null,
+          marketTime: latest.time || null,
+          timestampPrecision: latest.time ? 'minute' : 'date',
+          retrievedAt: batchRetrievedAt,
+          providerCacheAgeSeconds: staleAge != null && Number.isFinite(Number(staleAge)) ? Number(staleAge) : null
         });
       });
       if (Array.isArray(payload.notFound)) notFound.push(...payload.notFound);
@@ -197,11 +204,20 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch, options = {}) {
       time: row.time || null,
       stale: Boolean(row.stale),
       staleAgeSeconds: row.staleAgeSeconds ?? null,
-      staleReason: row.staleReason || ''
+      staleReason: row.staleReason || '',
+      marketDate: row.marketDate,
+      marketTime: row.marketTime,
+      marketTimezone: MARKET_TIMEZONES[stock.market] || null,
+      timestampPrecision: row.timestampPrecision,
+      retrievedAt: row.retrievedAt,
+      delaySeconds: null,
+      providerCacheAgeSeconds: row.providerCacheAgeSeconds,
+      source: SOURCE_LABEL
     }];
   });
   if (uniqueSymbols.length && !quotes.length && errors.length) throw new Error(errors.join('；'));
-  return { quotes, notFound, updatedAt, stale, errors, failedSymbols, diagnostics, source: SOURCE_LABEL };
+  const retrievedAt = new Date().toISOString();
+  return { quotes, notFound, updatedAt, retrievedAt, stale, errors, failedSymbols, diagnostics, source: SOURCE_LABEL };
 }
 
 export async function searchMarketStocks(keyword, fetcher = fetch) {
