@@ -79,8 +79,9 @@ function App(){
   stocksRef.current=stocks;
   const quoteRequestRef=useRef(false);
   const backupInputRef=useRef(null);
+  const noticeTimerRef=useRef(null);
   const stock=stocks.find(s=>s.symbol===selected)||stocks[0];
-  useEffect(()=>{localStorage.setItem('papertrade-account-v1',JSON.stringify(account));},[account]);
+  useEffect(()=>{try{localStorage.setItem('papertrade-account-v1',JSON.stringify(account));}catch{setNotice('浏览器无法保存本地账户数据；请立即导出备份。');}},[account]);
   const positionsValue=account.positions.reduce((sum,p)=>sum+p.qty*p.last*FX[p.currency],0);
   const cashValue=Object.entries(account.cash).reduce((sum,[c,v])=>sum+v*FX[c],0);
   const total=positionsValue+cashValue;
@@ -91,7 +92,7 @@ function App(){
   const watchStocks=stocks.filter(s=>account.watchlist.includes(s.symbol));
   const freshQuoteCount=stocks.filter(s=>s.quoteMode==='external').length;
   const fmtMoney=(n)=>money(n,'CNY');
-  function flash(msg){setNotice(msg);setTimeout(()=>setNotice(''),3200);}
+  function flash(msg){setNotice(msg);if(noticeTimerRef.current)clearTimeout(noticeTimerRef.current);noticeTimerRef.current=setTimeout(()=>setNotice(''),3200);}
   function quoteTimeLabel(value){
     if(!value)return '时间未知';
     if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value))return value+'（交易所当地时间）';
@@ -224,7 +225,7 @@ function App(){
   }
   function cancelOrder(id){setAccount(a=>({...a,orders:(a.orders||[]).filter(o=>o.id!==id)}));flash('委托已撤销。');}
   function resetAccount(){if(!window.confirm('确定重置模拟账户？持仓、委托和交易记录将被清空。此操作不可撤销。'))return;setAccount({...starter,createdAt:new Date().toISOString()});flash('模拟账户已重置。');}
-  function exportTrades(){const rows=[['时间','方向','代码','名称','数量','价格','币种','费用','状态'],...account.trades.map(t=>[new Date(t.time).toLocaleString(),t.side,t.symbol,t.name,t.qty,t.price,t.currency,t.fee,t.status])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='模拟交易记录.csv';a.click();URL.revokeObjectURL(url);}
+  function exportTrades(){const rows=[['时间','方向','代码','名称','数量','价格','币种','费用','状态'],...account.trades.map(t=>[new Date(t.time).toLocaleString(),t.side,t.symbol,t.name,t.qty,t.price,t.currency,t.fee,t.status])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='模拟交易记录.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   const changeColor=(v)=>v>=0?'positive':'negative';
   const Stat=({label,value,sub,good})=><div className="stat"><div className="muted small">{label}</div><div className="stat-value">{value}</div>{sub&&<div className={'small '+(good===undefined?'muted':good?'positive':'negative')}>{sub}</div>}</div>;
   const MarketPill=({name})=><span className={'market-pill '+(name==='A股'?'cn':name==='港股'?'hk':'us')}>{name}</span>;
