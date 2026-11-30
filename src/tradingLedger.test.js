@@ -76,3 +76,16 @@ test('unrealized CNY PnL includes FX movement since purchase', () => {
   const pnl=getPositionUnrealizedPnlCNY({qty:10,last:12,costBasisCNY:700},7.5);
   assert.equal(pnl,200);
 });
+
+test('null legacy cost basis falls back to the stored average cost', () => {
+  const position={qty:10,avg:10,last:12,costBasisCNY:null};
+  assert.equal(getPositionUnrealizedPnlCNY(position,7),140);
+  const sold=reducePositionCostBasisCNY(position,4,7);
+  assert.equal(sold.allocatedCostBasisCNY,280);
+  assert.equal(sold.remainingCostBasisCNY,420);
+});
+
+test('null legacy basis is migrated when a new purchase is added', () => {
+  const position={qty:10,avg:10,costBasisCNY:null};
+  assert.equal(addPositionCostBasisCNY(position,100,7),1400);
+});
