@@ -183,3 +183,20 @@ test('long provider retry_after_s is surfaced without blocking the page for minu
   assert.equal(result.quotes[0].stale,true);
   assert.equal(result.diagnostics[0].retryAfterSeconds,240);
 });
+
+
+test('quotes distinguish market date from local retrieval time and unknown intraday delay', async () => {
+  const result=await fetchMarketQuotes([
+    {symbol:'600519',market:'A股',exchange:'上交所',providerSymbol:'sh600519'}
+  ],async()=>({ok:true,json:async()=>({ok:true,data:[
+    {symbol:'sh600519',date:'2026-11-30',last:'100'}
+  ]})}));
+  const quote=result.quotes[0];
+  assert.equal(quote.marketDate,'2026-11-30');
+  assert.equal(quote.marketTime,null);
+  assert.equal(quote.timestampPrecision,'date');
+  assert.equal(quote.marketTimezone,'Asia/Shanghai');
+  assert.equal(quote.delaySeconds,null);
+  assert.ok(Number.isFinite(Date.parse(quote.retrievedAt)));
+  assert.equal(quote.source,'AshareAPI（免费匿名行情，约 5 分钟缓存）');
+});
