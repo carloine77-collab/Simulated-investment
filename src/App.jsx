@@ -196,11 +196,11 @@ function App(){
     if(stock.quoteMode!=='external'&&!window.confirm('当前成交价为内置演示价格，不代表市场价格。确认继续模拟成交？'))return;
     const qty=Number(quantity),requestedPrice=orderType==='限价单'?Number(limitPrice):stock.price;
     if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(requestedPrice)||requestedPrice<=0){flash('请检查委托数量和价格。');return;}
+    const current=account.positions.find(p=>p.symbol===stock.symbol);
     if(stock.market==='A股'&&tradeSide==='买入'&&qty%100!==0){flash('A 股买入按 100 股整数倍委托。');return;}
     if(stock.market==='A股'&&tradeSide==='卖出'&&qty%100!==0&&qty!==current?.qty){flash('A 股卖出零股时，需一次性卖出该证券全部剩余持仓。');return;}
     if(!Number.isInteger(qty)){flash('当前模拟系统仅支持整数股数量。');return;}
     if(stock.market==='港股'&&qty%stock.lot!==0){flash('港股需按该证券买卖单位的整数倍委托。当前示例单位：'+stock.lot+' 股。');return;}
-    const current=account.positions.find(p=>p.symbol===stock.symbol);
     if(tradeSide==='卖出'&&(!current||current.qty<qty)){flash('持仓数量不足，无法卖出。');return;}
     const marketable=orderType==='市价单'||(tradeSide==='买入'?requestedPrice>=stock.price:requestedPrice<=stock.price);
     if(!marketable){
