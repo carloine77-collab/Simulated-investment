@@ -65,6 +65,10 @@ export async function searchMarketStocks(keyword) {
     const currency=market==='港股'?'HKD':market==='美股'?'USD':code.startsWith('900')?'USD':code.startsWith('200')?'HKD':'CNY';
     const exchange=prefix==='sh'?'上交所':prefix==='sz'?'深交所':prefix==='bj'?'北交所':prefix==='hk'?'香港交易所':'美国市场';
     const typeName=String(row.typeName||'未分类');
-    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot:market==='A股'?100:market==='美股'?1:null,sector:'未分类',securityType:typeName,tradable:!['指数','基金','债券','期货'].includes(typeName),desc:'来自第三方证券搜索结果。证券类别：'+typeName+'；行业、交易单位及公司资料仍需核实。',quoteMode:'demo'}];
+    const typeMap={'股票':'EQUITY','普通股':'EQUITY','ETF':'EQUITY_ETF','股票ETF':'EQUITY_ETF','债券ETF':'BOND_ETF','货币ETF':'MONEY_MARKET_FUND','货币市场基金':'MONEY_MARKET_FUND','黄金ETF':'GOLD_ETF','商品期货ETF':'COMMODITY_FUTURES_ETF','跨境ETF':'CROSS_BORDER_ETF','跨境LOF':'CROSS_BORDER_LOF','权证':'WARRANT','债券':'BOND','指数':'INDEX','基金':'FUND','期货':'FUTURE'};
+    const securityType=typeMap[typeName]||'UNKNOWN';
+    const tradable=['EQUITY','EQUITY_ETF','BOND_ETF','MONEY_MARKET_FUND','GOLD_ETF','COMMODITY_FUTURES_ETF','CROSS_BORDER_ETF','CROSS_BORDER_LOF','WARRANT'].includes(securityType);
+    const lot=market==='A股'?100:market==='美股'?1:null;
+    return [{symbol:providerSymbol,providerSymbol,displaySymbol:code,name:String(row.name||row.enName||code),market,currency,exchange,lot,lotVerified:market==='A股'&&tradable||market==='美股'&&securityType==='EQUITY',tickSize:market==='A股'||market==='美股'?0.01:null,sector:'未分类',securityType,tradable,desc:'来自第三方证券搜索结果。证券类别：'+typeName+'；未知类别、港股交易单位或价格最小变动单位未核实的证券不会开放交易。',quoteMode:'demo'}];
   });
 }
