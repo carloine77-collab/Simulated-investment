@@ -220,7 +220,7 @@ function App(){
     lastQuoteAttemptRef.current=Date.now();
     setQuoteLoading(true);
     try{
-      const result=await fetchMarketQuotes(stocksRef.current);
+      const result=await fetchMarketQuotes(stocksRef.current,fetch,{minIntervalMs:12_500});
       if(!result.quotes.length)throw new Error('数据源没有返回可用报价');
       const bySymbol=new Map(result.quotes.map(q=>[q.symbol,q]));
       const failedSymbols=new Set(result.failedSymbols||[]);
