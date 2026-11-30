@@ -142,6 +142,7 @@ test('degraded quote response waits for retry_after_s and retries once', async (
   assert.deepEqual(waits,[2000]);
   assert.equal(result.quotes[0].price,11);
   assert.equal(result.quotes[0].stale,false);
+  assert.equal(result.diagnostics.length,0);
 });
 
 test('HTTP 429 honors Retry-After and retries only once', async () => {
