@@ -16,8 +16,9 @@ export function calculateTradeFees({ stock, side, notional, settings = DEFAULT_F
   const type = String(stock?.securityType || '').toUpperCase();
 
   if (stock?.market === 'A股') {
-    // SSE/SZSE trading handling and regulatory fees are included in the broker commission.
-    // The model separately applies only the seller-side stock transaction stamp duty.
+    // SSE/SZSE stock trading handling and regulatory fees are treated as included in broker commission.
+    // ChinaClear transfer fee is separately charged to both sides for A-share equity trades.
+    if (type === 'EQUITY') fees.transfer = roundCent(amount * 0.00001);
     if (side === '卖出' && isShare(stock)) fees.stampDuty = roundCent(amount * 0.0005);
   } else if (stock?.market === '港股') {
     fees.sfcLevy = roundCent(amount * 0.000027);
@@ -34,7 +35,7 @@ export function calculateTradeFees({ stock, side, notional, settings = DEFAULT_F
   fees.side = side;
   fees.model = 'papertrade-fees-v1';
   fees.note = stock?.market === 'A股' && isShare(stock)
-    ? '佣金为可配置模拟券商参数；A股股票交易经手费/证管费按交易所说明视为包含在佣金内；卖出股票计印花税。过户费暂未计入。'
+    ? '佣金为可配置模拟券商参数；A股股票交易经手费/证管费按交易所说明视为包含在佣金内；A股股票双向计过户费，卖出股票计印花税。'
     : stock?.market === 'A股'
       ? '佣金为可配置模拟券商参数；ETF/基金交易经手费按产品类别不同，本版尚未逐类纳入。'
       : stock?.market === '港股'
