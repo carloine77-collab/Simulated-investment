@@ -1,5 +1,5 @@
-const PROVIDER_URL = 'https://api.miao.club/api/stock/quote';
-const SOURCE_LABEL = '腾讯财经（经 Miao API 转发）';
+const PROVIDER_URL = 'https://api.ashareapi.com/v1/quote';
+const SOURCE_LABEL = 'AshareAPI（免费行情）';
 
 function providerSymbol(stock) {
   if (stock.providerSymbol) return stock.providerSymbol;
@@ -18,7 +18,7 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
 
   for (let start = 0; start < uniqueSymbols.length; start += 30) {
     const batch = uniqueSymbols.slice(start, start + 30);
-    const url = PROVIDER_URL + '?symbols=' + encodeURIComponent(batch.join(','));
+    const url = PROVIDER_URL + '?code=' + encodeURIComponent(batch.join(','));
     try {
       const response = await fetcher(url, { headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error('行情服务返回 HTTP ' + response.status);
@@ -26,12 +26,35 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch) {
       if (payload.code !== undefined && ![0, 200].includes(Number(payload.code))) {
         throw new Error(payload.message || '行情服务暂不可用（状态码：' + payload.code + '）');
       }
-      const data = payload.data || payload;
-      const rows = Array.isArray(data.quotes) ? data.quotes : [];
-      rows.forEach(row => byProviderSymbol.set(String(row.symbol || '').toLowerCase(), row));
-      if (Array.isArray(data.notFound)) notFound.push(...data.notFound);
-      updatedAt = payload.updatedAt || data.updatedAt || updatedAt;
-      stale = stale || Boolean(payload.stale || data.stale);
+      const data = payload.data ?? payload;
+      const rows = Array.isArray(data) ? data : Array.isArray(data.quotes) ? data.quotes : [];
+      const grouped = new Map();
+      rows.forEach(row => {
+        const key = String(row.symbol || '').toLowerCase();
+        if (!key) return;
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(row);
+      });
+      grouped.forEach((history, key) => {
+        history.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        const latest = history[0];
+        const previous = history.find(row => row !== latest && row.last != null);
+        const price = Number(latest.last ?? latest.price);
+        const previousClose = Number(previous?.last ?? latest.prevClose);
+        const changePercent = Number.isFinite(price) && Number.isFinite(previousClose) && previousClose > 0
+          ? (price / previousClose - 1) * 100
+          : latest.changePercent == null ? null : Number(latest.changePercent);
+        byProviderSymbol.set(key, {
+          symbol: latest.symbol,
+          price,
+          changePercent,
+          prevClose: Number.isFinite(previousClose) && previousClose > 0 ? previousClose : null,
+          time: latest.date || latest.time || null
+        });
+      });
+      if (Array.isArray(payload.notFound)) notFound.push(...payload.notFound);
+      updatedAt = payload.updatedAt || updatedAt;
+      stale = stale || Boolean(payload.stale);
     } catch (error) {
       errors.push(error?.message || '行情请求失败');
       stale = true;
