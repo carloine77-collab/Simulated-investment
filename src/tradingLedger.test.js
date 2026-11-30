@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateTradeFees, releaseMaturedSettlements, DEFAULT_FEE_SETTINGS } from './tradingLedger.js';
+
+test('A-share equity stamp duty applies only on sell side', () => {
+  const stock={market:'A股',currency:'CNY',securityType:'EQUITY'};
+  const buy=calculateTradeFees({stock,side:'买入',notional:10000});
+  const sell=calculateTradeFees({stock,side:'卖出',notional:10000});
+  assert.equal(buy.stampDuty,0);
+  assert.equal(sell.stampDuty,5);
+  assert.equal(buy.brokerage,5);
+});
+
+test('A-share ETF does not inherit stock stamp duty', () => {
+  const stock={market:'A股',currency:'CNY',securityType:'EQUITY_ETF'};
+  const sell=calculateTradeFees({stock,side:'卖出',notional:10000});
+  assert.equal(sell.stampDuty,0);
+});
+
+test('Hong Kong statutory levies and stamp duty are calculated per side', () => {
+  const stock={market:'港股',currency:'HKD',securityType:'EQUITY'};
+  const fees=calculateTradeFees({stock,side:'买入',notional:10000});
+  assert.equal(fees.sfcLevy,0.27);
+  assert.equal(fees.afrcLevy,0.02);
+  assert.equal(fees.exchangeTrading,0.57);
+  assert.equal(fees.stampDuty,10);
+});
+
+test('Hong Kong ETF without verified stamp duty eligibility is not charged stock stamp duty', () => {
+  const stock={market:'港股',currency:'HKD',securityType:'EQUITY_ETF'};
+  assert.equal(calculateTradeFees({stock,side:'买入',notional:10000}).stampDuty,0);
+});
+
+test('US broker commission is configurable and no unsupported universal regulatory fee is assumed', () => {
+  const stock={market:'美股',currency:'USD',securityType:'EQUITY'};
+  const fees=calculateTradeFees({stock,side:'卖出',notional:1000,settings:{...DEFAULT_FEE_SETTINGS,USD:{rate:0.001,min:0}}});
+  assert.equal(fees.brokerage,1);
+  assert.equal(fees.usRegulatory,0);
+});
+
+test('matured settlement proceeds move from pending to available cash', () => {
+  const account={cash:{CNY:100,HKD:0,USD:0},pendingSettlements:[{id:'x',market:'A股',currency:'CNY',amount:50,settlementDate:'2026-11-30'}],settlementHistory:[]};
+  const next=releaseMaturedSettlements(account,new Date('2026-11-30T04:00:00Z'));
+  assert.equal(next.cash.CNY,150);
+  assert.equal(next.pendingSettlements.length,0);
+  assert.equal(next.settlementHistory[0].status,'已交收');
+});
+
+test('future settlement remains unavailable', () => {
+  const account={cash:{CNY:100,HKD:0,USD:0},pendingSettlements:[{id:'x',market:'A股',currency:'CNY',amount:50,settlementDate:'2026-12-01'}],settlementHistory:[]};
+  const next=releaseMaturedSettlements(account,new Date('2026-11-30T04:00:00Z'));
+  assert.equal(next.cash.CNY,100);
+  assert.equal(next.pendingSettlements.length,1);
+});
