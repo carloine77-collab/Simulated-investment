@@ -82,3 +82,9 @@ test('limit orders are blocked when the instrument tick size is unknown', () => 
   assert.equal(result.valid,false);
   assert.match(result.reason,/最小变动单位/);
 });
+
+test('Chinese exchange instrument names normalize to exact rule categories', () => {
+  assert.equal(classifySecurity({...shStock,securityType:'债券交易型开放式指数基金'}).sameDayRoundTrip,true);
+  assert.equal(classifySecurity({...shStock,securityType:'交易型货币市场基金'}).sameDayRoundTrip,true);
+  assert.equal(classifySecurity({...shStock,securityType:'跨境上市开放式基金'}).sameDayRoundTrip,false);
+});
