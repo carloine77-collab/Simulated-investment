@@ -176,7 +176,7 @@ export function getMarketSession(stock, now = new Date()) {
   const weekday = !['Sat','Sun'].includes(values.weekday);
   const minutes = Number(values.hour) * 60 + Number(values.minute);
   let windows = [];
-  if (profile.market === 'A股') windows = [[570, 690], [780, 900]];
+  if (profile.market === 'A股') windows = [[570, 690], [780, 897]];
   if (profile.market === '港股') windows = [[570, 720], [780, 960]];
   if (profile.market === '美股') windows = [[570, 960]];
   const isOpen = weekday && windows.some(([start, end]) => minutes >= start && minutes < end);
@@ -201,8 +201,8 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   if (!profile.lotVerified) return { valid: false, reason: '该证券交易单位尚未核实，暂不允许模拟成交。', profile, session, sellableQty };
   if (side === '卖出' && qty > sellableQty) return { valid: false, reason: '当前可卖数量为 ' + sellableQty + ' 股；未交收的买入证券不能卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > (Number(position?.qty) || 0)) return { valid: false, reason: '持仓数量不足。', profile, session, sellableQty };
-  if (profile.market === 'A股' && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty)) {
-    return { valid: false, reason: 'A 股买入须按 100 股整数倍；卖出零股须一次性卖出全部可卖余股。', profile, session, sellableQty };
+  if (profile.market === 'A股' && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty && qty === (Number(position?.qty) || 0))) {
+    return { valid: false, reason: 'A 股买入须按 100 股整数倍；卖出零股须一次性卖出全部已持有且可卖的余股。', profile, session, sellableQty };
   }
   if (profile.market === '港股' && (!profile.lotVerified || !profile.lotSize || qty % profile.lotSize !== 0)) {
     return { valid: false, reason: '港股必须按该证券已核实的每手买卖单位委托。', profile, session, sellableQty };
