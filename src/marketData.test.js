@@ -49,3 +49,14 @@ test('search recognizes A-share and B-share provider type names', async () => {
   assert.equal(results[1].currency,'USD');
   assert.equal(results[1].lotVerified,true);
 });
+
+test('legacy Beijing-exchange holdings use the bj quote prefix', async () => {
+  let requested='';
+  const fakeFetch=async url=>{
+    requested=new URL(url).searchParams.get('symbols');
+    return {ok:true,json:async()=>({code:0,data:{quotes:[{symbol:'bj430047',price:12.3}]}})};
+  };
+  const result=await fetchMarketQuotes([{symbol:'430047',market:'A股',exchange:'北交所'}],fakeFetch);
+  assert.equal(requested,'bj430047');
+  assert.equal(result.quotes[0].price,12.3);
+});
