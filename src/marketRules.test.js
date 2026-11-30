@@ -97,3 +97,13 @@ test('legacy HK position with unknown board lot can only be fully closed', () =>
   assert.equal(partial.valid,false);
   assert.equal(full.valid,true);
 });
+
+test('B shares become resellable on the next trading day but use T+3 settlement', () => {
+  const bShare={symbol:'900901',market:'A股',exchange:'上交所',securityType:'B_SHARE',lot:100,lotVerified:true};
+  const profile=classifySecurity(bShare);
+  const position={qty:100,lots:[{qty:100,acquiredAt:'2026-11-27T02:00:00.000Z'}]};
+  assert.equal(profile.resaleDays,1);
+  assert.equal(profile.settlementDays,3);
+  assert.equal(getSellableQuantity(position,bShare,now),100);
+  assert.equal(settlementDateFor(bShare,new Date('2026-11-27T02:00:00.000Z')),'2026-12-02');
+});
