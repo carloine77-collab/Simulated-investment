@@ -5,3 +5,8 @@
 @media(min-width:1500px){.main-content{padding-left:42px;padding-right:42px}.stats-grid{gap:16px}.panel{padding:21px}}
 
 .pending-orders{margin-top:24px;padding-top:18px;border-top:1px solid #edf0f3}.pending-orders .panel-head{margin-bottom:10px}.pending-orders .panel-head h2{font-size:12px}
+
+.notice-banner button:disabled{opacity:.55;cursor:wait}
+.quote-meta{margin:-3px 0 12px;line-height:1.6}
+.backup-actions{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:760px){.backup-actions{width:100%;justify-content:flex-end}.setting-item{align-items:flex-start}}
