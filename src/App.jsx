@@ -16,16 +16,48 @@ import {
 } from 'recharts';
 
 const INITIAL_STOCKS = [
+  // A 股：普通股，按 100 股一手模拟
   {symbol:'600519',name:'贵州茅台',market:'A股',currency:'CNY',price:1468.20,change:1.32,sector:'白酒',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'高端白酒龙头企业。'},
   {symbol:'000001',name:'平安银行',market:'A股',currency:'CNY',price:11.42,change:-0.78,sector:'银行',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'深交所',desc:'全国性股份制商业银行。示例行情，非实时。'},
   {symbol:'300750',name:'宁德时代',market:'A股',currency:'CNY',price:238.60,change:2.16,sector:'电池',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'深交所',desc:'动力电池与储能系统供应商。示例行情，非实时。'},
-  {symbol:'00700',name:'腾讯控股',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:382.40,change:0.84,sector:'互联网',lot:100,exchange:'香港交易所',desc:'互联网与科技企业。港股每只证券买卖单位可能不同。'},
-  {symbol:'09988',name:'阿里巴巴-W',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:118.60,change:-1.24,sector:'互联网',lot:100,exchange:'香港交易所',desc:'电商与云计算企业。'},
-  {symbol:'03690',name:'美团-W',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:102.30,change:1.76,sector:'互联网',lot:100,exchange:'香港交易所',desc:'本地生活服务平台。'},
-  {symbol:'AAPL',name:'苹果',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:271.40,change:0.62,sector:'科技',lot:1,exchange:'NASDAQ',desc:'消费电子与软件服务公司。'},
-  {symbol:'NVDA',name:'英伟达',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:181.20,change:2.88,sector:'半导体',lot:1,exchange:'NASDAQ',desc:'GPU 与人工智能计算平台供应商。'},
-  {symbol:'MSFT',name:'微软',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:512.70,change:-0.35,sector:'软件',lot:1,exchange:'NASDAQ',desc:'软件、云服务与人工智能公司。'},
-  {symbol:'TSLA',name:'特斯拉',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:438.50,change:1.91,sector:'汽车',lot:1,exchange:'NASDAQ',desc:'电动汽车与能源公司。'}
+  {symbol:'000333',name:'美的集团',market:'A股',currency:'CNY',price:0,change:0,sector:'家电',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'深交所',desc:'家电与智能制造企业。等待外部报价。'},
+  {symbol:'000858',name:'五粮液',market:'A股',currency:'CNY',price:0,change:0,sector:'白酒',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'深交所',desc:'白酒生产与销售企业。等待外部报价。'},
+  {symbol:'002594',name:'比亚迪',market:'A股',currency:'CNY',price:0,change:0,sector:'汽车',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'深交所',desc:'新能源汽车与电池制造商。等待外部报价。'},
+  {symbol:'601318',name:'中国平安',market:'A股',currency:'CNY',price:0,change:0,sector:'保险',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'综合金融服务集团。等待外部报价。'},
+  {symbol:'600036',name:'招商银行',market:'A股',currency:'CNY',price:0,change:0,sector:'银行',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'商业银行。等待外部报价。'},
+  {symbol:'601899',name:'紫金矿业',market:'A股',currency:'CNY',price:0,change:0,sector:'有色金属',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'矿产资源开发企业。等待外部报价。'},
+  {symbol:'601166',name:'兴业银行',market:'A股',currency:'CNY',price:0,change:0,sector:'银行',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'全国性股份制商业银行。等待外部报价。'},
+  {symbol:'600900',name:'长江电力',market:'A股',currency:'CNY',price:0,change:0,sector:'电力',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'水电运营企业。等待外部报价。'},
+  {symbol:'601398',name:'工商银行',market:'A股',currency:'CNY',price:0,change:0,sector:'银行',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'大型商业银行。等待外部报价。'},
+  {symbol:'600030',name:'中信证券',market:'A股',currency:'CNY',price:0,change:0,sector:'证券',securityType:'EQUITY',lot:100,lotVerified:true,tickSize:0.01,exchange:'上交所',desc:'综合证券服务机构。等待外部报价。'},
+  // 港股：报价可查询；各证券买卖单位尚未逐只核实，因此暂不开放买入
+  {symbol:'00700',name:'腾讯控股',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:382.40,change:0.84,sector:'互联网',lot:null,exchange:'香港交易所',desc:'互联网与科技企业。买卖单位待核实。'},
+  {symbol:'09988',name:'阿里巴巴-W',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:118.60,change:-1.24,sector:'互联网',lot:null,exchange:'香港交易所',desc:'电商与云计算企业。买卖单位待核实。'},
+  {symbol:'03690',name:'美团-W',market:'港股',securityType:'EQUITY',lotVerified:false,tickSize:null,currency:'HKD',price:102.30,change:1.76,sector:'互联网',lot:null,exchange:'香港交易所',desc:'本地生活服务平台。买卖单位待核实。'},
+  {symbol:'01810',name:'小米集团-W',market:'港股',currency:'HKD',price:0,change:0,sector:'消费电子',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'智能手机与智能硬件企业。买卖单位待核实。'},
+  {symbol:'00941',name:'中国移动',market:'港股',currency:'HKD',price:0,change:0,sector:'电信',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'电信运营商。买卖单位待核实。'},
+  {symbol:'00005',name:'汇丰控股',market:'港股',currency:'HKD',price:0,change:0,sector:'银行',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'国际银行与金融服务集团。买卖单位待核实。'},
+  {symbol:'01211',name:'比亚迪股份',market:'港股',currency:'HKD',price:0,change:0,sector:'汽车',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'新能源汽车与电池制造商。买卖单位待核实。'},
+  {symbol:'02318',name:'中国平安',market:'港股',currency:'HKD',price:0,change:0,sector:'保险',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'综合金融服务集团。买卖单位待核实。'},
+  {symbol:'01024',name:'快手-W',market:'港股',currency:'HKD',price:0,change:0,sector:'互联网',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'短视频与内容平台。买卖单位待核实。'},
+  {symbol:'09618',name:'京东集团-SW',market:'港股',currency:'HKD',price:0,change:0,sector:'电商',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'电商与物流服务企业。买卖单位待核实。'},
+  {symbol:'09888',name:'百度集团-SW',market:'港股',currency:'HKD',price:0,change:0,sector:'互联网',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'互联网搜索与人工智能企业。买卖单位待核实。'},
+  {symbol:'09626',name:'哔哩哔哩-W',market:'港股',currency:'HKD',price:0,change:0,sector:'传媒',securityType:'EQUITY',lot:null,lotVerified:false,tickSize:null,exchange:'香港交易所',desc:'视频与线上娱乐社区。买卖单位待核实。'},
+  // 美股：普通股按 1 股模拟
+  {symbol:'AAPL',name:'苹果',market:'美股',currency:'USD',price:271.40,change:0.62,sector:'科技',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'消费电子与软件服务公司。'},
+  {symbol:'NVDA',name:'英伟达',market:'美股',currency:'USD',price:181.20,change:2.88,sector:'半导体',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'GPU 与人工智能计算平台供应商。'},
+  {symbol:'MSFT',name:'微软',market:'美股',currency:'USD',price:512.70,change:-0.35,sector:'软件',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'软件、云服务与人工智能公司。'},
+  {symbol:'TSLA',name:'特斯拉',market:'美股',currency:'USD',price:438.50,change:1.91,sector:'汽车',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'电动汽车与能源公司。'},
+  {symbol:'AMZN',name:'亚马逊',market:'美股',currency:'USD',price:0,change:0,sector:'电商与云计算',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'电商与云计算服务商。等待外部报价。'},
+  {symbol:'GOOGL',name:'谷歌-A',market:'美股',currency:'USD',price:0,change:0,sector:'互联网',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'互联网与数字广告企业。等待外部报价。'},
+  {symbol:'META',name:'Meta',market:'美股',currency:'USD',price:0,change:0,sector:'互联网',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'社交平台与数字广告企业。等待外部报价。'},
+  {symbol:'AMD',name:'超威半导体',market:'美股',currency:'USD',price:0,change:0,sector:'半导体',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'CPU 与 GPU 芯片设计企业。等待外部报价。'},
+  {symbol:'AVGO',name:'博通',market:'美股',currency:'USD',price:0,change:0,sector:'半导体',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'半导体与基础设施软件企业。等待外部报价。'},
+  {symbol:'JPM',name:'摩根大通',market:'美股',currency:'USD',price:0,change:0,sector:'银行',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NYSE',desc:'综合银行与金融服务机构。等待外部报价。'},
+  {symbol:'NFLX',name:'奈飞',market:'美股',currency:'USD',price:0,change:0,sector:'传媒',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'流媒体娱乐服务商。等待外部报价。'},
+  {symbol:'ORCL',name:'甲骨文',market:'美股',currency:'USD',price:0,change:0,sector:'软件',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NYSE',desc:'企业软件与云服务企业。等待外部报价。'},
+  {symbol:'COST',name:'好市多',market:'美股',currency:'USD',price:0,change:0,sector:'零售',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'会员制仓储零售商。等待外部报价。'},
+  {symbol:'DIS',name:'迪士尼',market:'美股',currency:'USD',price:0,change:0,sector:'传媒与娱乐',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NYSE',desc:'娱乐与媒体集团。等待外部报价。'}
 ];
 const FALLBACK_FX = {CNY:1,HKD:0.91,USD:7.12};
 function providerSymbolForUi(stock){
