@@ -5,7 +5,7 @@ export const DEFAULT_FEE_SETTINGS = {
 };
 
 const roundCent = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
-const isShare = stock => ['EQUITY','B_SHARE'].includes(String(stock?.securityType || '').toUpperCase());
+const isShare = stock => ['EQUITY','B_SHARE','ADR','REIT','PREFERRED'].includes(String(stock?.securityType || '').toUpperCase());
 
 export function calculateTradeFees({ stock, side, notional, settings = DEFAULT_FEE_SETTINGS, tradeDate = new Date() }) {
   const amount = Math.max(0, Number(notional) || 0);
@@ -24,7 +24,7 @@ export function calculateTradeFees({ stock, side, notional, settings = DEFAULT_F
     fees.sfcLevy = roundCent(amount * 0.000027);
     fees.afrcLevy = roundCent(amount * 0.0000015);
     fees.exchangeTrading = roundCent(amount * 0.0000565);
-    const stampEligible = stock?.stampDutyEligible === true || (stock?.stampDutyEligible == null && type === 'EQUITY');
+    const stampEligible = stock?.stampDutyEligible === true || (stock?.stampDutyEligible == null && ['EQUITY','ADR','REIT','PREFERRED'].includes(type));
     if (stampEligible) fees.stampDuty = Math.ceil(amount * 0.001 - 1e-9);
   }
   // US Section 31 / FINRA assessments are not universally billed directly to investors;
