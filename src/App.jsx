@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchMarketQuotes, searchMarketStocks } from './marketData.js';
 import { classifySecurity, getSellableQuantity, consumeSellableLots, settlementDateFor, validateOrder, getMarketSession } from './marketRules.js';
-import { DEFAULT_FEE_SETTINGS, calculateTradeFees, releaseMaturedSettlements, getPendingSettlementTotal } from './tradingLedger.js';
+import { DEFAULT_FEE_SETTINGS, calculateTradeFees, releaseMaturedSettlements, addPositionCostBasisCNY, reducePositionCostBasisCNY, getPositionUnrealizedPnlCNY } from './tradingLedger.js';
 import { fetchReferenceRates } from './fxRates.js';
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
@@ -130,7 +130,7 @@ function App(){
   const pendingCashValue=(account.pendingSettlements||[]).reduce((sum,item)=>sum+Number(item.amount||0)*FX[item.currency],0);
   const cashValue=availableCashValue+pendingCashValue;
   const total=positionsValue+cashValue;
-  const pnl=account.positions.reduce((sum,p)=>sum+(p.last-p.avg)*p.qty*FX[p.currency],0);
+  const pnl=account.positions.reduce((sum,p)=>sum+getPositionUnrealizedPnlCNY(p,FX[p.currency]),0);
   const totalReturn=(total-account.initialBase)/account.initialBase*100;
   const filtered=stocks.filter(s=>(market==='全部市场'||s.market===market)&&(s.symbol.toLowerCase().includes(query.toLowerCase())||s.name.toLowerCase().includes(query.toLowerCase())));
   const selectedSeries=useMemo(()=>seedSeries(stock.price,stock.change),[stock.symbol,stock.price,stock.change]);
@@ -259,25 +259,27 @@ function App(){
     const notional=qty*price;
     const feeBreakdown=calculateTradeFees({stock:{...stock,securityType:validation.profile.instrumentType},side:tradeSide,notional,settings:account.feeSettings,tradeDate:now});
     const fee=feeBreakdown.total;
+    const fxRateToCNY=FX[stock.currency]||1;
     const cost=notional+(tradeSide==='买入'?fee:-fee);
     const settlementDate=settlementDateFor(stock,now);
     if(tradeSide==='买入'){
       if(account.cash[stock.currency]<cost){flash('该币种现金余额不足。请先在换汇模块模拟兑换，或减少委托数量。');return;}
       setAccount(a=>{
         const old=a.positions.find(p=>p.symbol===stock.symbol);
-        const newLot={id:Date.now(),qty,price,acquiredAt:now.toISOString(),settlementDate};
+        const newLot={id:Date.now(),qty,price,acquiredAt:now.toISOString(),settlementDate,fxRateToCNY};
         const positions=old
-          ?a.positions.map(p=>p.symbol===stock.symbol?{...p,avg:(p.avg*p.qty+price*qty+fee)/(p.qty+qty),qty:p.qty+qty,last:stock.price,lots:[...(p.lots||[]),newLot],legacyUntrackedQty:Number(p.legacyUntrackedQty)||0}:p)
-          :[...a.positions,{symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,securityType:validation.profile.instrumentType,exchange:stock.exchange,lot:validation.profile.lotSize,lotVerified:validation.profile.lotVerified,tickSize:validation.profile.tickSize,providerSymbol:stock.providerSymbol,qty,avg:price+fee/qty,last:stock.price,lots:[newLot],legacyUntrackedQty:0}];
-        return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,feeBreakdown,notional,currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]};
+          ?a.positions.map(p=>p.symbol===stock.symbol?{...p,avg:(p.avg*p.qty+price*qty+fee)/(p.qty+qty),costBasisCNY:addPositionCostBasisCNY(p,notional+fee,fxRateToCNY),qty:p.qty+qty,last:stock.price,lots:[...(p.lots||[]),newLot],legacyUntrackedQty:Number(p.legacyUntrackedQty)||0}:p)
+          :[...a.positions,{symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,securityType:validation.profile.instrumentType,exchange:stock.exchange,lot:validation.profile.lotSize,lotVerified:validation.profile.lotVerified,tickSize:validation.profile.tickSize,providerSymbol:stock.providerSymbol,qty,avg:price+fee/qty,costBasisCNY:addPositionCostBasisCNY(null,notional+fee,fxRateToCNY),last:stock.price,lots:[newLot],legacyUntrackedQty:0}];
+        return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,feeBreakdown,notional,fxRateToCNY,fxRateDate:fxData.date||null,fxRateSource:fxData.source||'示例汇率',currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]};
       });
     }else{
       const consumed=consumeSellableLots(current,qty,stock,now);
       if(consumed.remainingUnconsumed>0){flash('可卖持仓批次不足，已阻止卖出。');return;}
       const saleNet=notional-fee;
+      const costAllocation=reducePositionCostBasisCNY(current,qty,fxRateToCNY);
       if(saleNet<0){flash('本次费用高于卖出金额，请调整模拟佣金参数后再交易。');return;}
       const settlement={id:'settle-'+Date.now(),tradeId:Date.now(),symbol:stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,amount:saleNet,tradeDate:now.toISOString(),settlementDate,status:'待交收'};
-      setAccount(a=>({...a,pendingSettlements:[settlement,...(a.pendingSettlements||[])],positions:a.positions.map(p=>p.symbol===stock.symbol?{...p,qty:p.qty-qty,lots:consumed.lots,legacyUntrackedQty:consumed.legacyUntrackedQty}:p).filter(p=>p.qty>0),trades:[{id:settlement.tradeId,side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,feeBreakdown,notional,currency:stock.currency,time:now.toISOString(),settlementDate,settlementAmount:saleNet,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]}));
+      setAccount(a=>({...a,pendingSettlements:[settlement,...(a.pendingSettlements||[])],positions:a.positions.map(p=>p.symbol===stock.symbol?{...p,qty:p.qty-qty,costBasisCNY:costAllocation.remainingCostBasisCNY,lots:consumed.lots,legacyUntrackedQty:consumed.legacyUntrackedQty}:p).filter(p=>p.qty>0),trades:[{id:settlement.tradeId,side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,feeBreakdown,notional,fxRateToCNY,fxRateDate:fxData.date||null,fxRateSource:fxData.source||'示例汇率',realizedPnlCNY:saleNet*fxRateToCNY-costAllocation.allocatedCostBasisCNY,costBasisAllocatedCNY:costAllocation.allocatedCostBasisCNY,currency:stock.currency,time:now.toISOString(),settlementDate,settlementAmount:saleNet,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]}));
     }
     setModal('');
     flash(tradeSide==='买入'?'买入已成交，费用已计入持仓成本。':'卖出已成交；净款 '+money(notional-fee,stock.currency)+' 已进入待交收资金，预计 '+settlementDate+' 可用（仅按周末估算）。');
