@@ -71,6 +71,13 @@ const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',cur
 const pct = n => (n>0?'+':'')+Number(n||0).toFixed(2)+'%';
 const fmt = n => new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n||0);
 const seedSeries = (price,change) => Array.from({length:24},(_,i)=>({t:String(i+1).padStart(2,'0')+':00',v:Number((price*(1-change/100+(i/23)*(change/100)+Math.sin(i*1.7)*0.0018)).toFixed(2))}));
+const QUOTE_VALIDITY_MS = 5 * 60 * 1000;
+function hasFreshExternalQuote(stock, now = Date.now()) {
+  const fetchedAt = Date.parse(stock?.quoteRetrievedAt || '');
+  return stock?.quoteMode === 'external' && Number.isFinite(fetchedAt) &&
+    now - fetchedAt >= 0 && now - fetchedAt <= QUOTE_VALIDITY_MS;
+}
+
 const navItems = [
   ['总览',LayoutDashboard],['行情中心',ChartNoAxesCombined],['自选股',Star],
   ['我的持仓',BriefcaseBusiness],['交易记录',History],['投资分析',TrendingUp],
@@ -255,7 +262,7 @@ function App(){
   }
   useEffect(()=>{refreshQuotes();},[stocks.length]);
   useEffect(()=>{
-    const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshQuotes();},2*60*60*1000);
+    const timer=setInterval(()=>{if(document.visibilityState==='visible')refreshQuotes();},5*60*1000);
     return ()=>clearInterval(timer);
   },[]);
   useEffect(()=>{
@@ -302,12 +309,13 @@ function App(){
     const profile=classifySecurity(s);
     if(!profile.isTradable){flash('证券类别尚未确认或不支持模拟交易，不能按普通股票规则处理。');return;}
     if(side==='买入'&&!profile.lotVerified){flash('该证券交易单位尚未核实，暂不允许模拟买入。');return;}
-    if(s.quoteMode==='stale'){flash('该证券报价已过期，请刷新行情后再交易。');return;}
+    if(s.quoteMode==='stale'||(s.quoteMode==='external'&&!hasFreshExternalQuote(s))){setStocks(current=>current.map(item=>item.symbol===s.symbol?{...item,quoteMode:'stale'}:item));flash('该证券报价超过 5 分钟有效期或已过期，请刷新行情后再交易。');return;}
     if(s.quoteMode!=='external'){flash('该证券尚未取得有效外部报价，演示价格不能用于模拟交易。请先刷新行情。');return;}
     if(!stocksRef.current.some(item=>item.symbol===s.symbol))setStocks(current=>[...current,{...s,price:s.last||s.price||0,change:0,quoteMode:s.quoteMode||'demo',desc:s.desc||'从本地账户恢复的持仓证券。'}]);
     setSelected(s.symbol);setTradeSide(side);setQuantity(String(profile.lotSize||1));setLimitPrice(String(s.price.toFixed(2)));setOrderType('市价单');setModal('trade');
   }
   function executeTrade(){
+    if(!hasFreshExternalQuote(stock)){setStocks(current=>current.map(item=>item.symbol===stock.symbol?{...item,quoteMode:'stale'}:item));flash('报价已超过 5 分钟有效期，已阻止模拟成交。请刷新行情。');return;}
     const result=executeSimulationTrade({
       account,stock,side:tradeSide,quantity,
       orderType,limitPrice,fxRates:FX,fxData,now:new Date()
