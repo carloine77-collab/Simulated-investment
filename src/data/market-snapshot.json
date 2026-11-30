@@ -1,0 +1,1 @@
+{"schemaVersion":1,"snapshotId":"initial-empty-2026-11-30","marketDate":null,"updatedAt":null,"source":null,"sourceNote":"行情尚未由人工采集并校验；证券主数据库可用，所有价格保持空值。不得以示例价格成交。","coverage":{"A股":4962,"港股":3211,"美股":7367,"total":15540},"quotes":[],"indices":[],"history":[],"validation":{"status":"empty","missingQuotes":15540,"invalidQuotes":0,"duplicateSymbols":0}}
