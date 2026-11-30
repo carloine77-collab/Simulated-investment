@@ -25,6 +25,7 @@ export function getInitialStocks() {
       open: quote?.open != null && Number.isFinite(Number(quote.open)) ? Number(quote.open) : null,
       high: quote?.high != null && Number.isFinite(Number(quote.high)) ? Number(quote.high) : null,
       low: quote?.low != null && Number.isFinite(Number(quote.low)) ? Number(quote.low) : null,
+      history: Array.isArray(quote?.history) ? quote.history : [],
       quoteMode: validPrice ? 'snapshot' : 'missing',
       quoteMarketDate: quote?.marketDate || snapshot.marketDate || null,
       quoteMarketTime: quote?.marketTime || null,
