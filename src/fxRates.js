@@ -5,17 +5,25 @@ export async function fetchReferenceRates(fetcher = fetch) {
   if (!response.ok) throw new Error('Frankfurter 汇率服务返回 HTTP ' + response.status);
   const rows = await response.json();
   if (!Array.isArray(rows) || !rows.length) throw new Error('汇率服务没有返回汇率记录');
-  const latestDate = rows.reduce((latest, row) => row.date > latest ? row.date : latest, '');
-  const latest = rows.filter(row => row.date === latestDate && row.base === 'CNY');
-  const rates = Object.fromEntries(latest.map(row => [String(row.quote).toUpperCase(), Number(row.rate)]));
-  const hkd = rates.HKD;
-  const usd = rates.USD;
-  if (!Number.isFinite(hkd) || hkd <= 0 || !Number.isFinite(usd) || usd <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(latestDate)) {
+  const latestByQuote = {};
+  for (const row of rows) {
+    const quote = String(row?.quote || '').toUpperCase();
+    const rate = Number(row?.rate);
+    const date = String(row?.date || '');
+    if (!['CNY','HKD','USD'].includes(quote) || !Number.isFinite(rate) || rate <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) continue;
+    if (!latestByQuote[quote] || date > latestByQuote[quote].date) latestByQuote[quote] = { rate, date };
+  }
+  const hkd = latestByQuote.HKD?.rate;
+  const usd = latestByQuote.USD?.rate;
+  if (!Number.isFinite(hkd) || hkd <= 0 || !Number.isFinite(usd) || usd <= 0) {
     throw new Error('汇率服务未提供有效的 CNY/HKD/USD 交叉汇率');
   }
+  const dates = { HKD: latestByQuote.HKD.date, USD: latestByQuote.USD.date };
+  const valuationDate = dates.HKD < dates.USD ? dates.HKD : dates.USD;
   return {
     rates: { CNY: 1, HKD: hkd, USD: usd },
-    date: latestDate,
+    date: valuationDate,
+    rateDates: dates,
     status: 'reference',
     source: 'Frankfurter v2（多家中央银行及官方来源的参考汇率汇总）',
     base: 'CNY'
