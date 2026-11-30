@@ -14,7 +14,7 @@ test('quote requests are split into batches of at most 30 symbols', async () => 
     return {ok:true,json:async()=>({code:0,data:{quotes:symbols.map(symbol=>({symbol,price:10,changePercent:0}))}})};
   };
   const result=await fetchMarketQuotes(stocks,fakeFetch);
-  assert.deepEqual(batchSizes,[30,1]);
+  assert.deepEqual(batchSizes,[5,5,5,5,5,5,1]);
   assert.equal(result.quotes.length,31);
   assert.equal(result.quotes[30].price,10);
 });
@@ -32,7 +32,7 @@ test('one failed quote batch marks the combined response stale without discardin
     return {ok:true,json:async()=>({code:0,data:{quotes:symbols.map(symbol=>({symbol,price:10}))}})};
   };
   const result=await fetchMarketQuotes(stocks,fakeFetch);
-  assert.equal(result.quotes.length,30);
+  assert.equal(result.quotes.length,26);
   assert.equal(result.stale,true);
   assert.match(result.errors[0],/temporary outage/);
 });
