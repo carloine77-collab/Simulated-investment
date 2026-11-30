@@ -86,7 +86,10 @@ async function requestQuoteBatch(url, fetcher, options = {}) {
         continue;
       }
     }
-    return { response, payload, retryAfterSeconds: retryAfterSecondsValue };
+    const finalData = payload?.data && !Array.isArray(payload.data) ? payload.data : {};
+    const stillDegraded = Boolean(payload?.degraded ?? finalData.degraded) ||
+      (payload?.ok === false && /temporarily[_ ]unavailable|temporarily unavailable|暂时不可用/i.test(providerReason(payload)));
+    return { response, payload, retryAfterSeconds: stillDegraded ? retryAfterSecondsValue : null };
   }
   return { response: lastResponse, payload: lastPayload, retryAfterSeconds: retryAfterSecondsValue };
 }
