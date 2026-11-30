@@ -44,3 +44,26 @@ test('settlement date skips weekends (but not exchange holidays)', () => {
   const stock={...shStock};
   assert.equal(settlementDateFor(stock,new Date('2026-11-27T02:00:00.000Z')),'2026-11-30');
 });
+
+test('unclassified A-share search result fails closed', () => {
+  const unknown={symbol:'sh123456',displaySymbol:'123456',market:'A股',exchange:'上交所',securityType:'UNKNOWN',tradable:false,lot:null};
+  assert.equal(classifySecurity(unknown).isTradable,false);
+});
+
+test('SSE intraday exception is not automatically copied to Shenzhen', () => {
+  const szEtf={symbol:'159001',market:'A股',exchange:'深交所',securityType:'BOND_ETF',lot:100,lotVerified:true};
+  assert.equal(classifySecurity(szEtf).sameDayRoundTrip,false);
+});
+
+test('same-day A-share buy is rejected by order validation', () => {
+  const position={qty:100,lots:[{qty:100,acquiredAt:'2026-11-30T02:00:00.000Z'}]};
+  const result=validateOrder({stock:shStock,side:'卖出',quantity:100,price:100,position,now});
+  assert.equal(result.valid,false);
+  assert.match(result.reason,/可卖数量为 0/);
+});
+
+test('US regular session uses New York local time', () => {
+  const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1};
+  const result=validateOrder({stock:us,side:'买入',quantity:1,price:200,now:new Date('2026-11-30T16:00:00.000Z')});
+  assert.equal(result.session.isOpen,true);
+});
