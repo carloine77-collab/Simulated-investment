@@ -45,7 +45,7 @@ function normalizeAccount(value){
   const orders=Array.isArray(value.orders)?value.orders.filter(o=>o&&typeof o.symbol==='string'&&Number.isFinite(Number(o.qty))&&Number.isFinite(Number(o.limitPrice))):[];
   const initialBase=Number(value.initialBase??starter.initialBase);
   if(!Number.isFinite(initialBase)||initialBase<=0)throw new Error('初始本金必须是大于零的有效数字');
-  const pendingSettlements=Array.isArray(value.pendingSettlements)?value.pendingSettlements.filter(x=>x&&typeof x.id!=='undefined'&&['CNY','HKD','USD'].includes(x.currency)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>=0&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.settlementDate||''))).map(x=>({...x,amount:Number(x.amount)})):[];
+  const pendingSettlements=Array.isArray(value.pendingSettlements)?value.pendingSettlements.filter(x=>x&&typeof x.id!=='undefined'&&['CNY','HKD','USD'].includes(x.currency)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>=0&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.settlementDate||''))).map(x=>({...x,amount:Number(x.amount)})):[];
   const settlementHistory=Array.isArray(value.settlementHistory)?value.settlementHistory.filter(x=>x&&typeof x.id!=='undefined'&&Number.isFinite(Number(x.amount))):[];
   const feeSettings={...DEFAULT_FEE_SETTINGS,...(value.feeSettings||{})};
   for(const currency of ['CNY','HKD','USD']){
