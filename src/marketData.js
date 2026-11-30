@@ -50,11 +50,14 @@ export function getInitialStocks() {
 export function getSnapshotStatus() {
   const quotes = snapshot.quotes || [];
   const valid = [...quoteById.values()];
+  const marketDates = valid.map(q => q.marketDate).filter(Boolean).sort();
+  const retrievalTimes = valid.map(q => q.retrievedAt).filter(Boolean).sort();
+  const sources = [...new Set(valid.map(q => q.source).filter(Boolean))];
   return {
     mode: valid.length ? 'snapshot' : 'missing',
-    updatedAt: snapshot.updatedAt || null,
-    marketDate: snapshot.marketDate || null,
-    source: snapshot.source || '尚未采集',
+    updatedAt: snapshot.updatedAt || retrievalTimes.at(-1) || null,
+    marketDate: snapshot.marketDate || marketDates.at(-1) || null,
+    source: snapshot.source || (sources.length === 1 ? sources[0] : sources.length ? '多来源（' + sources.length + '）' : '尚未采集'),
     quoteCount: valid.length,
     totalCount: SECURITY_MASTER.length,
     masterUpdatedAt: masterManifest.updatedAt,
