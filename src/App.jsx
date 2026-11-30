@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchMarketQuotes, searchMarketStocks } from './marketData.js';
 import { classifySecurity, getSellableQuantity, consumeSellableLots, settlementDateFor, validateOrder, getMarketSession } from './marketRules.js';
+import { DEFAULT_FEE_SETTINGS, calculateTradeFees, releaseMaturedSettlements, getPendingSettlementTotal } from './tradingLedger.js';
+import { fetchReferenceRates } from './fxRates.js';
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
   ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Globe2, LayoutDashboard,
@@ -25,13 +27,13 @@ const INITIAL_STOCKS = [
   {symbol:'MSFT',name:'微软',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:512.70,change:-0.35,sector:'软件',lot:1,exchange:'NASDAQ',desc:'软件、云服务与人工智能公司。'},
   {symbol:'TSLA',name:'特斯拉',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:438.50,change:1.91,sector:'汽车',lot:1,exchange:'NASDAQ',desc:'电动汽车与能源公司。'}
 ];
-const FX = {CNY:1,HKD:0.91,USD:7.12};
+const FALLBACK_FX = {CNY:1,HKD:0.91,USD:7.12};
 const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
 const pct = n => (n>0?'+':'')+Number(n||0).toFixed(2)+'%';
 const fmt = n => new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n||0);
 const seedSeries = (price,change) => Array.from({length:24},(_,i)=>({t:String(i+1).padStart(2,'0')+':00',v:Number((price*(1-change/100+(i/23)*(change/100)+Math.sin(i*1.7)*0.0018)).toFixed(2))}));
 const starter = {
-  cash:{CNY:100000,HKD:0,USD:0},positions:[],orders:[],trades:[],
+  cash:{CNY:100000,HKD:0,USD:0},pendingSettlements:[],settlementHistory:[],feeSettings:DEFAULT_FEE_SETTINGS,positions:[],orders:[],trades:[],
   watchlist:['600519','00700','AAPL','NVDA'],initialBase:100000,createdAt:new Date().toISOString()
 };
 function normalizeAccount(value){
@@ -43,7 +45,14 @@ function normalizeAccount(value){
   const orders=Array.isArray(value.orders)?value.orders.filter(o=>o&&typeof o.symbol==='string'&&Number.isFinite(Number(o.qty))&&Number.isFinite(Number(o.limitPrice))):[];
   const initialBase=Number(value.initialBase??starter.initialBase);
   if(!Number.isFinite(initialBase)||initialBase<=0)throw new Error('初始本金必须是大于零的有效数字');
-  return {...starter,...value,cash,positions,trades,orders,watchlist:Array.isArray(value.watchlist)?[...new Set(value.watchlist.filter(x=>typeof x==='string'))]:[...starter.watchlist],initialBase};
+  const pendingSettlements=Array.isArray(value.pendingSettlements)?value.pendingSettlements.filter(x=>x&&typeof x.id!=='undefined'&&['CNY','HKD','USD'].includes(x.currency)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>=0&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.settlementDate||''))).map(x=>({...x,amount:Number(x.amount)})):[];
+  const settlementHistory=Array.isArray(value.settlementHistory)?value.settlementHistory.filter(x=>x&&typeof x.id!=='undefined'&&Number.isFinite(Number(x.amount))):[];
+  const feeSettings={...DEFAULT_FEE_SETTINGS,...(value.feeSettings||{})};
+  for(const currency of ['CNY','HKD','USD']){
+    const candidate=value.feeSettings?.[currency]||{};
+    feeSettings[currency]={...DEFAULT_FEE_SETTINGS[currency],rate:Number.isFinite(Number(candidate.rate))&&Number(candidate.rate)>=0?Number(candidate.rate):DEFAULT_FEE_SETTINGS[currency].rate,min:Number.isFinite(Number(candidate.min))&&Number(candidate.min)>=0?Number(candidate.min):DEFAULT_FEE_SETTINGS[currency].min};
+  }
+  return {...starter,...value,cash,positions,trades,orders,pendingSettlements,settlementHistory,feeSettings,watchlist:Array.isArray(value.watchlist)?[...new Set(value.watchlist.filter(x=>typeof x==='string'))]:[...starter.watchlist],initialBase};
 }
 function loadAccount(){try{const raw=localStorage.getItem('papertrade-account-v1');return raw?normalizeAccount(JSON.parse(raw)):{...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist]};}catch{return {...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist]};}}
 const navItems = [
@@ -58,6 +67,7 @@ const marketHours = [
 ];
 function App(){
   const [account,setAccount]=useState(loadAccount);
+  const [fxData,setFxData]=useState(()=>{try{return JSON.parse(localStorage.getItem('papertrade-fx-v1')||'null')||{rates:FALLBACK_FX,date:null,status:'demo',source:'内置示例汇率'};}catch{return {rates:FALLBACK_FX,date:null,status:'demo',source:'内置示例汇率'};}});
   const [tab,setTab]=useState('总览');
   const [market,setMarket]=useState('全部市场');
   const [query,setQuery]=useState('');
@@ -89,8 +99,37 @@ function App(){
   useEffect(()=>{try{localStorage.setItem('papertrade-account-v1',JSON.stringify(account));}catch{setNotice('浏览器无法保存本地账户数据；请立即导出备份。');}},[account]);
   useEffect(()=>{setStocks(current=>{const missing=account.positions.filter(p=>!current.some(s=>s.symbol===p.symbol)).map(p=>({...p,name:p.name||p.symbol,price:p.last,change:0,quoteMode:'demo',quoteSource:'本地持仓记录',desc:'从本地账户恢复的持仓证券；请重新搜索以尝试取得外部行情。'}));return missing.length?[...current,...missing]:current;});},[account.positions]);
   useEffect(()=>{try{localStorage.setItem('papertrade-learned-v1',JSON.stringify(learned));}catch{}},[learned]);
-  const positionsValue=account.positions.reduce((sum,p)=>sum+p.qty*p.last*FX[p.currency],0);
-  const cashValue=Object.entries(account.cash).reduce((sum,[c,v])=>sum+v*FX[c],0);
+  useEffect(()=>{
+    const release=()=>setAccount(current=>releaseMaturedSettlements(current,new Date()));
+    release();
+    const timer=setInterval(release,60*1000);
+    const onVisible=()=>{if(document.visibilityState==='visible')release();};
+    document.addEventListener('visibilitychange',onVisible);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',onVisible);};
+  },[]);
+  useEffect(()=>{
+    let active=true;
+    const load=async()=>{
+      try{
+        const result=await fetchReferenceRates();
+        if(!active)return;
+        setFxData(result);
+        try{localStorage.setItem('papertrade-fx-v1',JSON.stringify(result));}catch{}
+      }catch(error){
+        if(!active)return;
+        setFxData(current=>({...current,status:current.status==='reference'?'stale':current.status,error:error?.message||'汇率服务暂不可用'}));
+      }
+    };
+    load();
+    const timer=setInterval(load,6*60*60*1000);
+    return ()=>{active=false;clearInterval(timer);};
+  },[]);
+  const FX=fxData.rates||FALLBACK_FX;
+  const positionsValue=account.positions.reduce((sum,p)=>sum*p.qty*p.last*FX[p.currency],0);
+  const availableCashValue=Object.entries(account.cash).reduce((sum,[c,v])=>sum+v*FX[c],0);
+  const pendingSettlementValue=getPendingSettlementTotal(account)*1; 
+  const pendingCashValue=(account.pendingSettlements||[]).reduce((sum,item)=>sum+Number(item.amount||0)*FX[item.currency],0);
+  const cashValue=availableCashValue+pendingCashValue;
   const total=positionsValue+cashValue;
   const pnl=account.positions.reduce((sum,p)=>sum+(p.last-p.avg)*p.qty*FX[p.currency],0);
   const totalReturn=(total-account.initialBase)/account.initialBase*100;
@@ -218,9 +257,10 @@ function App(){
       return;
     }
     const price=stock.price;
-    const feeRate=stock.market==='A股'?0.0003:stock.market==='港股'?0.0008:0.001;
-    const fee=Math.max(stock.currency==='USD'?0.5:5,qty*price*feeRate);
-    const cost=qty*price+(tradeSide==='买入'?fee:-fee);
+    const notional=qty*price;
+    const feeBreakdown=calculateTradeFees({stock,side:tradeSide,notional,settings:account.feeSettings,tradeDate:now});
+    const fee=feeBreakdown.total;
+    const cost=notional+(tradeSide==='买入'?fee:-fee);
     const settlementDate=settlementDateFor(stock,now);
     if(tradeSide==='买入'){
       if(account.cash[stock.currency]<cost){flash('该币种现金余额不足。请先在换汇模块模拟兑换，或减少委托数量。');return;}
@@ -230,15 +270,17 @@ function App(){
         const positions=old
           ?a.positions.map(p=>p.symbol===stock.symbol?{...p,avg:(p.avg*p.qty+price*qty+fee)/(p.qty+qty),qty:p.qty+qty,last:stock.price,lots:[...(p.lots||[]),newLot],legacyUntrackedQty:Number(p.legacyUntrackedQty)||0}:p)
           :[...a.positions,{symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,securityType:validation.profile.instrumentType,exchange:stock.exchange,lot:validation.profile.lotSize,lotVerified:validation.profile.lotVerified,tickSize:validation.profile.tickSize,providerSymbol:stock.providerSymbol,qty,avg:price+fee/qty,last:stock.price,lots:[newLot],legacyUntrackedQty:0}];
-        return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]};
+        return {...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]-cost},positions,trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,feeBreakdown,notional,currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]};
       });
     }else{
       const consumed=consumeSellableLots(current,qty,stock,now);
       if(consumed.remainingUnconsumed>0){flash('可卖持仓批次不足，已阻止卖出。');return;}
-      setAccount(a=>({...a,cash:{...a.cash,[stock.currency]:a.cash[stock.currency]+qty*price-fee},positions:a.positions.map(p=>p.symbol===stock.symbol?{...p,qty:p.qty-qty,lots:consumed.lots,legacyUntrackedQty:consumed.legacyUntrackedQty}:p).filter(p=>p.qty>0),trades:[{id:Date.now(),side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,currency:stock.currency,time:now.toISOString(),settlementDate,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]}));
+      const saleNet=notional-fee;
+      const settlement={id:'settle-'+Date.now(),tradeId:Date.now(),symbol:stock.symbol,name:stock.name,market:stock.market,currency:stock.currency,amount:saleNet,tradeDate:now.toISOString(),settlementDate,status:'待交收'};
+      setAccount(a=>({...a,pendingSettlements:[settlement,...(a.pendingSettlements||[])],positions:a.positions.map(p=>p.symbol===stock.symbol?{...p,qty:p.qty-qty,lots:consumed.lots,legacyUntrackedQty:consumed.legacyUntrackedQty}:p).filter(p=>p.qty>0),trades:[{id:settlement.tradeId,side:tradeSide,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty,price,fee,feeBreakdown,notional,currency:stock.currency,time:now.toISOString(),settlementDate,settlementAmount:saleNet,sameDayRoundTrip:validation.profile.sameDayRoundTrip,status:stock.quoteMode==='external'?'模拟成交（外部报价）':'演示价格模拟成交'},...a.trades]}));
     }
     setModal('');
-    flash(tradeSide==='买入'&&!validation.profile.sameDayRoundTrip?'模拟成交。该批次预计于 '+settlementDate+'（市场当地日期）交收后可卖；交易日历节假日尚未接入。':'模拟订单已成交。');
+    flash(tradeSide==='买入'?'买入已成交，费用已计入持仓成本。':'卖出已成交；净款 '+money(notional-fee,stock.currency)+' 已进入待交收资金，预计 '+settlementDate+' 可用（仅按周末估算）。');
   }
   function cancelOrder(id){setAccount(a=>({...a,orders:(a.orders||[]).filter(o=>o.id!==id)}));flash('委托已撤销。');}
   function resetAccount(){if(!window.confirm('确定重置模拟账户？持仓、委托和交易记录将被清空。此操作不可撤销。'))return;setAccount({...starter,createdAt:new Date().toISOString()});flash('模拟账户已重置。');}
@@ -254,8 +296,8 @@ function App(){
       <main className="main-content">
         <div className="page-heading"><div><div className="eyebrow">PAPER INVESTMENT WORKSPACE</div><h1>{tab}</h1><p>{tab==='总览'?'跨市场观察账户资产、市场行情与投资动态。':tab==='行情中心'?'搜索并研究 A 股、港股和美股的证券信息。':tab==='新手课堂'?'从基础概念开始，理解市场、订单和风险。':'查看模拟账户数据与投资表现。'}</p></div><div className="heading-actions"><button className="btn secondary" onClick={()=>setModal('exchange')}><ArrowLeftRight size={16}/>模拟换汇</button><button className="btn primary" onClick={()=>openTrade('买入',stock)}><Plus size={16}/>买入股票</button></div></div>
         {tab==='总览'&&<><div className="notice-banner"><div className="notice-icon"><Activity size={19}/></div><div><b>{quoteStatus.mode==='external'?'已取得部分外部报价':quoteStatus.mode==='stale'?'行情数据可能过期':'当前使用演示行情'}</b><span>{quoteStatus.mode==='external'?'数据由第三方接口转发腾讯财经报价，非官方授权行情，可能延迟；数据源时间：'+quoteTimeLabel(quoteStatus.updatedAt)+'。只有明确标记为外部且未过期的证券才允许模拟交易。':quoteStatus.mode==='stale'?'外部行情刷新失败或数据源标记过期，页面保留最后一次报价；旧报价不能用于新交易。'+(quoteStatus.error?' 原因：'+quoteStatus.error:''):'尚未取得外部报价，当前显示内置示例数据；演示价格不能用于模拟成交。'+(quoteStatus.error?' 原因：'+quoteStatus.error:'')}</span></div><button onClick={refreshQuotes} disabled={quoteLoading}>{quoteLoading?'更新中':'刷新行情'} <RefreshCw size={15}/></button></div>
-          <section className="stats-grid"><Stat label="账户总资产（折合人民币）" value={fmtMoney(total)} sub={'初始本金 '+fmtMoney(account.initialBase)}/><Stat label="持仓市值" value={fmtMoney(positionsValue)} sub={account.positions.length+' 只证券'}/><Stat label="可用现金（折合人民币）" value={fmtMoney(cashValue)} sub={'CNY '+fmt(account.cash.CNY)+' · HKD '+fmt(account.cash.HKD)+' · USD '+fmt(account.cash.USD)}/><Stat label="累计收益率" value={pct(totalReturn)} sub={(totalReturn>=0?'较初始本金增加 ':'较初始本金减少 ')+fmtMoney(Math.abs(total-account.initialBase))} good={totalReturn>=0}/></section>
-          <div className="dashboard-grid"><section className="panel asset-panel"><div className="panel-head"><div><h2>资产概览</h2><span className="muted small">按当前报价估值 · 示例汇率</span></div><button className="text-btn" onClick={()=>setTab('投资分析')}>资产分析 <ChevronDown size={14}/></button></div><div className="asset-chart-wrap"><div className="donut"><div><b>{account.positions.length}</b><span>持仓数量</span></div></div><div className="asset-legend"><div><i className="dot cash-dot"/><span>现金资产</span><b>{fmtMoney(cashValue)}</b></div><div><i className="dot stock-dot"/><span>证券市值</span><b>{fmtMoney(positionsValue)}</b></div><div className="legend-total"><span>账户净资产</span><b>{fmtMoney(total)}</b></div></div></div><div className="currency-strip">{['CNY','HKD','USD'].map(c=><div key={c}><span className="muted small">{c} 现金</span><b>{money(account.cash[c],c)}</b></div>)}</div></section>
+          <section className="stats-grid"><Stat label="账户总资产（折合人民币）" value={fmtMoney(total)} sub={'初始本金 '+fmtMoney(account.initialBase)}/><Stat label="持仓市值" value={fmtMoney(positionsValue)} sub={account.positions.length+' 只证券'}/><Stat label="可用现金（折合人民币）" value={fmtMoney(availableCashValue)} sub={'待交收 '+fmtMoney(pendingCashValue)+' · 可用 CNY '+fmt(account.cash.CNY)}/><Stat label="累计收益率" value={pct(totalReturn)} sub={(totalReturn>=0?'较初始本金增加 ':'较初始本金减少 ')+fmtMoney(Math.abs(total-account.initialBase))} good={totalReturn>=0}/></section>
+          <div className="dashboard-grid"><section className="panel asset-panel"><div className="panel-head"><div><h2>资产概览</h2><span className="muted small">按当前报价估值 · {fxData.status==='reference'?'Frankfurter 参考汇率 '+fxData.date:fxData.status==='stale'?'参考汇率暂不可刷新':'示例汇率'}</span></div><button className="text-btn" onClick={()=>setTab('投资分析')}>资产分析 <ChevronDown size={14}/></button></div><div className="asset-chart-wrap"><div className="donut"><div><b>{account.positions.length}</b><span>持仓数量</span></div></div><div className="asset-legend"><div><i className="dot cash-dot"/><span>现金资产</span><b>{fmtMoney(cashValue)}</b></div><div><i className="dot stock-dot"/><span>证券市值</span><b>{fmtMoney(positionsValue)}</b></div><div><i className="dot cash-dot"/><span>待交收资金</span><b>{fmtMoney(pendingCashValue)}</b></div><div className="legend-total"><span>账户净资产</span><b>{fmtMoney(total)}</b></div></div></div><div className="currency-strip">{['CNY','HKD','USD'].map(c=><div key={c}><span className="muted small">{c} 现金</span><b>{money(account.cash[c],c)}</b></div>)}</div></section>
           <section className="panel market-panel"><div className="panel-head"><div><h2>全球市场</h2><span className="muted small">示例指数数据 · 非实时</span></div><Globe2 size={18} className="muted"/></div><div className="index-row"><div><b>上证指数</b><span className="muted small">000001 · SH</span></div><strong>3,892.45</strong><span className="positive">+0.48%</span></div><div className="index-row"><div><b>恒生指数</b><span className="muted small">HSI · HK</span></div><strong>25,612.80</strong><span className="negative">−0.21%</span></div><div className="index-row"><div><b>纳斯达克</b><span className="muted small">IXIC · US</span></div><strong>22,781.16</strong><span className="positive">+0.73%</span></div><div className="market-foot"><Clock3 size={14}/>市场状态需以交易所日历和实际行情源为准</div></section></div>
           <div className="dashboard-grid lower-grid"><section className="panel"><div className="panel-head"><div><h2>自选股</h2><span className="muted small">持续关注的证券</span></div><button className="text-btn" onClick={()=>setTab('自选股')}>全部自选 <ChevronDown size={14}/></button></div><StockRows items={watchStocks.slice(0,5)}/></section><section className="panel"><div className="panel-head"><div><h2>市场交易时间</h2><span className="muted small">当地交易所时间</span></div><CalendarDays size={18} className="muted"/></div>{marketHours.map(m=><div className="hours-row" key={m.name}><div><b>{m.name}</b><span className="muted small">{m.time}</span></div><span className="currency-tag">{m.tag}</span></div>)}</section></div>
         </>}
@@ -267,16 +309,16 @@ function App(){
         <footer className="page-footer"><span>PaperTrade · 个人模拟投资学习工具</span><span>不构成投资建议 · 当前报价均为演示数据</span></footer>
       </main>
     </div>
-    {modal==='trade'&&<div className="modal-backdrop" onClick={()=>setModal('')}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><span className="muted small">模拟证券委托</span><h2>{tradeSide} {stock.name}</h2></div><button className="icon-btn" onClick={()=>setModal('')}><X/></button></div><div className="trade-stock-line"><MarketPill name={stock.market}/><span>{stock.symbol}</span><b>{money(stock.price,stock.currency)}</b><span className={changeColor(stock.change)}>{pct(stock.change)}</span></div><div className="rule-summary"><span>类别：{tradeProfile.instrumentType}</span><span>{stock.market==='A股'?(tradeProfile.sameDayRoundTrip?'允许当日回转':'T+1 可卖') : stock.market==='港股'?'T+2 交收 · 可当日卖出':'T+1 交收 · 可当日卖出'}</span><span>可卖数量：{tradeSellableQty} 股</span><span>时段：{tradeSession.label}</span>{tradePosition?.legacyUntrackedQty>0&&<span>旧持仓日期未记录，按已交收持仓兼容处理</span>}</div><div className="form-row"><label>委托方向</label><div className="segmented"><button className={tradeSide==='买入'?'buy-selected':''} onClick={()=>setTradeSide('买入')}>买入</button><button className={tradeSide==='卖出'?'sell-selected':''} onClick={()=>setTradeSide('卖出')}>卖出</button></div></div><div className="form-row"><label>订单类型</label><select value={orderType} onChange={e=>setOrderType(e.target.value)}><option>市价单</option><option>限价单</option></select></div>{orderType==='限价单'&&<div className="form-row"><label>委托价格（{stock.currency}）</label><input type="number" min="0" step="0.01" value={limitPrice} onChange={e=>setLimitPrice(e.target.value)}/></div>}<div className="form-row"><label>委托数量（股）</label><input type="number" min="1" value={quantity} onChange={e=>setQuantity(e.target.value)}/><span className="muted small">交易单位：{tradeProfile.lotVerified?tradeProfile.lotSize+' 股':'未核实'}</span></div><div className="order-estimate"><div><span>预计成交金额</span><b>{money((Number(quantity)||0)*(orderType==='限价单'?Number(limitPrice)||0:stock.price),stock.currency)}</b></div><div><span>预计费用（示例费率）</span><b>{money(Math.max(stock.currency==='USD'?0.5:5,(Number(quantity)||0)*(orderType==='限价单'?Number(limitPrice)||0:stock.price)*(stock.market==='A股'?0.0003:stock.market==='港股'?0.0008:0.001)),stock.currency)}</b></div></div><div className="risk-hint"><ShieldCheck size={16}/><span>这是虚拟交易。报价可能延迟，费用为示例估算；不模拟真实盘口、滑点、部分成交或交易所队列优先级。</span></div><button className={'btn submit-trade '+(tradeSide==='买入'?'buy-btn':'sell-btn')} onClick={executeTrade}>确认{tradeSide}</button></div></div>}
-    {modal==='exchange'&&<ExchangeModal account={account} setAccount={setAccount} onClose={()=>setModal('')} flash={flash}/>}
-    {modal==='settings'&&<div className="modal-backdrop" onClick={()=>setModal('')}><div className="modal settings-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>账户设置</h2><button className="icon-btn" onClick={()=>setModal('')}><X/></button></div><div className="setting-item"><div><b>虚拟初始本金</b><span className="muted small">当前初始基准：{fmtMoney(account.initialBase)}</span></div><button className="btn secondary" onClick={()=>{const v=window.prompt('输入新的人民币初始本金',String(account.initialBase));const next=Number(v);if(v!==null&&Number.isFinite(next)&&next>0){const delta=next-account.initialBase;if(account.cash.CNY+delta<0){flash('减少本金的金额不能超过当前人民币现金余额。');return;}setAccount(a=>({...a,initialBase:next,cash:{...a.cash,CNY:a.cash.CNY+delta}}));flash('初始本金已调整，人民币现金同步调整。');}}}>调整本金</button></div><div className="setting-item"><div><b>导出交易记录</b><span className="muted small">下载 CSV 文件</span></div><button className="btn secondary" onClick={exportTrades}>导出</button></div><div className="setting-item"><div><b>账户备份</b><span className="muted small">导出或从 JSON 文件恢复现金、持仓、自选与交易记录</span></div><div className="backup-actions"><button className="btn secondary" onClick={exportAccountBackup}>导出备份</button><button className="btn secondary" onClick={()=>backupInputRef.current?.click()}>导入备份</button><input ref={backupInputRef} type="file" accept="application/json,.json" onChange={importAccountBackup} hidden/></div></div><div className="setting-item"><div><b>重置模拟账户</b><span className="muted small">清空现金变动、持仓和交易记录</span></div><button className="btn danger" onClick={resetAccount}>重置账户</button></div><div className="risk-hint"><ShieldCheck size={16}/><span>账户数据保存在当前浏览器本地。清理浏览器数据可能导致记录丢失。</span></div></div></div>}
+    {modal==='trade'&&<div className="modal-backdrop" onClick={()=>setModal('')}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><span className="muted small">模拟证券委托</span><h2>{tradeSide} {stock.name}</h2></div><button className="icon-btn" onClick={()=>setModal('')}><X/></button></div><div className="trade-stock-line"><MarketPill name={stock.market}/><span>{stock.symbol}</span><b>{money(stock.price,stock.currency)}</b><span className={changeColor(stock.change)}>{pct(stock.change)}</span></div><div className="rule-summary"><span>类别：{tradeProfile.instrumentType}</span><span>{stock.market==='A股'?(tradeProfile.sameDayRoundTrip?'允许当日回转':'T+1 可卖') : stock.market==='港股'?'T+2 交收 · 可当日卖出':'T+1 交收 · 可当日卖出'}</span><span>可卖数量：{tradeSellableQty} 股</span><span>时段：{tradeSession.label}</span>{tradePosition?.legacyUntrackedQty>0&&<span>旧持仓日期未记录，按已交收持仓兼容处理</span>}</div><div className="form-row"><label>委托方向</label><div className="segmented"><button className={tradeSide==='买入'?'buy-selected':''} onClick={()=>setTradeSide('买入')}>买入</button><button className={tradeSide==='卖出'?'sell-selected':''} onClick={()=>setTradeSide('卖出')}>卖出</button></div></div><div className="form-row"><label>订单类型</label><select value={orderType} onChange={e=>setOrderType(e.target.value)}><option>市价单</option><option>限价单</option></select></div>{orderType==='限价单'&&<div className="form-row"><label>委托价格（{stock.currency}）</label><input type="number" min="0" step="0.01" value={limitPrice} onChange={e=>setLimitPrice(e.target.value)}/></div>}<div className="form-row"><label>委托数量（股）</label><input type="number" min="1" value={quantity} onChange={e=>setQuantity(e.target.value)}/><span className="muted small">交易单位：{tradeProfile.lotVerified?tradeProfile.lotSize+' 股':'未核实'}</span></div><div className="order-estimate"><div><span>预计成交金额</span><b>{money((Number(quantity)||0)*(orderType==='限价单'?Number(limitPrice)||0:stock.price),stock.currency)}</b></div><div><span>预计费用（含佣金与适用规费/税费）</span><b>{money(calculateTradeFees({stock,side:tradeSide,notional:(Number(quantity)||0)*(orderType==='限价单'?Number(limitPrice)||0:stock.price),settings:account.feeSettings,tradeDate:new Date()}).total,stock.currency)}</b></div></div><div className="risk-hint"><ShieldCheck size={16}/><span>这是虚拟交易。报价可能延迟，费用为示例估算；不模拟真实盘口、滑点、部分成交或交易所队列优先级。</span></div><button className={'btn submit-trade '+(tradeSide==='买入'?'buy-btn':'sell-btn')} onClick={executeTrade}>确认{tradeSide}</button></div></div>}
+    {modal==='exchange'&&<ExchangeModal account={account} setAccount={setAccount} fxRates={FX} fxData={fxData} onClose={()=>setModal('')} flash={flash}/>}
+    {modal==='settings'&&<div className="modal-backdrop" onClick={()=>setModal('')}><div className="modal settings-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>账户设置</h2><button className="icon-btn" onClick={()=>setModal('')}><X/></button></div><div className="setting-item"><div><b>虚拟初始本金</b><span className="muted small">当前初始基准：{fmtMoney(account.initialBase)}</span></div><button className="btn secondary" onClick={()=>{const v=window.prompt('输入新的人民币初始本金',String(account.initialBase));const next=Number(v);if(v!==null&&Number.isFinite(next)&&next>0){const delta=next-account.initialBase;if(account.cash.CNY+delta<0){flash('减少本金的金额不能超过当前人民币现金余额。');return;}setAccount(a=>({...a,initialBase:next,cash:{...a.cash,CNY:a.cash.CNY+delta}}));flash('初始本金已调整，人民币现金同步调整。');}}}>调整本金</button></div><div className="setting-item"><div><b>模拟券商佣金</b><span className="muted small">佣金并非交易所统一费率；当前参数是可编辑的模拟假设</span></div><div className="backup-actions">{['CNY','HKD','USD'].map(c=><button key={c} className="btn secondary" onClick={()=>{const current=account.feeSettings[c];const rate=window.prompt(c+' 佣金费率（百分比，例如 0.025 表示 0.025%）',String(current.rate*100));if(rate===null)return;const min=window.prompt(c+' 单笔最低佣金（'+c+'）',String(current.min));if(min===null)return;const r=Number(rate),m=Number(min);if(!Number.isFinite(r)||r<0||!Number.isFinite(m)||m<0){flash('费率和最低佣金必须是非负数字。');return;}setAccount(a=>({...a,feeSettings:{...a.feeSettings,[c]:{rate:r/100,min:m}}}));flash(c+' 模拟佣金参数已更新。');}}>{c} 参数</button>)}</div></div><div className="setting-item"><div><b>汇率数据</b><span className="muted small">{fxData.source||'示例数据'} · {fxData.date||'无数据日期'} · {fxData.status==='reference'?'参考汇率已更新':fxData.status==='stale'?'使用缓存/旧汇率':'示例汇率'}</span></div><button className="btn secondary" onClick={async()=>{try{const result=await fetchReferenceRates();setFxData(result);localStorage.setItem('papertrade-fx-v1',JSON.stringify(result));flash('参考汇率已更新。');}catch(e){flash('汇率更新失败：'+(e.message||'未知错误'));}}}>刷新汇率</button></div><div className="setting-item"><div><b>导出交易记录</b><span className="muted small">下载 CSV 文件</span></div><button className="btn secondary" onClick={exportTrades}>导出</button></div><div className="setting-item"><div><b>账户备份</b><span className="muted small">导出或从 JSON 文件恢复现金、持仓、自选与交易记录</span></div><div className="backup-actions"><button className="btn secondary" onClick={exportAccountBackup}>导出备份</button><button className="btn secondary" onClick={()=>backupInputRef.current?.click()}>导入备份</button><input ref={backupInputRef} type="file" accept="application/json,.json" onChange={importAccountBackup} hidden/></div></div><div className="setting-item"><div><b>重置模拟账户</b><span className="muted small">清空现金变动、持仓和交易记录</span></div><button className="btn danger" onClick={resetAccount}>重置账户</button></div><div className="risk-hint"><ShieldCheck size={16}/><span>账户数据保存在当前浏览器本地。清理浏览器数据可能导致记录丢失。</span></div></div></div>}
     {notice&&<div className="toast">{notice}</div>}
   </div>;
 }
-function ExchangeModal({account,setAccount,onClose,flash}){
+function ExchangeModal({account,setAccount,fxRates,fxData,onClose,flash}){
  const [from,setFrom]=useState('CNY'),[to,setTo]=useState('USD'),[amount,setAmount]=useState('1000');
- const rates={CNY:1,HKD:0.91,USD:7.12};const received=Number(amount)*rates[from]/rates[to];
- function exchange(){const n=Number(amount);if(!n||n<=0||from===to||account.cash[from]<n){flash('请检查兑换金额、币种及可用余额。');return;}const fee=n*0.001;setAccount(a=>({...a,cash:{...a.cash,[from]:a.cash[from]-n,[to]:a.cash[to]+(n-fee)*rates[from]/rates[to]}}));onClose();flash('模拟换汇已完成。采用示例汇率及 0.1% 模拟费用。');}
- return <div className="modal-backdrop" onClick={onClose}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><span className="muted small">跨市场资金管理</span><h2>模拟换汇</h2></div><button className="icon-btn" onClick={onClose}><X/></button></div><div className="form-row"><label>转出币种</label><select value={from} onChange={e=>setFrom(e.target.value)}>{['CNY','HKD','USD'].map(c=><option key={c}>{c}</option>)}</select><span className="muted small">可用 {money(account.cash[from],from)}</span></div><div className="form-row"><label>兑换金额</label><input type="number" value={amount} onChange={e=>setAmount(e.target.value)}/></div><div className="exchange-switch"><ArrowLeftRight/></div><div className="form-row"><label>转入币种</label><select value={to} onChange={e=>setTo(e.target.value)}>{['CNY','HKD','USD'].map(c=><option key={c}>{c}</option>)}</select></div><div className="exchange-result"><span>预计到账（扣费前）</span><b>{money(received,to)}</b><small>示例汇率：1 USD = 7.12 CNY；1 HKD = 0.91 CNY。非实时汇率，模拟费用 0.1%。</small></div><button className="btn primary submit-trade" onClick={exchange}>确认模拟兑换</button></div></div>;
+ const received=Number(amount)*fxRates[from]/fxRates[to];const conversionFeeRate=0.001;const netReceived=received*(1-conversionFeeRate);
+ function exchange(){const n=Number(amount);if(!n||n<=0||from===to||account.cash[from]<n||!Number.isFinite(received)){flash('请检查兑换金额、币种及可用余额。');return;}const fee=n*conversionFeeRate;setAccount(a=>({...a,cash:{...a.cash,[from]:a.cash[from]-n,[to]:a.cash[to]+(n-fee)*fxRates[from]/fxRates[to]}}));onClose();flash('模拟换汇已完成；使用 '+(fxData.date||'缓存/示例日期')+' 参考汇率，另扣 0.1% 模拟换汇费。');}
+ return <div className="modal-backdrop" onClick={onClose}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><span className="muted small">跨市场资金管理</span><h2>模拟换汇</h2></div><button className="icon-btn" onClick={onClose}><X/></button></div><div className="form-row"><label>转出币种</label><select value={from} onChange={e=>setFrom(e.target.value)}>{['CNY','HKD','USD'].map(c=><option key={c}>{c}</option>)}</select><span className="muted small">可用 {money(account.cash[from],from)}</span></div><div className="form-row"><label>兑换金额</label><input type="number" value={amount} onChange={e=>setAmount(e.target.value)}/></div><div className="exchange-switch"><ArrowLeftRight/></div><div className="form-row"><label>转入币种</label><select value={to} onChange={e=>setTo(e.target.value)}>{['CNY','HKD','USD'].map(c=><option key={c}>{c}</option>)}</select></div><div className="exchange-result"><span>预计到账（扣除 0.1% 模拟换汇费）</span><b>{money(netReceived,to)}</b><small>{fxData.source||'内置示例汇率'} · 汇率日期：{fxData.date||'未取得'} · 1 {from} = {(fxRates[to]/fxRates[from]).toFixed(6)} {to}。参考汇率非实时成交价。</small></div><button className="btn primary submit-trade" onClick={exchange}>确认模拟兑换</button></div></div>;
 }
 export default App;
