@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchMarketQuotes, searchMarketStocks } from './marketData.js';
+import { starter, normalizeAccount, loadAccount, loadFxData, saveAccount, getAccountRecoverySnapshot, clearAccountRecoverySnapshot, FALLBACK_FX } from './accountStore.js';
 import { classifySecurity, getSellableQuantity, consumeSellableLots, settlementDateFor, validateOrder, getMarketSession } from './marketRules.js';
 import { DEFAULT_FEE_SETTINGS, calculateTradeFees, releaseMaturedSettlements, addPositionCostBasisCNY, reducePositionCostBasisCNY, getPositionUnrealizedPnlCNY } from './tradingLedger.js';
 import { fetchReferenceRates } from './fxRates.js';
@@ -59,61 +60,6 @@ const INITIAL_STOCKS = [
   {symbol:'COST',name:'好市多',market:'美股',currency:'USD',price:0,change:0,sector:'零售',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NASDAQ',desc:'会员制仓储零售商。等待外部报价。'},
   {symbol:'DIS',name:'迪士尼',market:'美股',currency:'USD',price:0,change:0,sector:'传媒与娱乐',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:null,exchange:'NYSE',desc:'娱乐与媒体集团。等待外部报价。'}
 ];
-const FALLBACK_FX = {CNY:1,HKD:0.91,USD:7.12};
-function providerSymbolForUi(stock){
-  if(stock.providerSymbol)return stock.providerSymbol.toLowerCase();
-  if(stock.market==='A股')return (String(stock.exchange||'').includes('上交所')?'sh':String(stock.exchange||'').includes('北交所')?'bj':'sz')+stock.symbol;
-  if(stock.market==='港股')return 'hk'+String(stock.symbol).padStart(5,'0');
-  return 'us'+stock.symbol;
-}
-const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
-const pct = n => (n>0?'+':'')+Number(n||0).toFixed(2)+'%';
-const fmt = n => new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n||0);
-const seedSeries = (price,change) => Array.from({length:24},(_,i)=>({t:String(i+1).padStart(2,'0')+':00',v:Number((price*(1-change/100+(i/23)*(change/100)+Math.sin(i*1.7)*0.0018)).toFixed(2))}));
-const starter = {
-  cash:{CNY:100000,HKD:0,USD:0},pendingSettlements:[],settlementHistory:[],feeSettings:DEFAULT_FEE_SETTINGS,positions:[],orders:[],trades:[],
-  watchlist:['600519','00700','AAPL','NVDA'],initialBase:100000,createdAt:new Date().toISOString()
-};
-function normalizeAccount(value){
-  if(!value||typeof value!=='object'||!value.cash||typeof value.cash!=='object')throw new Error('账户备份缺少现金账本');
-  const cash={};
-  for(const currency of ['CNY','HKD','USD']){const amount=Number(value.cash[currency]??0);if(!Number.isFinite(amount))throw new Error('现金余额不是有效数字：'+currency);cash[currency]=amount;}
-  const positions=Array.isArray(value.positions)?value.positions.filter(p=>p&&typeof p.symbol==='string'&&Number.isFinite(Number(p.qty))&&Number(p.qty)>0&&Number.isFinite(Number(p.avg))&&Number(p.avg)>0&&Number.isFinite(Number(p.last))&&Number(p.last)>0).map(p=>({...p,qty:Number(p.qty),avg:Number(p.avg),last:Number(p.last),costBasisCNY:p.costBasisCNY!=null&&Number.isFinite(Number(p.costBasisCNY))&&Number(p.costBasisCNY)>=0?Number(p.costBasisCNY):null,lots:Array.isArray(p.lots)?p.lots:[],legacyUntrackedQty:Number.isFinite(Number(p.legacyUntrackedQty))?Math.max(0,Number(p.legacyUntrackedQty)):(Array.isArray(p.lots)?0:Number(p.qty))})):[];
-  const trades=Array.isArray(value.trades)?value.trades.filter(t=>t&&typeof t.symbol==='string'&&Number.isFinite(Number(t.qty))&&Number.isFinite(Number(t.price))):[];
-  const orders=Array.isArray(value.orders)?value.orders.filter(o=>o&&typeof o.symbol==='string'&&Number.isFinite(Number(o.qty))&&Number.isFinite(Number(o.limitPrice))):[];
-  const initialBase=Number(value.initialBase??starter.initialBase);
-  if(!Number.isFinite(initialBase)||initialBase<=0)throw new Error('初始本金必须是大于零的有效数字');
-  const pendingSettlements=Array.isArray(value.pendingSettlements)?value.pendingSettlements.filter(x=>x&&typeof x.id!=='undefined'&&['CNY','HKD','USD'].includes(x.currency)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>=0&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.settlementDate||''))).map(x=>({...x,amount:Number(x.amount)})):[];
-  const settlementHistory=Array.isArray(value.settlementHistory)?value.settlementHistory.filter(x=>x&&typeof x.id!=='undefined'&&Number.isFinite(Number(x.amount))):[];
-  const feeSettings={...DEFAULT_FEE_SETTINGS,...(value.feeSettings||{})};
-  for(const currency of ['CNY','HKD','USD']){
-    const candidate=value.feeSettings?.[currency]||{};
-    feeSettings[currency]={...DEFAULT_FEE_SETTINGS[currency],rate:Number.isFinite(Number(candidate.rate))&&Number(candidate.rate)>=0?Number(candidate.rate):DEFAULT_FEE_SETTINGS[currency].rate,min:Number.isFinite(Number(candidate.min))&&Number(candidate.min)>=0?Number(candidate.min):DEFAULT_FEE_SETTINGS[currency].min};
-  }
-  return {...starter,...value,cash,positions,trades,orders,pendingSettlements,settlementHistory,feeSettings,storageRecoveryRequired:false,watchlist:Array.isArray(value.watchlist)?[...new Set(value.watchlist.filter(x=>typeof x==='string'))]:[...starter.watchlist],initialBase};
-}
-let accountRecoverySnapshot = null;
-function loadAccount(){
-  try{
-    const raw=localStorage.getItem('papertrade-account-v1');
-    return raw?normalizeAccount(JSON.parse(raw)):{...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist]};
-  }catch(error){
-    let raw=null;
-    try{raw=localStorage.getItem('papertrade-account-v1');}catch{}
-    accountRecoverySnapshot={raw,error:error?.message||'无法读取本地存档'};
-    return {...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist],storageRecoveryRequired:true};
-  }
-}
-function loadFxData(){
-  try{
-    const saved=JSON.parse(localStorage.getItem('papertrade-fx-v1')||'null');
-    const rates=saved?.rates;
-    if(saved?.rateConvention==='CNY_PER_UNIT'&&rates&&['CNY','HKD','USD'].every(c=>Number.isFinite(Number(rates[c]))&&Number(rates[c])>0)){
-      return {...saved,rates:{CNY:1,HKD:Number(rates.HKD),USD:Number(rates.USD)}};
-    }
-  }catch{}
-  return {rates:FALLBACK_FX,date:null,status:'demo',source:'内置示例汇率'};
-}
 const navItems = [
   ['总览',LayoutDashboard],['行情中心',ChartNoAxesCombined],['自选股',Star],
   ['我的持仓',BriefcaseBusiness],['交易记录',History],['投资分析',TrendingUp],
@@ -125,7 +71,7 @@ const marketHours = [
   {name:'美股',time:'美东 09:30–16:00',state:'夏令时/冬令时不同',tag:'USD'}
 ];
 function App(){
-  const [account,setAccount]=useState(loadAccount);
+  const [account,setAccount]=useState(()=>loadAccount());
   const [fxData,setFxData]=useState(loadFxData);
   const [tab,setTab]=useState('总览');
   const [market,setMarket]=useState('全部市场');
@@ -157,7 +103,7 @@ function App(){
   const tradePosition=account.positions.find(p=>p.symbol===stock.symbol);
   const tradeSellableQty=getSellableQuantity(tradePosition,stock,new Date());
   const tradeSession=getMarketSession(stock,new Date());
-  useEffect(()=>{if(account.storageRecoveryRequired)return;try{const {storageRecoveryRequired,...persistable}=account;localStorage.setItem('papertrade-account-v1',JSON.stringify(persistable));}catch{setNotice('浏览器无法保存本地账户数据；请立即导出备份。');}},[account]);
+  useEffect(()=>{if(account.storageRecoveryRequired)return;try{saveAccount(account);}catch{setNotice('浏览器无法保存本地账户数据；请立即导出备份。');}},[account]);
   useEffect(()=>{setStocks(current=>{const missing=account.positions.filter(p=>!current.some(s=>s.symbol===p.symbol)).map(p=>({...p,name:p.name||p.symbol,price:p.last,change:0,quoteMode:'demo',quoteSource:'本地持仓记录',desc:'从本地账户恢复的持仓证券；请重新搜索以尝试取得外部行情。'}));return missing.length?[...current,...missing]:current;});},[account.positions]);
   useEffect(()=>{try{localStorage.setItem('papertrade-learned-v1',JSON.stringify(learned));}catch{}},[learned]);
   useEffect(()=>{
@@ -280,7 +226,7 @@ function App(){
         const payload=JSON.parse(String(reader.result||''));
         const incoming=payload.account||payload;
         const normalized=normalizeAccount(incoming);
-        accountRecoverySnapshot=null;
+        clearAccountRecoverySnapshot();
         setAccount(normalized);
         setLearned(Array.isArray(payload.learned)?payload.learned:[]);
         flash('账户备份已导入。');
@@ -391,7 +337,7 @@ function App(){
   }
   function cancelOrder(id){setAccount(a=>({...a,orders:(a.orders||[]).filter(o=>o.id!==id)}));flash('委托已撤销。');}
   function exportUnparsedAccount(){
-    const raw=accountRecoverySnapshot?.raw;
+    const raw=getAccountRecoverySnapshot()?.raw;
     if(raw==null){flash('浏览器未能读取原始存档内容。');return;}
     const url=URL.createObjectURL(new Blob([raw],{type:'application/json;charset=utf-8'}));
     const link=document.createElement('a');link.href=url;link.download='PaperTrade-原始损坏存档.txt';link.click();
@@ -411,7 +357,7 @@ function App(){
   const StockRows=({items})=><div className="stock-list">{items.map(s=><button className={'stock-row '+(selected===s.symbol?'selected':'')} key={s.symbol} onClick={()=>{setSelected(s.symbol);setTab('行情中心');}}><div className="stock-main"><strong>{s.name}</strong><span className="muted small">{s.displaySymbol||s.symbol} · {s.sector}</span></div><MarketPill name={s.market}/><div className="stock-price"><strong>{money(s.price,s.currency)}</strong><span className={'small '+changeColor(s.change)}>{pct(s.change)}</span></div></button>)}</div>;
   return <div className="app-shell">
     <header className="topbar"><div className="brand"><div className="brand-mark"><CandlestickChart size={21}/></div><div><b>PaperTrade</b><span>模拟证券投资终端</span></div></div><button className="mobile-menu icon-btn" onClick={()=>setSideOpen(!sideOpen)}><Menu/></button><div className="top-search"><Search size={17}/><input value={query} onChange={e=>{setQuery(e.target.value);setTab('行情中心');}} placeholder="搜索股票名称 / 代码，例如 AAPL、腾讯控股"/></div><div className="top-actions"><span className="data-state"><i/>{quoteStatus.mode==='external'?(freshQuoteCount===stocks.length?'外部行情':'部分外部行情'):quoteStatus.mode==='stale'?'行情可能过期':'演示行情'}</span><button className="icon-btn" title="通知"><Bell size={18}/></button><button className="avatar" onClick={()=>setModal('settings')}>模</button></div></header>
-    {account.storageRecoveryRequired&&<div className="notice-banner recovery-banner"><div><b>本地账户存档无法正常读取，已暂停自动保存</b><span>{accountRecoverySnapshot?.error||'存档格式异常'}。先下载原始文件，再导入其他备份或明确启用空账户；在此之前不会覆盖原存档。</span></div><button onClick={exportUnparsedAccount}>下载原始存档</button><button onClick={activateEmptyAccount}>启用空账户</button></div>}
+    {account.storageRecoveryRequired&&<div className="notice-banner recovery-banner"><div><b>本地账户存档无法正常读取，已暂停自动保存</b><span>{getAccountRecoverySnapshot()?.error||'存档格式异常'}。先下载原始文件，再导入其他备份或明确启用空账户；在此之前不会覆盖原存档。</span></div><button onClick={exportUnparsedAccount}>下载原始存档</button><button onClick={activateEmptyAccount}>启用空账户</button></div>}
     <div className="body-layout">
       <aside className={'sidebar '+(sideOpen?'open':'')}><div className="account-mini"><div className="muted small">模拟账户 · 总资产</div><div className="account-mini-value">{fmtMoney(total)}</div><div className={'small '+changeColor(pnl)}>{pnl>=0?'+':''}{fmtMoney(pnl)} 持仓浮动</div></div><div className="nav-label">投资工作台</div>{navItems.map(([label,Icon])=><button key={label} className={'nav-item '+(tab===label?'active':'')} onClick={()=>{setTab(label);setSideOpen(false);}}><Icon size={18}/>{label}{label==='自选股'&&<span className="nav-count">{account.watchlist.length}</span>}</button>)}<div className="sidebar-bottom"><div className="data-note"><ShieldCheck size={16}/><span>虚拟资金，不连接真实券商</span></div><button className="nav-item" onClick={()=>setModal('settings')}><Settings2 size={18}/>账户设置</button><button className="nav-item" onClick={()=>setTab('新手课堂')}><CircleHelp size={18}/>帮助与规则</button></div></aside>
       <main className="main-content">
