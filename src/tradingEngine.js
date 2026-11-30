@@ -20,7 +20,7 @@ export function executeSimulationTrade({
     return { ok: false, reason: '当前没有有效成交报价，已阻止模拟成交。' };
   }
   if (stock.quoteMode === 'stale') return { ok: false, reason: '当前证券报价已过期，已阻止模拟成交。' };
-  if (stock.quoteMode !== 'external') return { ok: false, reason: '当前证券没有有效外部报价，已阻止模拟成交。请先刷新行情。' };
+  if (!['snapshot','external'].includes(stock.quoteMode)) return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先在聊天中更新行情。' };
 
   const current = account.positions.find(p => p.symbol === stock.symbol);
   const qty = Number(quantity);
