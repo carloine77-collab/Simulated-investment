@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchReferenceRates } from './fxRates.js';
 
-test('Frankfurter v2 response is parsed into CNY-base rates', async () => {
+test('Frankfurter CNY-base quotes are inverted to CNY-per-unit rates', async () => {
   const fakeFetch=async()=>({ok:true,json:async()=>[
     {date:'2026-11-27',base:'CNY',quote:'CNY',rate:1},
     {date:'2026-11-27',base:'CNY',quote:'HKD',rate:1.08},
