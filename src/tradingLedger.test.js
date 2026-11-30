@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateTradeFees, releaseMaturedSettlements, DEFAULT_FEE_SETTINGS } from './tradingLedger.js';
+import { calculateTradeFees, releaseMaturedSettlements, DEFAULT_FEE_SETTINGS, addPositionCostBasisCNY, reducePositionCostBasisCNY, getPositionUnrealizedPnlCNY } from './tradingLedger.js';
 
 test('A-share equity stamp duty applies only on sell side', () => {
   const stock={market:'A股',currency:'CNY',securityType:'EQUITY'};
@@ -51,4 +51,20 @@ test('future settlement remains unavailable', () => {
   const next=releaseMaturedSettlements(account,new Date('2026-11-30T04:00:00Z'));
   assert.equal(next.cash.CNY,100);
   assert.equal(next.pendingSettlements.length,1);
+});
+
+test('CNY cost basis records the FX rate at purchase', () => {
+  const basis=addPositionCostBasisCNY(null,100,7);
+  assert.equal(basis,700);
+});
+
+test('partial sale allocates average CNY cost basis and preserves the remainder', () => {
+  const result=reducePositionCostBasisCNY({qty:10,costBasisCNY:700},4,7);
+  assert.equal(result.allocatedCostBasisCNY,280);
+  assert.equal(result.remainingCostBasisCNY,420);
+});
+
+test('unrealized CNY PnL includes FX movement since purchase', () => {
+  const pnl=getPositionUnrealizedPnlCNY({qty:10,last:12,costBasisCNY:700},7.5);
+  assert.equal(pnl,200);
 });
