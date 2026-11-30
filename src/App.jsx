@@ -28,6 +28,12 @@ const INITIAL_STOCKS = [
   {symbol:'TSLA',name:'特斯拉',market:'美股',securityType:'EQUITY',lotVerified:true,tickSize:null,currency:'USD',price:438.50,change:1.91,sector:'汽车',lot:1,exchange:'NASDAQ',desc:'电动汽车与能源公司。'}
 ];
 const FALLBACK_FX = {CNY:1,HKD:0.91,USD:7.12};
+function providerSymbolForUi(stock){
+  if(stock.providerSymbol)return stock.providerSymbol.toLowerCase();
+  if(stock.market==='A股')return (String(stock.exchange||'').includes('上交所')?'sh':String(stock.exchange||'').includes('北交所')?'bj':'sz')+stock.symbol;
+  if(stock.market==='港股')return 'hk'+String(stock.symbol).padStart(5,'0');
+  return 'us'+stock.symbol;
+}
 const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
 const pct = n => (n>0?'+':'')+Number(n||0).toFixed(2)+'%';
 const fmt = n => new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n||0);
