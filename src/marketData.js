@@ -12,15 +12,19 @@ export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...
 export const MARKET_SNAPSHOT = snapshot;
 export const SECURITY_MASTER_META = masterManifest;
 const quoteById = new Map();
+const quoteIdCounts = new Map();
 for (const quote of snapshot.quotes || []) {
-  if (validateMarketSnapshot({ quotes: [quote] }).valid && !quoteById.has(quote.id)) {
+  if (quote.id) quoteIdCounts.set(quote.id, (quoteIdCounts.get(quote.id) || 0) + 1);
+}
+for (const quote of snapshot.quotes || []) {
+  if (quoteIdCounts.get(quote.id) === 1 && validateMarketSnapshot({ quotes: [quote] }).valid) {
     quoteById.set(quote.id, quote);
   }
 }
 
 export function getInitialStocks() {
   return SECURITY_MASTER.map(security => {
-    const quote = quoteById.get(security.id) || quoteById.get(security.symbol);
+    const quote = quoteById.get(security.id);
     const validPrice = Number.isFinite(Number(quote?.price)) && Number(quote.price) > 0;
     return {
       ...security,
@@ -45,7 +49,7 @@ export function getInitialStocks() {
 
 export function getSnapshotStatus() {
   const quotes = snapshot.quotes || [];
-  const valid = quotes.filter(q => validateMarketSnapshot({ quotes: [q] }).valid);
+  const valid = [...quoteById.values()];
   return {
     mode: valid.length ? 'snapshot' : 'missing',
     updatedAt: snapshot.updatedAt || null,
