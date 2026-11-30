@@ -16,6 +16,81 @@ function providerSymbol(stock) {
   return 'us' + stock.symbol;
 }
 
+function retryAfterSeconds(response, payload) {
+  const data = payload?.data && !Array.isArray(payload.data) ? payload.data : {};
+  const raw = payload?.retry_after_s ?? data.retry_after_s;
+  if (raw != null && Number.isFinite(Number(raw)) && Number(raw) >= 0) return Number(raw);
+  const header = response?.headers?.get?.('Retry-After');
+  if (!header) return null;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds;
+  const dateDelay = (Date.parse(header) - Date.now()) / 1000;
+  return Number.isFinite(dateDelay) ? Math.max(0, dateDelay) : null;
+}
+
+function providerReason(payload) {
+  const data = payload?.data && !Array.isArray(payload.data) ? payload.data : {};
+  return String(payload?.reason || data.reason || payload?.message || payload?.error || '');
+}
+
+async function requestQuoteBatch(url, fetcher, options = {}) {
+  const minIntervalMs = Number(options.minIntervalMs) || 0;
+  const sleep = options.sleep || wait;
+  const maxRetryWaitMs = Number.isFinite(Number(options.maxRetryWaitMs))
+    ? Math.max(0, Number(options.maxRetryWaitMs))
+    : 120_000;
+  let lastPayload = null;
+  let lastResponse = null;
+  let retryAfterSecondsValue = null;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await respectProviderRateLimit(minIntervalMs);
+    const response = await fetcher(url, { headers: { Accept: 'application/json' } });
+    lastResponse = response;
+
+    if (!response.ok) {
+      let body = null;
+      try { body = await response.json(); } catch {}
+      const detail = body?.error || body?.message || (body?.max_codes
+        ? '单次最多查询 ' + body.max_codes + ' 只，当前请求 ' + (body.requested_codes || '')
+        : '');
+      const retryHeader = retryAfterSeconds(response, body);
+      const shouldRetry = attempt === 0 && [429, 502, 503, 504].includes(response.status);
+      if (shouldRetry) {
+        const delaySeconds = retryHeader ?? (response.status === 429 ? 30 : 15);
+        retryAfterSecondsValue = delaySeconds;
+        if (delaySeconds * 1000 <= maxRetryWaitMs) {
+          await sleep(delaySeconds * 1000);
+          continue;
+        }
+      }
+      const waitHint = retryAfterSecondsValue != null
+        ? '；服务建议等待 ' + Math.ceil(retryAfterSecondsValue) + ' 秒后再试'
+        : '';
+      throw Object.assign(new Error(
+        '行情服务返回 HTTP ' + response.status + (detail ? '：' + detail : '') + waitHint
+      ), { retryAfterSeconds: retryAfterSecondsValue });
+    }
+
+    const payload = await response.json();
+    lastPayload = payload;
+    const data = payload?.data && !Array.isArray(payload.data) ? payload.data : {};
+    const reason = providerReason(payload);
+    const degraded = Boolean(payload?.degraded ?? data.degraded);
+    const temporaryUnavailable = payload?.ok === false && /temporarily[_ ]unavailable|temporarily unavailable|暂时不可用/i.test(reason);
+    if (attempt === 0 && (degraded || temporaryUnavailable)) {
+      const delaySeconds = retryAfterSeconds(response, payload) ?? 15;
+      retryAfterSecondsValue = delaySeconds;
+      if (delaySeconds * 1000 <= maxRetryWaitMs) {
+        await sleep(delaySeconds * 1000);
+        continue;
+      }
+    }
+    return { response, payload, retryAfterSeconds: retryAfterSecondsValue };
+  }
+  return { response: lastResponse, payload: lastPayload, retryAfterSeconds: retryAfterSecondsValue };
+}
+
 export async function fetchMarketQuotes(stocks, fetcher = fetch, options = {}) {
   const uniqueSymbols = [...new Set(stocks.map(providerSymbol))];
   const byProviderSymbol = new Map();
@@ -28,43 +103,37 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch, options = {}) {
 
   for (let start = 0; start < uniqueSymbols.length; start += 5) {
     const batch = uniqueSymbols.slice(start, start + 5);
-    await respectProviderRateLimit(Number(options.minIntervalMs) || 0);
     const url = PROVIDER_URL + '?code=' + encodeURIComponent(batch.join(','));
     try {
-      const response = await fetcher(url, { headers: { Accept: 'application/json' } });
-      if (!response.ok) {
-        let detail = '';
-        try {
-          const body = await response.json();
-          detail = body.error || body.message || (body.max_codes ? '单次最多查询 ' + body.max_codes + ' 只，当前请求 ' + (body.requested_codes || batch.length) + ' 只' : '');
-        } catch {
-          try { detail = await response.text(); } catch {}
-        }
-        throw new Error('行情服务返回 HTTP ' + response.status + (detail ? '：' + detail : ''));
+      const { response, payload, retryAfterSeconds: retryAfter } = await requestQuoteBatch(url, fetcher, options);
+      if (!response?.ok) throw new Error('行情请求失败');
+      if (payload?.ok === false) {
+        const reason = providerReason(payload) || '行情数据源未能提供有效报价';
+        const waitHint = retryAfter != null ? '；服务建议等待 ' + Math.ceil(retryAfter) + ' 秒后再试' : '';
+        throw Object.assign(new Error(reason + waitHint), { retryAfterSeconds: retryAfter });
       }
-      const payload = await response.json();
-      if (payload.ok === false) {
-        throw new Error(payload.reason || payload.message || payload.error || '行情数据源未能提供有效报价');
-      }
-      if (payload.code !== undefined && ![0, 200].includes(Number(payload.code))) {
+      if (payload?.code !== undefined && ![0, 200].includes(Number(payload.code))) {
         throw new Error(payload.message || payload.reason || '行情服务暂不可用（状态码：' + payload.code + '）');
       }
+
       const data = payload.data ?? payload;
       const rows = Array.isArray(data) ? data : Array.isArray(data.quotes) ? data.quotes : [];
       const batchStale = Boolean(payload.stale ?? data.stale);
       const batchDegraded = Boolean(payload.degraded ?? data.degraded);
       const staleAge = payload.stale_age_s ?? data.stale_age_s ?? null;
-      const reason = payload.reason || data.reason || payload.message || '';
-      if (batchStale || batchDegraded || reason) {
+      const reason = providerReason(payload);
+      if (batchStale || batchDegraded || reason || retryAfter != null) {
         diagnostics.push({
           symbols: batch,
           stale: batchStale || batchDegraded,
           staleAgeSeconds: staleAge != null && Number.isFinite(Number(staleAge)) ? Number(staleAge) : null,
           degraded: batchDegraded,
-          reason: String(reason || '')
+          retryAfterSeconds: retryAfter,
+          reason
         });
       }
       if (batchStale || batchDegraded) stale = true;
+
       const grouped = new Map();
       rows.forEach(row => {
         const key = String(row.symbol || '').toLowerCase();
@@ -93,13 +162,20 @@ export async function fetchMarketQuotes(stocks, fetcher = fetch, options = {}) {
         });
       });
       if (Array.isArray(payload.notFound)) notFound.push(...payload.notFound);
-      updatedAt = payload.updatedAt || updatedAt;
+      updatedAt = payload.updatedAt || payload.updated_at || updatedAt;
       stale = stale || Boolean(payload.stale);
     } catch (error) {
       const message = error?.message || '行情请求失败';
       errors.push(message);
       failedSymbols.push(...batch);
-      diagnostics.push({ symbols: batch, stale: true, degraded: true, staleAgeSeconds: null, reason: message });
+      diagnostics.push({
+        symbols: batch,
+        stale: true,
+        degraded: true,
+        staleAgeSeconds: null,
+        retryAfterSeconds: error?.retryAfterSeconds ?? null,
+        reason: message
+      });
       stale = true;
     }
   }
