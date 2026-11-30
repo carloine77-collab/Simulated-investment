@@ -179,7 +179,6 @@ function App(){
     if(!profile.isTradable){flash('证券类别尚未确认或不支持模拟交易，不能按普通股票规则处理。');return;}
     if(side==='买入'&&!profile.lotVerified){flash('该证券交易单位尚未核实，暂不允许模拟买入。');return;}
     if(s.quoteMode==='stale'||!hasUsableSnapshotQuote(s)){flash('该证券尚无有效的人工行情快照；请先在聊天中要求更新行情。');return;}
-    if(!stocksRef.current.some(item=>item.symbol===s.symbol)setStocks(current=>[...current,{...s,price:s.last||s.price||0,change:0,quoteMode:s.quoteMode||'demo',desc:s.desc||'从本地账户恢复的持仓证券。'}]);
     setSelected(s.symbol);setTradeSide(side);setQuantity(String(profile.lotSize||1));setLimitPrice(String(s.price.toFixed(2)));setOrderType('市价单');setModal('trade');
   }
   function executeTrade(){
