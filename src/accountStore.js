@@ -1,4 +1,8 @@
-import { DEFAULT_FEE_SETTINGS } from './tradingLedger.js';\nimport { SECURITY_MASTER } from './marketData.js';\nconst securityBySymbol = new Map(SECURITY_MASTER.map(s => [s.symbol, s]));\nconst securityById = new Map(SECURITY_MASTER.map(s => [s.id, s]));\nconst resolveId = value => securityById.has(value) ? value : (securityBySymbol.get(value)?.id || value);
+import { DEFAULT_FEE_SETTINGS } from './tradingLedger.js';
+import { SECURITY_MASTER } from './marketData.js';
+const securityBySymbol = new Map(SECURITY_MASTER.map(s => [s.symbol, s]));
+const securityById = new Map(SECURITY_MASTER.map(s => [s.id, s]));
+const resolveId = value => securityById.has(value) ? value : (securityBySymbol.get(value)?.id || value);
 
 export const FALLBACK_FX = {CNY:1,HKD:0.91,USD:7.12};
 export const starter = {
