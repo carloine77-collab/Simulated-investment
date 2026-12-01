@@ -4,10 +4,13 @@ const validLevel = level =>
   level && Number.isFinite(Number(level.price)) && Number(level.price) > 0 &&
   Number.isInteger(Number(level.quantity)) && Number(level.quantity) > 0;
 
-export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_MAX_AGE_MS) {
+export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_MAX_AGE_MS, expected = {}) {
   const errors = [];
   if (!book || book.verified !== true) errors.push('盘口未标记为已核实');
   if (!book?.source) errors.push('缺少盘口数据来源');
+  if (!book?.sourceUrl || !/^https:\\/\\//i.test(book.sourceUrl)) errors.push('缺少可核验的盘口来源链接');
+  if (expected.securityId && book?.securityId !== expected.securityId) errors.push('盘口证券唯一标识不匹配');
+  if (expected.market && book?.market !== expected.market) errors.push('盘口市场不匹配');
   if (!book?.retrievedAt || !Number.isFinite(Date.parse(book.retrievedAt))) errors.push('缺少有效盘口采集时间');
   const age = Date.parse(book?.retrievedAt) - now.getTime();
   if (Number.isFinite(age) && age > 5_000) errors.push('盘口采集时间位于未来');
@@ -24,7 +27,7 @@ export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_
     }
   }
   if (Array.isArray(book?.bids) && Array.isArray(book?.asks) && validLevel(book.bids[0]) && validLevel(book.asks[0]) && Number(book.bids[0].price) >= Number(book.asks[0].price)) errors.push('盘口交叉或锁定，无法作为正常连续竞价盘口');
-  if (book?.trades != null && (!Array.isArray(book.trades) || book.trades.some(t => !t.id || !Number.isFinite(Number(t.price)) || Number(t.price) <= 0 || !Number.isFinite(Number(t.quantity)) || Number(t.quantity) <= 0 || !['买方主动','卖方主动'].includes(t.aggressorSide) || !Number.isFinite(Date.parse(t.time))))) errors.push('逐笔成交必须含唯一编号、价格、数量、主动方向和时间');
+  if (book?.trades != null && (!Array.isArray(book.trades) || book.trades.some(t => !t.id || !Number.isFinite(Number(t.price)) || Number(t.price) <= 0 || !Number.isInteger(Number(t.quantity)) || Number(t.quantity) <= 0 || !['买方主动','卖方主动'].includes(t.aggressorSide) || !Number.isFinite(Date.parse(t.time)) || Date.parse(t.time)>Date.parse(book.retrievedAt)+5_000) || new Set((book.trades||[]).map(t=>t.id)).size!==(book.trades||[]).length)) errors.push('逐笔成交必须含唯一编号、价格、整数数量、主动方向和不晚于快照的时间');
   return { valid: errors.length === 0, errors, ageMs: Number.isFinite(age) ? -age : null };
 }
 
