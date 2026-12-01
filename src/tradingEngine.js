@@ -177,7 +177,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
     if(!triggered)continue;
     const currency=order.currency||quote.currency;
     const reservedCash={CNY:0,HKD:0,USD:0,...(next.reservedCash||{})};
-    reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||0));
+    reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||Number(order.qty)*Number(order.limitPrice)||0));
     const withoutOrder={...next,orders:next.orders.filter(item=>item.id!==order.id),reservedCash};
     const result=executeSimulationTrade({account:withoutOrder,stock:quote,side:order.side,quantity:order.qty,orderType:'市价单',fxRates,fxData,now});
     if(result.ok){
