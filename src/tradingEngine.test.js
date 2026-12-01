@@ -183,7 +183,7 @@ test('depth snapshots older than 30 seconds are rejected for execution',()=>{
 
 test('resting limit order fills only after public prints consume estimated queue ahead',()=>{
   const time=new Date('2026-11-30T15:00:00.000Z');
-  const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,source:'test L2',retrievedAt:'2026-11-30T14:59:59.000Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:20}]}};
+  const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:20}]}};
   const before=account();before.cash.USD=100000;
   const pending=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:99.99,now:time});
   assert.equal(pending.ok,true);
