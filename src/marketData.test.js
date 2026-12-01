@@ -6,8 +6,8 @@ import {
 } from './marketData.js';
 
 test('security master covers the three markets and keeps exchange-qualified identifiers', () => {
-  assert.equal(SECURITY_MASTER.length, 15541);
-  assert.equal(SECURITY_MASTER.filter(s => s.market === 'A股').length, 4963);
+  assert.equal(SECURITY_MASTER.length, 15545);
+  assert.equal(SECURITY_MASTER.filter(s => s.market === 'A股').length, 4967);
   assert.equal(SECURITY_MASTER.filter(s => s.market === '港股').length, 3211);
   assert.equal(SECURITY_MASTER.filter(s => s.market === '美股').length, 7367);
   assert.equal(new Set(SECURITY_MASTER.map(s => s.id)).size, SECURITY_MASTER.length);
@@ -155,15 +155,32 @@ test('expanded snapshot passes identity validation while reporting absent depth 
   assert.equal(status.depthCount,0);
   assert.equal(status.vcmVerifiedCount,0);
   assert.equal(status.luldVerifiedCount,0);
-  assert.equal(status.ipoVerifiedCount,25);
+  assert.equal(status.ipoVerifiedCount,29);
   assert.equal(status.ipoStatusUnverifiedCount,4938);
 });
 
 
-test('all currently quoted A-shares have sourced previous closes and verified listing dates',()=>{
-  const stocks=getInitialStocks(new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000));
+test('A-share quote coverage distinguishes sourced prior closes from verified IPO dates',()=>{
+  const now=new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000);
+  const stocks=getInitialStocks(now);
   const quoted=stocks.filter(s=>s.market==='A股'&&s.quoteMode==='snapshot');
+  const priorCloseVerified=quoted.filter(s=>s.prevCloseVerified===true&&s.prevClose>0);
+  const ipoVerified=quoted.filter(s=>s.ipoRuleVerified===true&&/^\d{4}-\d{2}-\d{2}$/.test(s.ipoListingDate));
   assert.equal(quoted.length,111);
-  assert.ok(quoted.every(s=>s.prevCloseVerified===true&&s.prevClose>0));
-  assert.ok(quoted.every(s=>s.ipoRuleVerified===true&&/^\d{4}-\d{2}-\d{2}$/.test(s.ipoListingDate)));
+  assert.equal(priorCloseVerified.length,24);
+  assert.equal(ipoVerified.length,28);
+  assert.ok(quoted.filter(s=>!s.prevCloseVerified).every(s=>s.prevCloseVerified===false));
+});
+
+
+test('four newly added SSE securities have official listing dates and remain subject to prior-close verification',()=>{
+  const stocks=getInitialStocks(new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000));
+  for(const [id,date] of [['SSE:688827','2026-11-10'],['SSE:688826','2026-08-18'],['SSE:688820','2026-04-21'],['SSE:688757','2025-03-25']]){
+    const stock=stocks.find(s=>s.id===id);
+    assert.equal(stock.listingStatus,'LISTED');
+    assert.equal(stock.ipoListingDate,date);
+    assert.equal(stock.ipoRuleVerified,true);
+    assert.equal(stock.ipoFirstFiveTradingDays,false);
+    assert.equal(stock.prevCloseVerified,false);
+  }
 });
