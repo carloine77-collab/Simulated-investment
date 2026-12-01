@@ -41,7 +41,7 @@ export function executeSimulationTrade({
     (side === '买入' ? requestedPrice >= stock.price : requestedPrice <= stock.price);
   if (!marketable) {
     const currency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
-    const estimate=calculateTradeFees({stock:{...stock,securityType:validation.profile.instrumentType},side,notional:qty*requestedPrice,settings:account.feeSettings,tradeDate:now});
+    const estimate=calculateTradeFees({stock:{...stock,securityType:validation.profile.instrumentType,feeShareQuantity:qty},side,notional:qty*requestedPrice,settings:account.feeSettings,tradeDate:now});
     const reservedAmount=side==='买入'?qty*requestedPrice+estimate.total:0;
     const availableCash=(Number(account.cash?.[currency])||0)-(Number(account.reservedCash?.[currency])||0);
     if(side==='买入' && reservedAmount>availableCash) return {ok:false,reason:'可用现金不足；已有委托冻结资金 '+(Number(account.reservedCash?.[currency])||0).toFixed(2)+' '+currency+'。'};
@@ -62,7 +62,7 @@ export function executeSimulationTrade({
   const price = Number(stock.price);
   const notional = qty * price;
   const feeBreakdown = calculateTradeFees({
-    stock: { ...stock, securityType: validation.profile.instrumentType },
+    stock: { ...stock, securityType: validation.profile.instrumentType, feeShareQuantity: qty },
     side, notional, settings: account.feeSettings, tradeDate: now
   });
   const fee = feeBreakdown.total;
