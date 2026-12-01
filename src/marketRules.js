@@ -288,7 +288,11 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   if(profile.market==='A股' && stock.requireVerifiedPreviousClose===true && stock.prevCloseVerified!==true && !isAshareIpoPriceLimitExempt(stock,now) && stock.priceLimitExempt!==true) return { valid:false, reason:'A股前收盘价来源未经核验，无法可靠计算涨跌停价格范围。', profile, session, sellableQty };
   if(profile.market==='A股' && ['EQUITY','B_SHARE'].includes(profile.instrumentType) && stock.priceLimitExempt!==true && !isAshareIpoPriceLimitExempt(stock,now) && !priceBand) return { valid:false, reason:'缺少前收盘价，无法核验 A 股涨跌停价格范围。', profile, session, sellableQty };
   if(priceBand && (Number(stock.price)<priceBand.lower-1e-8 || Number(stock.price)>priceBand.upper+1e-8 || px<priceBand.lower-1e-8 || px>priceBand.upper+1e-8)) return { valid:false, reason:'价格超出当日涨跌停范围 '+priceBand.lower.toFixed(2)+'—'+priceBand.upper.toFixed(2)+'。', profile, session, sellableQty };
-  if (profile.market === '港股' && stock.requireMarketControlVerification === true && !(stock.vcm?.ruleVerified === true && typeof stock.vcm?.applicable === 'boolean')) return { valid:false, reason:'港股 VCM 证券适用状态未经核实，暂不允许模拟成交。', profile, session, sellableQty };
+  if (profile.market === '港股' && stock.requireMarketControlVerification === true) {
+    const controlTime=Date.parse(stock.vcm?.retrievedAt);
+    if (!(stock.vcm?.ruleVerified === true && typeof stock.vcm?.applicable === 'boolean') || !Number.isFinite(controlTime) || now.getTime()-controlTime>30_000 || controlTime-now.getTime()>5_000) return { valid:false, reason:'港股 VCM 适用状态或监控数据未经核实/已过期，暂不允许模拟成交。', profile, session, sellableQty };
+  }
+  if (profile.market === '港股' && stock.vcm?.applicable === true && stock.vcm?.coolingOffUntil && Date.parse(stock.vcm.coolingOffUntil)>now.getTime()) return { valid:false, reason:'港股 VCM 正处于五分钟冷静期，暂不允许模拟成交。', profile, session, sellableQty };
   if (profile.market === '港股' && stock.vcm?.applicable === true && stock.vcm?.monitoring === true) {
     const reference = Number(stock.vcm.referencePrice5mAgo);
     const threshold = Number(stock.vcm.thresholdPct);
@@ -297,7 +301,10 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
     const upper = reference * (1 + threshold / 100);
     if (px < lower - 1e-8 || px > upper + 1e-8 || Number(stock.price) < lower - 1e-8 || Number(stock.price) > upper + 1e-8) return { valid:false, reason:'委托价格超出港股 VCM 动态价格范围 '+lower.toFixed(3)+'—'+upper.toFixed(3)+'。', profile, session, sellableQty };
   }
-  if (profile.market === '美股' && stock.requireMarketControlVerification === true && !(stock.luld?.ruleVerified === true && ['normal','banded','paused'].includes(stock.luld?.status))) return { valid:false, reason:'美股 LULD 实时状态未经核实，暂不允许模拟成交。', profile, session, sellableQty };
+  if (profile.market === '美股' && stock.requireMarketControlVerification === true) {
+    const controlTime=Date.parse(stock.luld?.retrievedAt);
+    if (!(stock.luld?.ruleVerified === true && ['normal','banded','paused'].includes(stock.luld?.status)) || !Number.isFinite(controlTime) || now.getTime()-controlTime>30_000 || controlTime-now.getTime()>5_000) return { valid:false, reason:'美股 LULD 实时状态未经核实/已过期，暂不允许模拟成交。', profile, session, sellableQty };
+  }
   if (profile.market === '美股' && stock.luld?.status === 'paused') return { valid:false, reason:'该证券处于 LULD 交易暂停状态，暂不允许模拟成交。', profile, session, sellableQty };
   if (profile.market === '美股' && stock.luld?.status === 'banded') {
     const lower = Number(stock.luld.lowerBand), upper = Number(stock.luld.upperBand);
