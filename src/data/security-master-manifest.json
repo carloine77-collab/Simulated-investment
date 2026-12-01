@@ -14,7 +14,8 @@
     "AMEX": 306,
     "total": 15541,
     "overlays": {
-      "IPO": 1
+      "IPO": 3,
+      "IPOAddedToMaster": 1
     }
   },
   "limitations": [
