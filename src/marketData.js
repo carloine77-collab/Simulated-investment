@@ -19,7 +19,7 @@ const IPO_BY_ID=Object.fromEntries(IPO_SECURITIES.map(item=>[item.id,item]));
 const BASE_SECURITY_MASTER=[...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
 const BASE_SECURITY_IDS=new Set(BASE_SECURITY_MASTER.map(item=>item.id));
 export const SECURITY_MASTER = [...BASE_SECURITY_MASTER,...IPO_SECURITIES.filter(item=>!BASE_SECURITY_IDS.has(item.id))]
-  .map(security=>({...security,...(LOT_OVERRIDES[security.id]||{})}));
+  .map(security=>({...security,...(LOT_OVERRIDES[security.id]||{}),...(IPO_BY_ID[security.id]?{listingDate:IPO_BY_ID[security.id].listingDate,ipoRuleVerified:IPO_BY_ID[security.id].ipoRuleVerified===true,ipoSource:IPO_BY_ID[security.id].ipoSource,ipoSourceUrl:IPO_BY_ID[security.id].ipoSourceUrl}:{})}));
 export const MARKET_SNAPSHOT = snapshot;
 export const SECURITY_MASTER_META = masterManifest;
 export const SNAPSHOT_ARCHIVE = archiveManifest;
