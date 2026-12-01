@@ -226,7 +226,7 @@ function App(){
   function resetAccount(){if(account.storageRecoveryRequired){activateEmptyAccount();return;}if(!window.confirm('确定重置模拟账户？持仓、委托和交易记录将被清空。此操作不可撤销。'))return;setAccount({...starter,cash:{...starter.cash},positions:[],orders:[],trades:[],watchlist:[...starter.watchlist],createdAt:new Date().toISOString()});flash('模拟账户已重置。');}
   function exportMissingQuoteReport(){
     const rows=[['证券唯一ID','代码','名称','市场','交易所','行情状态','原因'],...stocks.filter(item=>item.quoteMode!=='snapshot').map(item=>[item.id,item.symbol,item.name,item.market,item.exchange,item.quoteMode==='stale'?'过期':'缺失',item.quoteStaleReason||'未采集到有效报价'])];
-    const csv='\\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value??'').replaceAll('"','""')+'"').join(',')).join('\\n');
+    const csv='\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value??'').replaceAll('"','""')+'"').join(',')).join('\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     const link=document.createElement('a');link.href=url;link.download='行情缺失与过期报告.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
