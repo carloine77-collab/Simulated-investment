@@ -34,9 +34,9 @@ export function auditSecurityMaster(securities = SECURITY_MASTER) {
       (expected.exchange && s.exchange !== expected.exchange);
   });
   const lotProblems = securities.filter(s =>
-    !Number.isFinite(Number(s.lot)) || Number(s.lot) <= 0 ||
-    (s.lotVerified !== true && s.tradable === true)
+    !Number.isFinite(Number(s.lot)) || Number(s.lot) <= 0 || s.lotVerified !== true
   );
+  const tradableLotConflicts = securities.filter(s => s.tradable === true && s.lotVerified !== true);
   const nameProblems = securities.filter(s =>
     !String(s.name || '').trim() || /^(unknown|n\/a|null|undefined|\d+)$/i.test(String(s.name || '').trim())
   );
@@ -60,6 +60,8 @@ export function auditSecurityMaster(securities = SECURITY_MASTER) {
     exchangeMismatchSamples: exchangeMismatches.slice(0, 30).map(s => ({ id: s.id, exchangeCode: s.exchangeCode, exchange: s.exchange, market: s.market, currency: s.currency })),
     invalidOrUnverifiedLotCount: lotProblems.length,
     invalidOrUnverifiedLotSamples: lotProblems.slice(0, 30).map(s => ({ id: s.id, lot: s.lot, lotVerified: s.lotVerified, tradable: s.tradable })),
+    tradableLotConflictCount: tradableLotConflicts.length,
+    tradableLotConflictSamples: tradableLotConflicts.slice(0, 30).map(s => ({ id: s.id, lot: s.lot, tradable: s.tradable })),
     suspiciousNameCount: nameProblems.length,
     suspiciousNameSamples: nameProblems.slice(0, 30).map(s => ({ id: s.id, name: s.name })),
     marketCounts, exchangeCounts, typeCounts, statusCounts,
