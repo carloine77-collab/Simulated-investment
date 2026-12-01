@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-01",
+  "sourceName": "上海证券交易所 IPO 信息专区",
+  "sourceUrl": "https://www.sse.com.cn/ipo/home/index.shtml",
+  "securities": [
+    {
+      "id": "SSE:688845",
+      "symbol": "688845",
+      "displaySymbol": "688845",
+      "name": "傲拓科技",
+      "market": "A股",
+      "currency": "CNY",
+      "exchange": "上交所",
+      "exchangeCode": "SSE",
+      "securityType": "EQUITY",
+      "securityTypeLabel": "科创板普通股",
+      "listingStatus": "UPCOMING",
+      "listingDate": "2026-12-02",
+      "ipoRuleVerified": true,
+      "ipoSource": "上海证券交易所 IPO 信息专区",
+      "ipoSourceUrl": "https://www.sse.com.cn/ipo/home/index.shtml",
+      "tradable": false,
+      "lot": 100,
+      "lotVerified": true,
+      "tickSize": 0.01,
+      "industry": "未分类",
+      "sector": "未分类",
+      "stampDutyEligible": true,
+      "source": "SSE IPO official listing schedule"
+    }
+  ],
+  "limitations": [
+    "仅纳入已从交易所官方 IPO 页面核验上市日期的证券；不据此推断其他证券的上市日期。",
+    "IPO 上市前五个交易日豁免状态由上市日期和交易日历计算；上市日期未核实的证券不获得豁免。",
+    "本清单不是完整的新股历史数据库；每次更新证券主目录时应补齐新增 IPO 并核验上市状态。"
+  ]
+}
