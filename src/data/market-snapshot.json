@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
-  "snapshotId": "manual-2026-12-01-r5",
+  "snapshotId": "manual-2026-12-01-r6",
   "marketDate": "2026-12-01",
-  "updatedAt": "2026-12-01T15:03:10.305Z",
+  "updatedAt": "2026-12-01T15:04:11.378Z",
   "source": "Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / Yahoo Finance",
-  "sourceNote": "第五批行情快照：A股23只（21只14:14延迟行情、2只15:00收盘行情），港股16只（12月1日收市），美股39只（11月30日收盘）。逐证券记录市场日期、行情时点、采集时间和来源；没有合成盘口、VCM或LULD状态。",
+  "sourceNote": "第六批行情快照：A股24只（22只14:14延迟行情、2只15:00收盘行情），港股16只（12月1日收市），美股39只（11月30日收盘）。逐证券记录市场日期、行情时点、采集时间和来源；没有合成盘口、VCM或LULD状态。",
   "coverage": {
     "A股": 4962,
     "港股": 3211,
     "美股": 7367,
     "total": 15541,
     "quotedByMarket": {
-      "A股": 23,
+      "A股": 24,
       "港股": 16,
       "美股": 39
     },
-    "quotedTotal": 78
+    "quotedTotal": 79
   },
   "quotes": [
     {
@@ -1109,17 +1109,31 @@
       "retrievedAt": "2026-12-01T15:03:10.305Z",
       "source": "DappGo 2026-11-30 美股收盘报价",
       "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "SZSE:000858",
+      "symbol": "000858",
+      "market": "A股",
+      "currency": "CNY",
+      "price": 71.86,
+      "changePercent": -0.47,
+      "marketDate": "2026-12-01",
+      "marketTime": "14:14 Asia/Shanghai",
+      "retrievedAt": "2026-12-01T15:04:11.378Z",
+      "source": "今日看 2026-12-01 14:14 延迟行情",
+      "sourceUrl": "https://www.jinrikan.com/markets",
+      "prevCloseVerified": false
     }
   ],
   "indices": [],
   "history": [],
   "validation": {
     "status": "partial",
-    "missingQuotes": 15463,
+    "missingQuotes": 15462,
     "invalidQuotes": 0,
     "duplicateSymbols": 0,
     "quotedByMarket": {
-      "A股": 23,
+      "A股": 24,
       "港股": 16,
       "美股": 39
     }
