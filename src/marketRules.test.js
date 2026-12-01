@@ -4,7 +4,7 @@ import {
   classifySecurity, getSellableQuantity, validateOrder, settlementDateFor, getDailyPriceLimitPct, getDailyPriceLimitBand
 } from './marketRules.js';
 
-const shStock = {symbol:'600519',market:'A股',exchange:'上交所',securityType:'EQUITY',lot:100};
+const shStock = {symbol:'600519',market:'A股',exchange:'上交所',exchangeCode:'SSE',securityType:'EQUITY',lot:100,prevClose:100,price:100};
 const now = new Date('2026-11-30T03:00:00.000Z'); // 11:00 Shanghai, Monday
 
 test('ordinary A-share cannot be sold on the purchase date', () => {
@@ -99,7 +99,7 @@ test('legacy HK position with unknown board lot can only be fully closed', () =>
 });
 
 test('B shares become resellable on the next trading day but use T+3 settlement', () => {
-  const bShare={symbol:'900901',market:'A股',exchange:'上交所',securityType:'B_SHARE',lot:100,lotVerified:true};
+  const bShare={symbol:'900901',market:'A股',exchange:'上交所',exchangeCode:'SSE',securityType:'B_SHARE',lot:100,lotVerified:true,prevClose:100,price:100};
   const profile=classifySecurity(bShare);
   const position={qty:100,lots:[{qty:100,acquiredAt:'2026-11-27T02:00:00.000Z'}]};
   assert.equal(profile.resaleDays,1);
