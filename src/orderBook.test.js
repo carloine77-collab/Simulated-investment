@@ -68,3 +68,8 @@ test('rejects order books for another security and duplicate trade identifiers',
   ];
   assert.equal(validateOrderBook({...book,trades:duplicateTrades},now).valid,false);
 });
+
+
+test('rejects a book whose market date differs from the associated quote date',()=>{
+  assert.equal(validateOrderBook(book,now,undefined,{securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30'}).valid,false);
+});
