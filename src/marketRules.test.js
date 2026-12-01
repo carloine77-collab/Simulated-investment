@@ -76,11 +76,13 @@ test('A-share odd-lot sale must dispose of the entire remaining position', () =>
   assert.equal(full.valid,true);
 });
 
-test('limit orders are blocked when the instrument tick size is unknown', () => {
+test('US common equity limit orders use the one-cent minimum tick', () => {
   const us={symbol:'XYZ',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1};
-  const result=validateOrder({stock:us,side:'买入',quantity:1,price:12.34,orderType:'限价单',now:new Date('2026-11-30T16:00:00.000Z')});
-  assert.equal(result.valid,false);
-  assert.match(result.reason,/最小变动单位/);
+  const valid=validateOrder({stock:us,side:'买入',quantity:1,price:12.34,orderType:'限价单',now:new Date('2026-11-30T16:00:00.000Z')});
+  const invalid=validateOrder({stock:us,side:'买入',quantity:1,price:12.345,orderType:'限价单',now:new Date('2026-11-30T16:00:00.000Z')});
+  assert.equal(valid.valid,true);
+  assert.equal(invalid.valid,false);
+  assert.match(invalid.reason,/最小变动单位/);
 });
 
 test('Chinese exchange instrument names normalize to exact rule categories', () => {
