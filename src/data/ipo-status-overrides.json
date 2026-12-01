@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "updatedAt": "2026-12-01",
-  "sourceName": "上海证券交易所 IPO 信息专区",
+  "sourceName": "上海证券交易所/深圳证券交易所/巨潮资讯/同花顺公司资料",
   "sourceUrl": "https://www.sse.com.cn/ipo/home/index.shtml",
   "securities": [
     {
@@ -48,11 +48,232 @@
       "ipoRuleVerified": true,
       "ipoSource": "上海证券交易所公司概况",
       "ipoSourceUrl": "https://www.sse.com.cn/assortment/stock/list/info/company/index.shtml?COMPANY_CODE=600519"
+    },
+    {
+      "id": "SZSE:300750",
+      "symbol": "300750",
+      "name": "宁德时代",
+      "market": "A股",
+      "listingDate": "2018-06-11",
+      "ipoRuleVerified": true,
+      "ipoSource": "深圳证券交易所上市公告",
+      "ipoSourceUrl": "https://www.szse.cn/disclosure/notice/company/t20180607_539221.html"
+    },
+    {
+      "id": "SZSE:002594",
+      "symbol": "002594",
+      "name": "比亚迪",
+      "market": "A股",
+      "listingDate": "2011-06-30",
+      "ipoRuleVerified": true,
+      "ipoSource": "巨潮资讯公司资料",
+      "ipoSourceUrl": "https://www.cninfo.com.cn/new/snapshot/companyDetailCn?code=002594"
+    },
+    {
+      "id": "SSE:600036",
+      "symbol": "600036",
+      "name": "招商银行",
+      "market": "A股",
+      "listingDate": "2002-04-09",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/600036/company.html"
+    },
+    {
+      "id": "SSE:601398",
+      "symbol": "601398",
+      "name": "工商银行",
+      "market": "A股",
+      "listingDate": "2006-10-27",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/601398/company.html"
+    },
+    {
+      "id": "SSE:600941",
+      "symbol": "600941",
+      "name": "中国移动",
+      "market": "A股",
+      "listingDate": "2022-01-05",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/600941/company.html"
+    },
+    {
+      "id": "SSE:600900",
+      "symbol": "600900",
+      "name": "长江电力",
+      "market": "A股",
+      "listingDate": "2003-11-18",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/600900/company.html"
+    },
+    {
+      "id": "SZSE:000651",
+      "symbol": "000651",
+      "name": "格力电器",
+      "market": "A股",
+      "listingDate": "1996-11-18",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/000651/company.html"
+    },
+    {
+      "id": "SZSE:000333",
+      "symbol": "000333",
+      "name": "美的集团",
+      "market": "A股",
+      "listingDate": "2013-09-18",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/000333/company.html"
+    },
+    {
+      "id": "SZSE:002415",
+      "symbol": "002415",
+      "name": "海康威视",
+      "market": "A股",
+      "listingDate": "2010-05-28",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/002415/company.html"
+    },
+    {
+      "id": "SZSE:000063",
+      "symbol": "000063",
+      "name": "中兴通讯",
+      "market": "A股",
+      "listingDate": "1997-11-18",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/000063/company.html"
+    },
+    {
+      "id": "SSE:600030",
+      "symbol": "600030",
+      "name": "中信证券",
+      "market": "A股",
+      "listingDate": "2003-01-06",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/600030/company.html"
+    },
+    {
+      "id": "SSE:600276",
+      "symbol": "600276",
+      "name": "恒瑞医药",
+      "market": "A股",
+      "listingDate": "2000-10-18",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/600276/company.html"
+    },
+    {
+      "id": "SSE:603259",
+      "symbol": "603259",
+      "name": "药明康德",
+      "market": "A股",
+      "listingDate": "2018-05-08",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/603259/company.html"
+    },
+    {
+      "id": "SSE:601888",
+      "symbol": "601888",
+      "name": "中国中免",
+      "market": "A股",
+      "listingDate": "2009-10-15",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/601888/company.html"
+    },
+    {
+      "id": "SSE:601012",
+      "symbol": "601012",
+      "name": "隆基绿能",
+      "market": "A股",
+      "listingDate": "2012-04-11",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/601012/company.html"
+    },
+    {
+      "id": "SSE:601899",
+      "symbol": "601899",
+      "name": "紫金矿业",
+      "market": "A股",
+      "listingDate": "2008-04-25",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/601899/company.html"
+    },
+    {
+      "id": "SSE:600111",
+      "symbol": "600111",
+      "name": "北方稀土",
+      "market": "A股",
+      "listingDate": "1997-09-24",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/600111/company.html"
+    },
+    {
+      "id": "SSE:600150",
+      "symbol": "600150",
+      "name": "中国船舶",
+      "market": "A股",
+      "listingDate": "1998-05-20",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/600150/company.html"
+    },
+    {
+      "id": "SSE:601088",
+      "symbol": "601088",
+      "name": "中国神华",
+      "market": "A股",
+      "listingDate": "2007-10-09",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/601088/company.html"
+    },
+    {
+      "id": "SZSE:300274",
+      "symbol": "300274",
+      "name": "阳光电源",
+      "market": "A股",
+      "listingDate": "2011-11-02",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/300274/company.html"
+    },
+    {
+      "id": "SZSE:300308",
+      "symbol": "300308",
+      "name": "中际旭创",
+      "market": "A股",
+      "listingDate": "2012-04-10",
+      "ipoRuleVerified": true,
+      "ipoSource": "同花顺公司资料",
+      "ipoSourceUrl": "https://basic.10jqka.com.cn/300308/company.html"
+    },
+    {
+      "id": "SZSE:000858",
+      "symbol": "000858",
+      "name": "五粮液",
+      "market": "A股",
+      "listingDate": "1998-04-27",
+      "ipoRuleVerified": true,
+      "ipoSource": "巨潮资讯公司资料",
+      "ipoSourceUrl": "https://www.cninfo.com.cn/new/snapshot/companyDetailCn?code=000858"
     }
   ],
   "limitations": [
-    "仅纳入已从交易所官方 IPO 页面核验上市日期的证券；不据此推断其他证券的上市日期。",
-    "IPO 上市前五个交易日豁免状态由上市日期和交易日历计算；上市日期未核实的证券不获得豁免。",
-    "本清单不是完整的新股历史数据库；每次更新证券主目录时应补齐新增 IPO 并核验上市状态。"
+    "本覆盖层仅核验现有24只A股报价证券及一只即将上市证券的首次上市日期；其余A股证券的上市日期仍未逐条核验。",
+    "IPO 首五个交易日状态按上市日期与交易日历动态计算；上市日期未核验的A股在应用中禁止模拟成交。",
+    "688845 的上市日期为2026-12-02，上市前不可交易；首五个交易日按2026年修订规则免除日涨跌幅限制。",
+    "本覆盖层只记录首次上市日期，不代表已核验该证券全部历史停复牌、转板、重新上市或特殊处理事件。"
   ]
 }
