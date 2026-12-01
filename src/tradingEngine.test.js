@@ -103,7 +103,7 @@ test('buy limit orders reserve cash and prevent over-committing the account', ()
 
 test('sell limit orders reserve available quantity against duplicate sell orders', () => {
   const before=account();
-  before.positions=[{securityId:'SSE:600519',symbol:'600519',qty:100,avg:100,last:100,costBasisCNY:10000,lots:[{qty:100,acquiredAt:'2026-11-27T02:00:00.000Z'}],legacyUntrackedQty:0}];
+  before.positions=[{securityId:'SSE:600519',symbol:'600519',qty:100,avg:100,last:100,costBasisCNY:10000,lots:[{qty:100,acquiredAt:'2026-11-28T02:00:00.000Z'}],legacyUntrackedQty:0}];
   const first=executeSimulationTrade({account:before,stock,side:'卖出',quantity:100,orderType:'限价单',limitPrice:101,now});
   assert.equal(first.ok,true);
   const second=executeSimulationTrade({account:first.account,stock,side:'卖出',quantity:100,orderType:'限价单',limitPrice:102,now:new Date(now.getTime()+1000)});
@@ -126,7 +126,7 @@ test('new quote automatically triggers a limit order and records the actual fill
 
 test('A-share sale proceeds are immediately reusable while withdrawal remains T+1', () => {
   const before=account();
-  before.positions=[{securityId:'SSE:600519',symbol:'600519',qty:100,avg:100,last:100,costBasisCNY:10000,lots:[{qty:100,acquiredAt:'2026-11-27T02:00:00.000Z'}],legacyUntrackedQty:0}];
+  before.positions=[{securityId:'SSE:600519',symbol:'600519',qty:100,avg:100,last:100,costBasisCNY:10000,lots:[{qty:100,acquiredAt:'2026-11-28T02:00:00.000Z'}],legacyUntrackedQty:0}];
   const result=executeSimulationTrade({account:before,stock,side:'卖出',quantity:100,now});
   assert.equal(result.ok,true);
   assert.ok(result.account.cash.CNY>100000);
@@ -226,7 +226,7 @@ test('depth partial limit execution calculates fees using the trade timestamp',(
 
 
 test('reference-price execution rejects a quote from a prior trading day without depth',()=>{
-  const oldQuote={...stock,quoteMarketDate:'2026-11-27'};
+  const oldQuote={...stock,quoteMarketDate:'2026-11-28'};
   const result=executeSimulationTrade({account:account(),stock:oldQuote,side:'买入',quantity:100,now:new Date('2026-11-30T15:00:00.000Z')});
   assert.equal(result.ok,false);
   assert.match(result.reason,/报价所属交易日/);
@@ -235,7 +235,7 @@ test('reference-price execution rejects a quote from a prior trading day without
 
 test('depth execution rejects a fresh book from a different market date',()=>{
   const time=new Date('2026-11-30T15:00:00.000Z');
-  const wrongDate={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteMarketDate:'2026-11-27',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-27',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
+  const wrongDate={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteMarketDate:'2026-11-28',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-28',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
   const result=executeSimulationTrade({account:account(),stock:wrongDate,side:'买入',quantity:1,now:time});
   assert.equal(result.ok,false);
   assert.match(result.reason,/当前交易日/);
