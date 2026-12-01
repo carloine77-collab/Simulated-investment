@@ -231,12 +231,26 @@ export function getPriceTick(stock={},price=stock.price) {
   return null;
 }
 
-export function isAshareIpoPriceLimitExempt(stock={}) {
-  return stock.market === 'A股' && stock.ipoFirstFiveTradingDays === true && stock.ipoRuleVerified === true;
+export function isAshareIpoPriceLimitExempt(stock={}, now=new Date()) {
+  if (stock.market !== 'A股' || stock.ipoRuleVerified !== true) return false;
+  if (!stock.ipoListingDate) return stock.ipoFirstFiveTradingDays === true;
+  const start=String(stock.ipoListingDate);
+  const today=marketDate(now,'A股');
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(start) || today<start) return false;
+  const cursor=new Date(start+'T12:00:00Z');
+  const end=new Date(today+'T12:00:00Z');
+  let tradingDays=0;
+  while(cursor<=end && tradingDays<=5) {
+    const key=cursor.toISOString().slice(0,10);
+    if(isMarketBusinessDay(key,'A股')) tradingDays+=1;
+    if(key===today) break;
+    cursor.setUTCDate(cursor.getUTCDate()+1);
+  }
+  return tradingDays>=1 && tradingDays<=5;
 }
 
-export function getDailyPriceLimitPct(stock={}) {
-  if (stock.market !== 'A股' || stock.priceLimitExempt === true || isAshareIpoPriceLimitExempt(stock)) return null;
+export function getDailyPriceLimitPct(stock={}, now=new Date()) {
+  if (stock.market !== 'A股' || stock.priceLimitExempt === true || isAshareIpoPriceLimitExempt(stock,now)) return null;
   if (Number.isFinite(Number(stock.priceLimitPct)) && stock.priceLimitPct > 0) return Number(stock.priceLimitPct);
   const code=String(stock.displaySymbol||stock.symbol||'').replace(/^\D+/,'');
   const name=String(stock.name||'');
@@ -247,8 +261,8 @@ export function getDailyPriceLimitPct(stock={}) {
   return null;
 }
 
-export function getDailyPriceLimitBand(stock={}, prevClose=stock.prevClose) {
-  const pct=getDailyPriceLimitPct(stock);
+export function getDailyPriceLimitBand(stock={}, prevClose=stock.prevClose, now=new Date()) {
+  const pct=getDailyPriceLimitPct(stock,now);
   const previous=Number(prevClose);
   if (pct==null || !Number.isFinite(previous) || previous<=0) return null;
   const tick=Number(stock.tickSize)>0?Number(stock.tickSize):0.01;
@@ -270,9 +284,10 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   if (!profile.lotVerified && !legacyHKFullClose) return { valid: false, reason: '该证券交易单位尚未核实，暂不允许模拟成交；旧港股持仓仅允许一次性全部卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > sellableQty) return { valid: false, reason: '当前可卖数量为 ' + sellableQty + ' 股；未交收的买入证券不能卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > (Number(position?.qty) || 0)) return { valid: false, reason: '持仓数量不足。', profile, session, sellableQty };
-  const priceBand=getDailyPriceLimitBand(stock,stock.prevClose);
-  if(profile.market==='A股' && ['EQUITY','B_SHARE'].includes(profile.instrumentType) && stock.priceLimitExempt!==true && !isAshareIpoPriceLimitExempt(stock) && !priceBand) return { valid:false, reason:'缺少前收盘价，无法核验 A 股涨跌停价格范围。', profile, session, sellableQty };
+  const priceBand=getDailyPriceLimitBand(stock,stock.prevClose,now);
+  if(profile.market==='A股' && ['EQUITY','B_SHARE'].includes(profile.instrumentType) && stock.priceLimitExempt!==true && !isAshareIpoPriceLimitExempt(stock,now) && !priceBand) return { valid:false, reason:'缺少前收盘价，无法核验 A 股涨跌停价格范围。', profile, session, sellableQty };
   if(priceBand && (Number(stock.price)<priceBand.lower-1e-8 || Number(stock.price)>priceBand.upper+1e-8 || px<priceBand.lower-1e-8 || px>priceBand.upper+1e-8)) return { valid:false, reason:'价格超出当日涨跌停范围 '+priceBand.lower.toFixed(2)+'—'+priceBand.upper.toFixed(2)+'。', profile, session, sellableQty };
+  if (profile.market === '港股' && stock.requireMarketControlVerification === true && !(stock.vcm?.ruleVerified === true && typeof stock.vcm?.applicable === 'boolean')) return { valid:false, reason:'港股 VCM 证券适用状态未经核实，暂不允许模拟成交。', profile, session, sellableQty };
   if (profile.market === '港股' && stock.vcm?.applicable === true && stock.vcm?.monitoring === true) {
     const reference = Number(stock.vcm.referencePrice5mAgo);
     const threshold = Number(stock.vcm.thresholdPct);
@@ -281,6 +296,7 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
     const upper = reference * (1 + threshold / 100);
     if (px < lower - 1e-8 || px > upper + 1e-8 || Number(stock.price) < lower - 1e-8 || Number(stock.price) > upper + 1e-8) return { valid:false, reason:'委托价格超出港股 VCM 动态价格范围 '+lower.toFixed(3)+'—'+upper.toFixed(3)+'。', profile, session, sellableQty };
   }
+  if (profile.market === '美股' && stock.requireMarketControlVerification === true && !(stock.luld?.ruleVerified === true && ['normal','banded','paused'].includes(stock.luld?.status))) return { valid:false, reason:'美股 LULD 实时状态未经核实，暂不允许模拟成交。', profile, session, sellableQty };
   if (profile.market === '美股' && stock.luld?.status === 'paused') return { valid:false, reason:'该证券处于 LULD 交易暂停状态，暂不允许模拟成交。', profile, session, sellableQty };
   if (profile.market === '美股' && stock.luld?.status === 'banded') {
     const lower = Number(stock.luld.lowerBand), upper = Number(stock.luld.upperBand);
