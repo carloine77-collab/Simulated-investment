@@ -40,6 +40,7 @@ export function auditSecurityMaster(securities = SECURITY_MASTER) {
   const nameProblems = securities.filter(s =>
     !String(s.name || '').trim() || /^(unknown|n\/a|null|undefined|\d+)$/i.test(String(s.name || '').trim())
   );
+  const ipoStatusUnverified = securities.filter(s => s.market === 'A股' && s.ipoRuleVerified !== true && !s.listingDate);
   const statusCounts = countBy('listingStatus');
   const typeCounts = countBy('securityType');
   const marketCounts = countBy('market');
@@ -65,6 +66,8 @@ export function auditSecurityMaster(securities = SECURITY_MASTER) {
     suspiciousNameCount: nameProblems.length,
     suspiciousNameSamples: nameProblems.slice(0, 30).map(s => ({ id: s.id, name: s.name })),
     marketCounts, exchangeCounts, typeCounts, statusCounts,
+    ipoStatusUnverifiedCount: ipoStatusUnverified.length,
+    ipoStatusUnverifiedSamples: ipoStatusUnverified.slice(0,30).map(s=>s.id),
     statusCoverageWarning: allStatusesListed ? '全部记录均标记 LISTED；当前源数据不足以证明停牌、退市及历史状态覆盖完整。' : '',
     nameVerification: '仅完成格式与空值检查；名称真实性须与交易所官方名录逐条核验。',
     lotVerification: '已检查交易单位字段完整性及 tradable/lotVerified 一致性；未核实标记的证券不得按普通股票规则交易。'
