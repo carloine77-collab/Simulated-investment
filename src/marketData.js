@@ -49,6 +49,23 @@ export function getQuoteFreshness(quote, now = new Date()) {
   return { fresh: true, ageMs: age, reason: '' };
 }
 
+function isFreshControlSnapshot(control, now = new Date()) {
+  const timestamp=Date.parse(control?.retrievedAt);
+  return Number.isFinite(timestamp) && now.getTime()-timestamp<=30_000 && timestamp-now.getTime()<=5_000;
+}
+
+function isVerifiedVcmSnapshot(control, now = new Date()) {
+  return control?.ruleVerified===true && typeof control.applicable==='boolean' && isFreshControlSnapshot(control,now) &&
+    (control.applicable===false || typeof control.monitoring==='boolean') &&
+    (control.monitoring!==true || (Number.isFinite(Number(control.referencePrice5mAgo)) && Number(control.referencePrice5mAgo)>0 && [10,15,20].includes(Number(control.thresholdPct)))) &&
+    (control.coolingOffUntil==null || Number.isFinite(Date.parse(control.coolingOffUntil)));
+}
+
+function isVerifiedLuldSnapshot(control, now = new Date()) {
+  return control?.ruleVerified===true && ['normal','banded','paused'].includes(control.status) && isFreshControlSnapshot(control,now) &&
+    (control.status!=='banded' || (Number.isFinite(Number(control.lowerBand)) && Number.isFinite(Number(control.upperBand)) && Number(control.lowerBand)>0 && Number(control.upperBand)>Number(control.lowerBand)));
+}
+
 export function getInitialStocks(now = new Date()) {
   return SECURITY_MASTER.map(security => {
     const ipo=IPO_BY_ID[security.id]||null;
@@ -107,8 +124,8 @@ export function getSnapshotStatus(now = new Date()) {
   const retrievalTimes = valid.map(q => q.retrievedAt).filter(Boolean).sort();
   const sources = [...new Set(valid.map(q => q.source).filter(Boolean))];
   const depthCount=valid.filter(q=>q.orderBook&&Date.parse(q.orderBook.retrievedAt)<=Date.parse(q.retrievedAt)+5_000&&validateOrderBook(q.orderBook,now,undefined,{securityId:q.id,market:q.market}).valid).length;
-  const vcmVerifiedCount=valid.filter(q=>q.market==='港股'&&q.vcm?.ruleVerified===true&&typeof q.vcm?.applicable==='boolean'&&Number.isFinite(Date.parse(q.vcm?.retrievedAt))&&now.getTime()-Date.parse(q.vcm.retrievedAt)<=30_000).length;
-  const luldVerifiedCount=valid.filter(q=>q.market==='美股'&&q.luld?.ruleVerified===true&&['normal','banded','paused'].includes(q.luld?.status)&&Number.isFinite(Date.parse(q.luld?.retrievedAt))&&now.getTime()-Date.parse(q.luld.retrievedAt)<=30_000).length;
+  const vcmVerifiedCount=valid.filter(q=>q.market==='港股'&&isVerifiedVcmSnapshot(q.vcm,now)).length;
+  const luldVerifiedCount=valid.filter(q=>q.market==='美股'&&isVerifiedLuldSnapshot(q.luld,now)).length;
   const ipoVerifiedCount=IPO_SECURITIES.filter(s=>s.market==='A股'&&s.ipoRuleVerified===true&&s.listingDate).length;
 
   return {
@@ -197,8 +214,8 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
       if (Number.isFinite(Date.parse(row.retrievedAt)) && Date.parse(row.orderBook.retrievedAt)>Date.parse(row.retrievedAt)+5_000) depthWarnings.push({id,errors:['盘口采集时间晚于该证券行情快照']});
       if (!depth.valid) depthWarnings.push({id,errors:depth.errors});
     }
-    if (row.market==='港股' && !(row.vcm?.ruleVerified===true && typeof row.vcm?.applicable==='boolean' && Number.isFinite(Date.parse(row.vcm?.retrievedAt)))) depthWarnings.push({id,errors:['VCM证券适用状态/实时监控数据未提供或未经核实']});
-    if (row.market==='美股' && !(row.luld?.ruleVerified===true && ['normal','banded','paused'].includes(row.luld?.status) && Number.isFinite(Date.parse(row.luld?.retrievedAt)))) depthWarnings.push({id,errors:['LULD实时状态未提供或未经核实']});
+    if (row.market==='港股' && !isVerifiedVcmSnapshot(row.vcm,new Date())) depthWarnings.push({id,errors:['VCM证券适用状态/实时监控数据未提供、无效或已过期']});
+    if (row.market==='美股' && !isVerifiedLuldSnapshot(row.luld,new Date())) depthWarnings.push({id,errors:['LULD实时状态未提供、无效或已过期']});
   }
   return { valid: errors.length === 0, errors, depthWarnings, quoteCount: rows.length };
 }
