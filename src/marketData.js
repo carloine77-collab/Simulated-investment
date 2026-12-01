@@ -85,6 +85,7 @@ export function getInitialStocks(now = new Date()) {
       orderBook: quote?.orderBook && validateOrderBook(quote.orderBook, now).valid ? quote.orderBook : null,
       orderBookStatus: quote?.orderBook ? validateOrderBook(quote.orderBook, now) : { valid:false, errors:['尚无真实盘口快照'] },
       requireMarketControlVerification: ['港股','美股'].includes(currentSecurity.market),
+      requireVerifiedPreviousClose: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
       prevCloseVerified: quote?.prevCloseVerified === true || currentSecurity.prevCloseVerified === true,
       ipoFirstFiveTradingDays: currentSecurity.ipoFirstFiveTradingDays === true || (quote?.ipoFirstFiveTradingDays === true && quote?.ipoRuleVerified === true),
       ipoRuleVerified: currentSecurity.ipoRuleVerified === true || quote?.ipoRuleVerified === true,
