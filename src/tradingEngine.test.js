@@ -35,8 +35,10 @@ test('buy transaction updates cash, position cost basis, lots and trade history'
   assert.equal(result.ok,true);
   assert.equal(result.kind,'filled');
   assert.equal(result.account.positions[0].qty,100);
+  assert.equal(result.account.positions[0].securityId,'SSE:600519');
   assert.equal(result.account.positions[0].lots.length,1);
   assert.equal(result.account.trades.length,1);
+  assert.equal(result.account.trades[0].securityId,'SSE:600519');
   assert.ok(result.account.cash.CNY<100000);
   assert.equal(before.positions.length,0);
   assert.equal(before.cash.CNY,100000);
@@ -51,6 +53,7 @@ test('unmarketable limit order is recorded without reserving cash or changing po
   assert.equal(result.ok,true);
   assert.equal(result.kind,'limit-order');
   assert.equal(result.account.orders.length,1);
+  assert.equal(result.account.orders[0].securityId,'SSE:600519');
   assert.equal(result.account.positions.length,0);
   assert.equal(result.account.cash.CNY,100000);
 });
