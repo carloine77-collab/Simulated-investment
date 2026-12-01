@@ -22,7 +22,7 @@ export function executeSimulationTrade({
   if (stock.quoteMode === 'stale') return { ok: false, reason: '当前证券报价已过期，已阻止模拟成交。' };
   if (!['snapshot','external'].includes(stock.quoteMode)) return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先在聊天中更新行情。' };
 
-  const current = account.positions.find(p => p.symbol === stock.symbol);
+  const securityId = stock.id || stock.securityId || (stock.exchangeCode ? stock.exchangeCode + ':' + stock.symbol : stock.symbol);\n  const current = account.positions.find(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol));
   const qty = Number(quantity);
   const requestedPrice = orderType === '限价单' ? Number(limitPrice) : Number(stock.price);
   const validation = validateOrder({
@@ -35,7 +35,7 @@ export function executeSimulationTrade({
     (side === '买入' ? requestedPrice >= stock.price : requestedPrice <= stock.price);
   if (!marketable) {
     const order = {
-      id: now.getTime(), side, symbol: stock.symbol,
+      id: now.getTime(), securityId, side, symbol: stock.symbol,
       displaySymbol: stock.displaySymbol || stock.symbol, name: stock.name,
       market: stock.market, securityType: validation.profile.instrumentType,
       qty, limitPrice: requestedPrice, currency: stock.currency,
@@ -61,7 +61,7 @@ export function executeSimulationTrade({
   const settlementDate = settlementDateFor(stock, now);
   const tradeId = now.getTime();
   const tradeBase = {
-    id: tradeId, side, symbol: stock.symbol,
+    id: tradeId, securityId, side, symbol: stock.symbol,
     displaySymbol: stock.displaySymbol || stock.symbol,
     name: stock.name, market: stock.market,
     securityType: validation.profile.instrumentType, qty, price, fee,
@@ -83,7 +83,7 @@ export function executeSimulationTrade({
       fxRateDate: fxData.rateDates?.[currency] || fxData.date || null
     };
     const positions = current
-      ? account.positions.map(p => p.symbol === stock.symbol ? {
+      ? account.positions.map(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol) ? {
           ...p,
           avg: (p.avg * p.qty + price * qty + fee) / (p.qty + qty),
           costBasisCNY: addPositionCostBasisCNY(p, notional + fee, fxRateToCNY),
@@ -92,7 +92,7 @@ export function executeSimulationTrade({
           legacyUntrackedQty: Number(p.legacyUntrackedQty) || 0
         } : p)
       : [...account.positions, {
-          symbol: stock.symbol, displaySymbol: stock.displaySymbol || stock.symbol,
+          securityId, symbol: stock.symbol, displaySymbol: stock.displaySymbol || stock.symbol,
           name: stock.name, market: stock.market, currency,
           securityType: validation.profile.instrumentType, exchange: stock.exchange,
           lot: validation.profile.lotSize, lotVerified: validation.profile.lotVerified,
@@ -135,7 +135,7 @@ export function executeSimulationTrade({
   const next = {
     ...account,
     pendingSettlements: [settlement, ...(account.pendingSettlements || [])],
-    positions: account.positions.map(p => p.symbol === stock.symbol ? {
+    positions: account.positions.map(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol) ? {
       ...p, qty: p.qty - qty,
       costBasisCNY: costAllocation.remainingCostBasisCNY,
       lots: consumed.lots,
