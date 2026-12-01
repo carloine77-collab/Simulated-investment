@@ -60,6 +60,16 @@
       "quoteCount": 78,
       "archivedAt": "2026-12-01T15:03:56.231Z",
       "note": "第五批扩充至78只公开报价的行情快照。"
+    },
+    {
+      "snapshotId": "manual-2026-12-01-r6",
+      "path": "src/data/snapshots/2026-12-01__manual-2026-12-01-r6.json",
+      "marketDate": "2026-12-01",
+      "updatedAt": "2026-12-01T15:04:11.378Z",
+      "source": "Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / Yahoo Finance",
+      "quoteCount": 79,
+      "archivedAt": "2026-12-01T15:12:38.367Z",
+      "note": "A股数据时点修正前的79只公开报价快照。"
     }
   ],
   "policy": "每次更新 market-snapshot.json 前，先将上一份完整快照复制到 src/data/snapshots/{snapshotId}.json，并在此登记路径、交易所行情日期、采集时间、来源和覆盖数量。不得覆盖已有归档。"
