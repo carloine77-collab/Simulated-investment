@@ -28,6 +28,26 @@
       "sector": "未分类",
       "stampDutyEligible": true,
       "source": "SSE IPO official listing schedule"
+    },
+    {
+      "id": "SSE:601318",
+      "symbol": "601318",
+      "name": "中国平安",
+      "market": "A股",
+      "listingDate": "2007-03-01",
+      "ipoRuleVerified": true,
+      "ipoSource": "上交所2007年新上市公司发行概况",
+      "ipoSourceUrl": "https://www.sse.com.cn/aboutus/publication/factbook/documents/c/10170574/files/977f9c4f930746c18732b7d063f5676a.pdf#page=43"
+    },
+    {
+      "id": "SSE:600519",
+      "symbol": "600519",
+      "name": "贵州茅台",
+      "market": "A股",
+      "listingDate": "2001-08-27",
+      "ipoRuleVerified": true,
+      "ipoSource": "上海证券交易所公司概况",
+      "ipoSourceUrl": "https://www.sse.com.cn/assortment/stock/list/info/company/index.shtml?COMPANY_CODE=600519"
     }
   ],
   "limitations": [
