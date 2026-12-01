@@ -1,0 +1,89 @@
+export const ORDER_BOOK_MAX_AGE_MS = 30_000;
+
+const validLevel = level =>
+  level && Number.isFinite(Number(level.price)) && Number(level.price) > 0 &&
+  Number.isFinite(Number(level.quantity)) && Number(level.quantity) > 0;
+
+export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_MAX_AGE_MS) {
+  const errors = [];
+  if (!book || book.verified !== true) errors.push('盘口未标记为已核实');
+  if (!book?.source) errors.push('缺少盘口数据来源');
+  if (!book?.retrievedAt || !Number.isFinite(Date.parse(book.retrievedAt))) errors.push('缺少有效盘口采集时间');
+  const age = Date.parse(book?.retrievedAt) - now.getTime();
+  if (Number.isFinite(age) && age > 5_000) errors.push('盘口采集时间位于未来');
+  if (Number.isFinite(age) && -age > maxAgeMs) errors.push('盘口超过30秒有效期');
+  for (const side of ['bids', 'asks']) {
+    const levels = book?.[side];
+    if (!Array.isArray(levels) || levels.length < 1 || levels.length > 5 || !levels.every(validLevel)) {
+      errors.push(side === 'bids' ? '买盘必须包含1至5档有效价格和数量' : '卖盘必须包含1至5档有效价格和数量');
+      continue;
+    }
+    for (let i = 1; i < levels.length; i++) {
+      const previous = Number(levels[i - 1].price), current = Number(levels[i].price);
+      if (side === 'bids' ? current >= previous : current <= previous) errors.push(side === 'bids' ? '买盘档位必须由高到低排列' : '卖盘档位必须由低到高排列');
+    }
+  }
+  if (Array.isArray(book?.bids) && Array.isArray(book?.asks) && validLevel(book.bids[0]) && validLevel(book.asks[0]) && Number(book.bids[0].price) >= Number(book.asks[0].price)) errors.push('盘口交叉或锁定，无法作为正常连续竞价盘口');
+  if (book?.trades != null && (!Array.isArray(book.trades) || book.trades.some(t => !t.id || !Number.isFinite(Number(t.price)) || Number(t.price) <= 0 || !Number.isFinite(Number(t.quantity)) || Number(t.quantity) <= 0 || !['买方主动','卖方主动'].includes(t.aggressorSide) || !Number.isFinite(Date.parse(t.time))))) errors.push('逐笔成交必须含唯一编号、价格、数量、主动方向和时间');
+  return { valid: errors.length === 0, errors, ageMs: Number.isFinite(age) ? -age : null };
+}
+
+export function walkOrderBook({ book, side, quantity, limitPrice = null }) {
+  const requested = Math.max(0, Number(quantity) || 0);
+  if (!['买入', '卖出'].includes(side) || requested <= 0) return { quantity: 0, remaining: requested, notional: 0, vwap: null, fills: [], slippageBps: null };
+  const levels = side === '买入' ? book.asks : book.bids;
+  const limit = limitPrice == null ? null : Number(limitPrice);
+  let remaining = requested, notional = 0;
+  const fills = [];
+  for (const level of levels) {
+    const price = Number(level.price), available = Number(level.quantity);
+    if (limit != null && (side === '买入' ? price > limit : price < limit)) break;
+    const fillQty = Math.min(remaining, available);
+    if (fillQty <= 0) continue;
+    fills.push({ price, quantity: fillQty, level: fills.length + 1 });
+    notional += price * fillQty;
+    remaining -= fillQty;
+    if (remaining <= 0) break;
+  }
+  const filled = requested - remaining;
+  const vwap = filled > 0 ? notional / filled : null;
+  const mid = (Number(book.bids[0].price) + Number(book.asks[0].price)) / 2;
+  const slippageBps = filled > 0 && mid > 0 ? (side === '买入' ? (vwap - mid) : (mid - vwap)) / mid * 10_000 : null;
+  return { quantity: filled, remaining, notional, vwap, fills, midPrice: mid, slippageBps };
+}
+
+export function estimateQueueAhead(book, side, limitPrice) {
+  const levels = side === '买入' ? book?.bids : book?.asks;
+  if (!Array.isArray(levels)) return 0;
+  const match = levels.find(level => Math.abs(Number(level.price) - Number(limitPrice)) < 1e-9);
+  return match ? Number(match.quantity) : 0;
+}
+
+/**
+ * Conservative queue model for an aggregated public tape.
+ * Only prints at the exact limit price with a verified aggressor direction advance the queue.
+ * Hidden liquidity, order-level priority and unobserved venues are not inferred.
+ */
+export function consumeTradeQueue(order, trades = []) {
+  let queueAhead = Math.max(0, Number(order?.queueAhead) || 0);
+  let remaining = Math.max(0, Number(order?.remainingQty ?? order?.qty) || 0);
+  const processed = new Set(order?.processedTradeIds || []);
+  const accepted = [];
+  const expectedAggressor = order?.side === '买入' ? '卖方主动' : '买方主动';
+  const ordered = [...trades].filter(t => t?.id && !processed.has(t.id) && Date.parse(t.time) > Date.parse(order.time || 0)).sort((a,b) => Date.parse(a.time)-Date.parse(b.time));
+  for (const trade of ordered) {
+    processed.add(trade.id);
+    if (trade.aggressorSide !== expectedAggressor || Math.abs(Number(trade.price) - Number(order.limitPrice)) > 1e-9) continue;
+    let volume = Number(trade.quantity);
+    const aheadConsumed = Math.min(queueAhead, volume);
+    queueAhead -= aheadConsumed;
+    volume -= aheadConsumed;
+    const fill = Math.min(remaining, volume);
+    if (fill > 0) {
+      accepted.push({ tradeId: trade.id, price: Number(trade.price), quantity: fill, time: trade.time });
+      remaining -= fill;
+    }
+    if (remaining <= 0) break;
+  }
+  return { filledQuantity: accepted.reduce((sum, item) => sum + item.quantity, 0), remainingQuantity: remaining, queueAhead, fills: accepted, processedTradeIds: [...processed] };
+}
