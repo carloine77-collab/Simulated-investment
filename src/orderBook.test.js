@@ -4,7 +4,7 @@ import { validateOrderBook, walkOrderBook, estimateQueueAhead, consumeTradeQueue
 
 const now = new Date('2026-12-01T10:00:00.000Z');
 const book = {
-  verified:true, source:'测试交易所深度快照', retrievedAt:'2026-12-01T09:59:59.000Z',
+  verified:true, securityId:'NASDAQ:AAPL', market:'美股', source:'测试交易所深度快照', sourceUrl:'https://example.com/depth', retrievedAt:'2026-12-01T09:59:59.000Z',
   bids:[{price:99.9,quantity:100},{price:99.8,quantity:200},{price:99.7,quantity:300}],
   asks:[{price:100.1,quantity:50},{price:100.2,quantity:100},{price:100.3,quantity:200}]
 };
