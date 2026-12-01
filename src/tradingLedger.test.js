@@ -98,3 +98,28 @@ test('A-share proceeds already credited to cash are not double-counted at T+1 re
   assert.equal(next.pendingSettlements.length,0);
   assert.equal(next.settlementHistory[0].status,'已交收');
 });
+
+
+test('Hong Kong HKSCC stock settlement fee is charged per side at 0.0042%', () => {
+  const fees=calculateTradeFees({stock:{market:'港股',currency:'HKD',securityType:'EQUITY'},side:'买入',notional:10000});
+  assert.equal(fees.hksccSettlement,0.42);
+  assert.equal(fees.model,'papertrade-fees-v2');
+});
+
+test('US Section 31 estimate applies to covered equity sells after 2026-04-04 only', () => {
+  const stock={market:'美股',currency:'USD',securityType:'EQUITY',feeShareQuantity:100};
+  const sell=calculateTradeFees({stock,side:'卖出',notional:10000,tradeDate:new Date('2026-12-01T12:00:00Z')});
+  const buy=calculateTradeFees({stock,side:'买入',notional:10000,tradeDate:new Date('2026-12-01T12:00:00Z')});
+  assert.equal(sell.secSection31,0.21);
+  assert.equal(sell.finraTaf,0);
+  assert.equal(buy.secSection31,0);
+  assert.equal(buy.finraTaf,0);
+});
+
+test('FINRA equity TAF pause is date-aware and resumes in 2027', () => {
+  const stock={market:'美股',currency:'USD',securityType:'EQUITY',feeShareQuantity:1000};
+  const paused=calculateTradeFees({stock,side:'卖出',notional:10000,tradeDate:new Date('2026-11-15T12:00:00Z')});
+  const resumed=calculateTradeFees({stock,side:'卖出',notional:10000,tradeDate:new Date('2027-01-04T12:00:00Z')});
+  assert.equal(paused.finraTaf,0);
+  assert.equal(resumed.finraTaf,0.2);
+});
