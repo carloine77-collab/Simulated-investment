@@ -12,7 +12,7 @@ export function calculateTradeFees({ stock, side, notional, settings = DEFAULT_F
   const currency = stock?.currency || (stock?.market === 'A股' ? 'CNY' : stock?.market === '港股' ? 'HKD' : 'USD');
   const broker = settings?.[currency] || DEFAULT_FEE_SETTINGS[currency] || { rate: 0, min: 0 };
   const brokerage = amount > 0 ? Math.max(Number(broker.min) || 0, amount * (Number(broker.rate) || 0)) : 0;
-  const fees = { brokerage: roundCent(brokerage), exchangeTrading: 0, sfcLevy: 0, afrcLevy: 0, stampDuty: 0, transfer: 0, usRegulatory: 0 };
+  const fees = { brokerage: roundCent(brokerage), exchangeTrading: 0, sfcLevy: 0, afrcLevy: 0, hksccSettlement: 0, stampDuty: 0, transfer: 0, secSection31: 0, finraTaf: 0, usRegulatory: 0 };
   const type = String(stock?.securityType || '').toUpperCase();
 
   if (stock?.market === 'A股') {
@@ -26,21 +26,34 @@ export function calculateTradeFees({ stock, side, notional, settings = DEFAULT_F
     fees.exchangeTrading = roundCent(amount * 0.0000565);
     const stampEligible = stock?.stampDutyEligible === true || (stock?.stampDutyEligible == null && ['EQUITY','ADR','REIT','PREFERRED'].includes(type));
     if (stampEligible) fees.stampDuty = Math.ceil(amount * 0.001 - 1e-9);
+    // HKSCC stock settlement fee: 0.0042% per side; no minimum/maximum since June 2025.
+    fees.hksccSettlement = roundCent(amount * 0.000042);
   }
-  // US Section 31 / FINRA assessments are not universally billed directly to investors;
-  // broker pass-through policies vary, so they are intentionally excluded from this generic model.
+  if (stock?.market === '美股' && isShare(stock)) {
+    const date = tradeDate instanceof Date ? tradeDate : new Date(tradeDate);
+    const dateKey = Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+    // SEC Section 31: $20.60 per $1m of covered sales, effective 2026-04-04.
+    // Brokers may absorb or pass this through; this simulator models a pass-through estimate.
+    if (side === '卖出' && dateKey >= '2026-04-04') fees.secSection31 = roundCent(amount * 0.0000206);
+    // FINRA equity TAF was temporarily paused 2026-10-01 through 2026-12-31.
+    // The published 2026 rate resumes 2027-01-01: $0.000195/share, max $9.79 per trade.
+    if (side === '卖出' && dateKey && !(dateKey >= '2026-10-01' && dateKey <= '2026-12-31')) {
+      fees.finraTaf = roundCent(Math.min(9.79, Math.max(0, Number(stock?.feeShareQuantity) || 0) * 0.000195));
+    }
+  }
   fees.total = roundCent(Object.entries(fees).filter(([key]) => key !== 'total').reduce((sum, [, value]) => sum + value, 0));
   fees.currency = currency;
   fees.notional = roundCent(amount);
+  fees.shareQuantity = Math.max(0, Number(stock?.feeShareQuantity) || 0);
   fees.side = side;
-  fees.model = 'papertrade-fees-v1';
+  fees.model = 'papertrade-fees-v2';
   fees.note = stock?.market === 'A股' && isShare(stock)
     ? '佣金为可配置模拟券商参数；A股股票交易经手费/证管费按交易所说明视为包含在佣金内；A股股票双向计过户费，卖出股票计印花税。'
     : stock?.market === 'A股'
       ? '佣金为可配置模拟券商参数；ETF/基金交易经手费按产品类别不同，本版尚未逐类纳入。'
       : stock?.market === '港股'
-      ? '佣金为可配置模拟券商参数；已计 SFC、AFRC、交易费及适用印花税；HKSCC 结算费及证券豁免清单需逐项核实。'
-      : '仅计可配置模拟券商佣金；未计可能由券商转嫁的 SEC/FINRA 规费及其他平台费用。';
+      ? '佣金为可配置模拟券商参数；已计 SFC、AFRC、交易费、HKSCC 股票结算费及适用印花税。经纪商可能另收平台费，印花税豁免证券仍须逐项核实。'
+      : '佣金为可配置模拟券商参数；卖出估算计入 SEC Section 31（2026-04-04 起）及 FINRA TAF（2026-10-01 至 12-31 暂停，2027-01-01 起按现行费率恢复）。券商是否转嫁、最低收费和取整方式存在差异。';
   return fees;
 }
 
