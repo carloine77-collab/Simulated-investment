@@ -29,26 +29,33 @@ export function executeSimulationTrade({
   const current = account.positions.find(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol));
   const qty = Number(quantity);
   const requestedPrice = orderType === '限价单' ? Number(limitPrice) : Number(stock.price);
+  const reservedSellQty=(account.orders||[]).filter(order=>order.securityId===securityId&&order.side==='卖出').reduce((sum,order)=>sum+(Number(order.qty)||0),0);
   const validation = validateOrder({
     stock, side, quantity: qty, price: requestedPrice,
     orderType, position: current, now
   });
   if (!validation.valid) return { ok: false, reason: validation.reason };
+  if(side==='卖出' && qty+reservedSellQty>validation.sellableQty) return {ok:false,reason:'已有未成交卖出委托占用可卖数量；当前可用委托数量为 '+Math.max(0,validation.sellableQty-reservedSellQty)+' 股。'};
 
   const marketable = orderType === '市价单' ||
     (side === '买入' ? requestedPrice >= stock.price : requestedPrice <= stock.price);
   if (!marketable) {
+    const currency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
+    const estimate=calculateTradeFees({stock:{...stock,securityType:validation.profile.instrumentType},side,notional:qty*requestedPrice,settings:account.feeSettings,tradeDate:now});
+    const reservedAmount=side==='买入'?qty*requestedPrice+estimate.total:0;
+    const availableCash=(Number(account.cash?.[currency])||0)-(Number(account.reservedCash?.[currency])||0);
+    if(side==='买入' && reservedAmount>availableCash) return {ok:false,reason:'可用现金不足；已有委托冻结资金 '+(Number(account.reservedCash?.[currency])||0).toFixed(2)+' '+currency+'。'};
     const order = {
-      id: now.getTime(), securityId, side, symbol: stock.symbol,
+      id: 'order-'+now.getTime()+'-'+securityId+'-'+side, securityId, side, symbol: stock.symbol,
       displaySymbol: stock.displaySymbol || stock.symbol, name: stock.name,
       market: stock.market, securityType: validation.profile.instrumentType,
-      qty, limitPrice: requestedPrice, currency: stock.currency,
+      qty, limitPrice: requestedPrice, currency, reservedAmount,
       time: now.toISOString(), status: '等待触发',
       settlementCycle: validation.profile.settlementLabel
     };
     return {
-      ok: true, account: { ...account, orders: [order, ...(account.orders || [])] },
-      kind: 'limit-order', message: '限价委托已记录。当前系统不模拟自动撮合、队列优先级或部分成交。'
+      ok: true, account: { ...account, orders: [order, ...(account.orders || [])], reservedCash:{CNY:0,HKD:0,USD:0,...(account.reservedCash||{}),[currency]:(Number(account.reservedCash?.[currency])||0)+reservedAmount} },
+      kind: 'limit-order', message: '限价委托已提交；买入委托已冻结预计资金，达到限价后按最新快照模拟成交。'
     };
   }
 
@@ -62,10 +69,11 @@ export function executeSimulationTrade({
   const currency = stock.currency || (stock.market === 'A股' ? 'CNY' : stock.market === '港股' ? 'HKD' : 'USD');
   const fxRateToCNY = Number(fxRates[currency]) || 1;
   const cost = notional + (side === '买入' ? fee : -fee);
+  const availableCash=(Number(account.cash?.[currency])||0)-(Number(account.reservedCash?.[currency])||0);
   const settlementDate = settlementDateFor(stock, now);
   const tradeId = now.getTime();
   const tradeBase = {
-    id: tradeId, securityId, side, symbol: stock.symbol,
+    id: tradeId, securityId, side, symbol: stock.symbol, orderType, limitPrice:orderType==='限价单'?requestedPrice:null,
     displaySymbol: stock.displaySymbol || stock.symbol,
     name: stock.name, market: stock.market,
     securityType: validation.profile.instrumentType, qty, price, fee,
@@ -78,7 +86,7 @@ export function executeSimulationTrade({
   };
 
   if (side === '买入') {
-    if ((Number(account.cash?.[currency]) || 0) < cost) {
+    if (availableCash < cost) {
       return { ok: false, reason: '该币种现金余额不足。请先在换汇模块模拟兑换，或减少委托数量。' };
     }
     const newLot = {
@@ -128,7 +136,7 @@ export function executeSimulationTrade({
     id: 'settle-' + tradeId, tradeId, securityId, symbol: stock.symbol,
     name: stock.name, market: stock.market, currency,
     amount: saleNet, tradeDate: now.toISOString(),
-    settlementDate, status: '待交收'
+    settlementDate, status: '待交收', cashCredited:stock.market==='A股'
   };
   const trade = {
     ...tradeBase,
@@ -138,6 +146,7 @@ export function executeSimulationTrade({
   };
   const next = {
     ...account,
+    cash: stock.market==='A股' ? {...account.cash,[currency]:(Number(account.cash?.[currency])||0)+saleNet} : account.cash,
     pendingSettlements: [settlement, ...(account.pendingSettlements || [])],
     positions: account.positions.map(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol) ? {
       ...p, qty: p.qty - qty,
@@ -149,7 +158,38 @@ export function executeSimulationTrade({
   };
   return {
     ok: true, account: next, kind: 'filled',
-    message: '卖出已成交；净款 ' + saleNet.toFixed(2) + ' ' + currency +
-      ' 已进入待交收资金，预计 ' + settlementDate + ' 可用（仅按周末估算）。'
+    message: stock.market==='A股' ? '卖出已成交；净款已即时计入可用资金，预计 '+settlementDate+' 可转出。' : '卖出已成交；净款 '+saleNet.toFixed(2)+' '+currency+' 已进入待交收资金，预计 '+settlementDate+' 可用。'
   };
+}
+
+
+export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new Date()}) {
+  if(!account||!Array.isArray(account.orders)||!account.orders.length)return {account,filled:0};
+  const quotesById=new Map((stocks||[]).map(stock=>[stock.id,stock]));
+  let next=account;
+  let filled=0;
+  const pending=[...account.orders].sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+  for(const order of pending){
+    const quote=quotesById.get(order.securityId);
+    if(!quote||quote.quoteMode!=='snapshot'||!quote.quoteSource||!getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh)continue;
+    const price=Number(quote.price);
+    const triggered=order.side==='买入'?price<=Number(order.limitPrice):price>=Number(order.limitPrice);
+    if(!triggered)continue;
+    const currency=order.currency||quote.currency;
+    const reservedCash={CNY:0,HKD:0,USD:0,...(next.reservedCash||{})};
+    reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||0));
+    const withoutOrder={...next,orders:next.orders.filter(item=>item.id!==order.id),reservedCash};
+    const result=executeSimulationTrade({account:withoutOrder,stock:quote,side:order.side,quantity:order.qty,orderType:'市价单',fxRates,fxData,now});
+    if(result.ok){
+      const trades=[...result.account.trades];
+      if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:Number(order.limitPrice)};
+      next={...result.account,trades,orderHistory:[{...order,status:'已成交',filledAt:now.toISOString(),fillPrice:price},...(result.account.orderHistory||[])]};
+      filled+=1;
+    }else{
+      const restored={...reservedCash};
+      restored[currency]=(Number(restored[currency])||0)+(Number(order.reservedAmount)||0);
+      next={...withoutOrder,orders:[{...order,lastAttemptReason:result.reason},...withoutOrder.orders],reservedCash:restored};
+    }
+  }
+  return {account:next,filled};
 }
