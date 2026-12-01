@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateTradeFees, releaseMaturedSettlements, DEFAULT_FEE_SETTINGS, addPositionCostBasisCNY, reducePositionCostBasisCNY, getPositionUnrealizedPnlCNY } from './tradingLedger.js';
+import { calculateTradeFees, releaseMaturedSettlements, getPendingSettlementTotal, DEFAULT_FEE_SETTINGS, addPositionCostBasisCNY, reducePositionCostBasisCNY, getPositionUnrealizedPnlCNY } from './tradingLedger.js';
 
 test('A-share equity stamp duty applies only on sell side', () => {
   const stock={market:'A股',currency:'CNY',securityType:'EQUITY'};
@@ -88,4 +88,13 @@ test('null legacy cost basis falls back to the stored average cost', () => {
 test('null legacy basis is migrated when a new purchase is added', () => {
   const position={qty:10,avg:10,costBasisCNY:null};
   assert.equal(addPositionCostBasisCNY(position,100,7),1400);
+});
+
+test('A-share proceeds already credited to cash are not double-counted at T+1 release', () => {
+  const account={cash:{CNY:150,HKD:0,USD:0},pendingSettlements:[{id:'a-share-sale',market:'A股',currency:'CNY',amount:50,settlementDate:'2026-12-01',cashCredited:true}],settlementHistory:[]};
+  assert.equal(getPendingSettlementTotal(account),0);
+  const next=releaseMaturedSettlements(account,new Date('2026-12-01T04:00:00Z'));
+  assert.equal(next.cash.CNY,150);
+  assert.equal(next.pendingSettlements.length,0);
+  assert.equal(next.settlementHistory[0].status,'已交收');
 });
