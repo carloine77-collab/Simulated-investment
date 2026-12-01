@@ -8,7 +8,7 @@ import { getQuoteFreshness } from './marketData.js';
 import { validateOrderBook, walkOrderBook, estimateQueueAhead, consumeTradeQueue } from './orderBook.js';
 
 function executeDepthSimulationTrade({ account, stock, side, quantity, orderType, limitPrice, fxRates, fxData, now }) {
-  const bookCheck = validateOrderBook(stock.orderBook, now);
+  const bookCheck = validateOrderBook(stock.orderBook, now, undefined, {securityId:stock.id||stock.securityId,market:stock.market});
   if (!bookCheck.valid) return { ok:false, reason:'五档盘口不可用于撮合：'+bookCheck.errors.join('；')+'。' };
   const securityId = stock.id || stock.securityId;
   if (!securityId) return { ok:false, reason:'证券唯一标识缺失，已阻止模拟交易。' };
@@ -238,7 +238,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
     const quote=quotesById.get(order.securityId);
     if(!quote||quote.quoteMode!=='snapshot'||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time)||!getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh)continue;
     if (order.executionMode === '公开逐笔成交队列估算') {
-      if (!quote.orderBook || !validateOrderBook(quote.orderBook, now).valid) continue;
+      if (!quote.orderBook || !validateOrderBook(quote.orderBook, now, undefined, {securityId:quote.id,market:quote.market}).valid) continue;
       const queue = consumeTradeQueue(order, quote.orderBook.trades || []);
       if (queue.filledQuantity <= 0) {
         next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,queueAhead:queue.queueAhead,processedTradeIds:queue.processedTradeIds}:item)};
