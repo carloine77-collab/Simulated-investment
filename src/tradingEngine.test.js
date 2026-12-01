@@ -197,3 +197,14 @@ test('resting limit order fills only after public prints consume estimated queue
   assert.equal(matched.account.trades[0].executionMode,'逐笔成交队列模拟');
   assert.equal(matched.account.trades[0].unfilledQty,5);
 });
+
+
+test('A-share board-lot order can be partially executed below one lot by the exchange book',()=>{
+  const time=new Date('2026-11-30T02:00:00.000Z');
+  const aShare={...stock,quoteRetrievedAt:'2026-11-30T01:59:59.000Z',prevCloseVerified:true,requireVerifiedPreviousClose:true,orderBook:{verified:true,source:'test L2',retrievedAt:'2026-11-30T01:59:59.000Z',bids:[{price:99.99,quantity:100}],asks:[{price:100,quantity:50}]}};
+  const result=executeSimulationTrade({account:account(),stock:aShare,side:'买入',quantity:100,now:time});
+  assert.equal(result.ok,true);
+  assert.equal(result.filledQuantity,50);
+  assert.equal(result.account.positions[0].qty,50);
+  assert.equal(result.remainingQuantity,50);
+});
