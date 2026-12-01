@@ -40,9 +40,9 @@ test('partial real snapshot loads only quoted securities and leaves all other pr
   const now=new Date('2026-12-01T15:00:00.000Z');
   const stocks = getInitialStocks(now);
   const status = getSnapshotStatus(now);
-  assert.equal(MARKET_SNAPSHOT.quotes.length, 68);
-  assert.equal(status.quoteCount, 68);
-  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-68);
+  assert.equal(MARKET_SNAPSHOT.quotes.length, 78);
+  assert.equal(status.quoteCount, 78);
+  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-78);
   assert.equal(status.totalCount, SECURITY_MASTER.length);
   const quoted=stocks.find(s=>s.id==='SSE:601318');
   const quotedMoutai=stocks.find(s=>s.id==='SSE:600519');
@@ -129,7 +129,7 @@ test('manual quote expansion increases coverage without manufacturing order book
   const status=getSnapshotStatus(now);
   assert.equal(status.marketUpdates['A股'].quoteCount,23);
   assert.equal(status.marketUpdates['港股'].quoteCount,16);
-  assert.equal(status.marketUpdates['美股'].quoteCount,29);
+  assert.equal(status.marketUpdates['美股'].quoteCount,39);
   assert.ok(stocks.filter(s=>s.quoteMode==='snapshot').every(s=>s.orderBook===null));
 });
 
