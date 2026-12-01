@@ -105,6 +105,7 @@ export function getInitialStocks(now = new Date()) {
       requireVerifiedPreviousClose: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
       requireVerifiedIpoStatus: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
       prevCloseVerified: quote?.prevCloseVerified === true || currentSecurity.prevCloseVerified === true,
+      prevCloseMethod: quote?.prevCloseMethod || currentSecurity.prevCloseMethod || null,
       ipoFirstFiveTradingDays: currentSecurity.ipoFirstFiveTradingDays === true || (quote?.ipoFirstFiveTradingDays === true && quote?.ipoRuleVerified === true),
       ipoRuleVerified: currentSecurity.ipoRuleVerified === true || quote?.ipoRuleVerified === true,
       ipoStatus: currentSecurity.market==='A股' ? (currentSecurity.ipoRuleVerified===true ? (currentSecurity.listingStatus==='UPCOMING'?'即将上市 '+(currentSecurity.ipoListingDate||'') : currentSecurity.ipoFirstFiveTradingDays?'上市前五个交易日':'上市日期已核验') : '上市日期未核验') : null,
