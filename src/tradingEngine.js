@@ -258,7 +258,6 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
       const residual=queue.remainingQuantity;
       const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:remainingReserve,queueAhead:queue.queueAhead,processedTradeIds:queue.processedTradeIds,status:'部分成交，继续排队'}:null;
       const nextReserved={CNY:0,HKD:0,USD:0,...(result.account.reservedCash||{})};
-      nextReserved[currency]=(Number(nextReserved[currency])||0)+remainingReserve;
       const trades=[...result.account.trades];
       if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:fillPrice,executionMode:'逐笔成交队列模拟',queueFills:queue.fills,requestedQty:totalRemaining,unfilledQty:residual};
       next={...result.account,reservedCash:nextReserved,orders:residualOrder?[residualOrder,...(result.account.orders||[])]:result.account.orders,orderHistory:[{...order,qty:queue.filledQuantity,status:residual>0?'部分成交':'已成交',filledAt:now.toISOString(),fillPrice,queueFills:queue.fills},...(result.account.orderHistory||[])],trades};
