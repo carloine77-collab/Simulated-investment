@@ -64,6 +64,9 @@ export function getInitialStocks(now = new Date()) {
       quoteMarketTime: quote?.marketTime || null,
       quoteRetrievedAt: quote?.retrievedAt || null,
       quoteSource: quote?.source || '尚未采集',
+      quoteSourceUrl: quote?.sourceUrl || null,
+      priceLimitPct: quote?.priceLimitPct ?? security.priceLimitPct ?? null,
+      priceLimitExempt: quote?.priceLimitExempt === true,
       quoteError: quote?.validationError || ''
     };
   });
