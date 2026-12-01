@@ -245,7 +245,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
     const quote=quotesById.get(order.securityId);
     if(!quote||quote.quoteMode!=='snapshot'||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time)||!getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh)continue;
     if (order.executionMode === '公开逐笔成交队列估算') {
-      if (!quote.orderBook || !validateOrderBook(quote.orderBook, now, undefined, {securityId:quote.id,market:quote.market,marketDate:quote.marketDate}).valid) continue;
+      if (!quote.orderBook || marketDate(now,quote.market)!==quote.quoteMarketDate || !validateOrderBook(quote.orderBook, now, undefined, {securityId:quote.id,market:quote.market,marketDate:quote.quoteMarketDate}).valid) continue;
       const queue = consumeTradeQueue(order, quote.orderBook.trades || []);
       if (queue.filledQuantity <= 0) {
         next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,queueAhead:queue.queueAhead,processedTradeIds:queue.processedTradeIds}:item)};
