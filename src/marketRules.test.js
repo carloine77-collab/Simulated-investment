@@ -252,3 +252,12 @@ test('verified VCM cooling-off period blocks orders until expiry',()=>{
   assert.equal(result.valid,false);
   assert.match(result.reason,/冷静期/);
 });
+
+
+test('A-share execution fails closed without verified per-security IPO listing date',()=>{
+  const unknown=validateOrder({stock:{...shStock,requireVerifiedIpoStatus:true,ipoRuleVerified:false},side:'买入',quantity:100,price:100,now});
+  const verified=validateOrder({stock:{...shStock,requireVerifiedIpoStatus:true,ipoRuleVerified:true,ipoListingDate:'2000-01-01'},side:'买入',quantity:100,price:100,now});
+  assert.equal(unknown.valid,false);
+  assert.match(unknown.reason,/IPO首五个交易日/);
+  assert.equal(verified.valid,true);
+});
