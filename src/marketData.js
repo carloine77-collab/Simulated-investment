@@ -1,3 +1,4 @@
+import { validateOrderBook } from './orderBook.js';
 import sse from './data/sse.json' with { type: 'json' };
 import szse from './data/szse.json' with { type: 'json' };
 import bse from './data/bse.json' with { type: 'json' };
@@ -69,7 +70,13 @@ export function getInitialStocks(now = new Date()) {
       quoteSourceUrl: quote?.sourceUrl || null,
       priceLimitPct: quote?.priceLimitPct ?? security.priceLimitPct ?? null,
       priceLimitExempt: quote?.priceLimitExempt === true,
-      quoteError: quote?.validationError || ''
+      quoteError: quote?.validationError || '',
+      orderBook: quote?.orderBook && validateOrderBook(quote.orderBook, now).valid ? quote.orderBook : null,
+      orderBookStatus: quote?.orderBook ? validateOrderBook(quote.orderBook, now) : { valid:false, errors:['尚无真实盘口快照'] },
+      ipoFirstFiveTradingDays: quote?.ipoFirstFiveTradingDays === true && quote?.ipoRuleVerified === true,
+      ipoRuleVerified: quote?.ipoRuleVerified === true,
+      vcm: quote?.vcm || null,
+      luld: quote?.luld || null
     };
   });
 }
