@@ -8,7 +8,7 @@ export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_
   const errors = [];
   if (!book || book.verified !== true) errors.push('盘口未标记为已核实');
   if (!book?.source) errors.push('缺少盘口数据来源');
-  if (!book?.sourceUrl || !/^https:\\/\\//i.test(book.sourceUrl)) errors.push('缺少可核验的盘口来源链接');
+  if (!String(book?.sourceUrl || '').startsWith('https://')) errors.push('缺少可核验的盘口来源链接');
   if (expected.securityId && book?.securityId !== expected.securityId) errors.push('盘口证券唯一标识不匹配');
   if (expected.market && book?.market !== expected.market) errors.push('盘口市场不匹配');
   if (!book?.retrievedAt || !Number.isFinite(Date.parse(book.retrievedAt))) errors.push('缺少有效盘口采集时间');
