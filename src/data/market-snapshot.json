@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "snapshotId": "manual-2026-12-01-r4",
+  "snapshotId": "manual-2026-12-01-r5",
   "marketDate": "2026-12-01",
-  "updatedAt": "2026-12-01T15:01:47.354Z",
+  "updatedAt": "2026-12-01T15:03:10.305Z",
   "source": "Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / Yahoo Finance",
-  "sourceNote": "第四批行情快照：A股逐证券保留市场时点（21只为14:14延迟行情，601318与600519为来源明确的15:00收盘行情）；港股为12月1日收市报价；美股为11月30日收盘报价。共68条报价。没有合成五档盘口、VCM或LULD状态。",
+  "sourceNote": "第五批行情快照：A股23只（21只14:14延迟行情、2只15:00收盘行情），港股16只（12月1日收市），美股39只（11月30日收盘）。逐证券记录市场日期、行情时点、采集时间和来源；没有合成盘口、VCM或LULD状态。",
   "coverage": {
     "A股": 4962,
     "港股": 3211,
@@ -13,9 +13,9 @@
     "quotedByMarket": {
       "A股": 23,
       "港股": 16,
-      "美股": 29
+      "美股": 39
     },
-    "quotedTotal": 68
+    "quotedTotal": 78
   },
   "quotes": [
     {
@@ -979,19 +979,149 @@
       "retrievedAt": "2026-12-01T14:59:39.159Z",
       "source": "DappGo 2026-11-30 美股收盘报价",
       "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NYSE:NET",
+      "symbol": "NET",
+      "market": "美股",
+      "currency": "USD",
+      "price": 331.75,
+      "changePercent": 11.78,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:IREN",
+      "symbol": "IREN",
+      "market": "美股",
+      "currency": "USD",
+      "price": 14.89,
+      "changePercent": 9.4,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:GOOG",
+      "symbol": "GOOG",
+      "market": "美股",
+      "currency": "USD",
+      "price": 291.78,
+      "changePercent": 7.1,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:SKHY",
+      "symbol": "SKHY",
+      "market": "美股",
+      "currency": "USD",
+      "price": 127.46,
+      "changePercent": 6.66,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:SNDK",
+      "symbol": "SNDK",
+      "market": "美股",
+      "currency": "USD",
+      "price": 89.83,
+      "changePercent": 5.24,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:KDP",
+      "symbol": "KDP",
+      "market": "美股",
+      "currency": "USD",
+      "price": 34.11,
+      "changePercent": -3.78,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:MRNA",
+      "symbol": "MRNA",
+      "market": "美股",
+      "currency": "USD",
+      "price": 243.8,
+      "changePercent": 6.63,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:MSTR",
+      "symbol": "MSTR",
+      "market": "美股",
+      "currency": "USD",
+      "price": 79.55,
+      "changePercent": -2.54,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:CMCSA",
+      "symbol": "CMCSA",
+      "market": "美股",
+      "currency": "USD",
+      "price": 25.6,
+      "changePercent": -1.84,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:CRWV",
+      "symbol": "CRWV",
+      "market": "美股",
+      "currency": "USD",
+      "price": 47.96,
+      "changePercent": 8.63,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T15:03:10.305Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
     }
   ],
   "indices": [],
   "history": [],
   "validation": {
     "status": "partial",
-    "missingQuotes": 15473,
+    "missingQuotes": 15463,
     "invalidQuotes": 0,
     "duplicateSymbols": 0,
     "quotedByMarket": {
       "A股": 23,
       "港股": 16,
-      "美股": 29
+      "美股": 39
     }
   }
 }
