@@ -10,9 +10,16 @@ import snapshot from './data/market-snapshot.json' with { type: 'json' };
 import masterManifest from './data/security-master-manifest.json' with { type: 'json' };
 import archiveManifest from './data/snapshot-archive-manifest.json' with { type: 'json' };
 import hkLotOverrides from './data/hk-board-lot-overrides.json' with { type: 'json' };
+import ipoOverrides from './data/ipo-status-overrides.json' with { type: 'json' };
+import { isAshareIpoPriceLimitExempt, marketDate } from './marketRules.js';
 
 const LOT_OVERRIDES=hkLotOverrides.overrides||{};
-export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex].map(security=>LOT_OVERRIDES[security.id]?{...security,...LOT_OVERRIDES[security.id]}:security);
+const IPO_SECURITIES=ipoOverrides.securities||[];
+const IPO_BY_ID=Object.fromEntries(IPO_SECURITIES.map(item=>[item.id,item]));
+const BASE_SECURITY_MASTER=[...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
+const BASE_SECURITY_IDS=new Set(BASE_SECURITY_MASTER.map(item=>item.id));
+export const SECURITY_MASTER = [...BASE_SECURITY_MASTER,...IPO_SECURITIES.filter(item=>!BASE_SECURITY_IDS.has(item.id))]
+  .map(security=>({...security,...(LOT_OVERRIDES[security.id]||{})}));
 export const MARKET_SNAPSHOT = snapshot;
 export const SECURITY_MASTER_META = masterManifest;
 export const SNAPSHOT_ARCHIVE = archiveManifest;
@@ -44,13 +51,17 @@ export function getQuoteFreshness(quote, now = new Date()) {
 
 export function getInitialStocks(now = new Date()) {
   return SECURITY_MASTER.map(security => {
+    const ipo=IPO_BY_ID[security.id]||null;
+    const currentMarketDate=marketDate(now,'A股');
+    const ipoListed=Boolean(ipo?.listingDate && currentMarketDate>=ipo.listingDate);
+    const currentSecurity=ipo?{...security,listingStatus:ipoListed?'LISTED':'UPCOMING',tradable:ipoListed,ipoListingDate:ipo.listingDate,ipoRuleVerified:ipo.ipoRuleVerified===true,ipoSource:ipo.ipoSource,ipoSourceUrl:ipo.ipoSourceUrl,ipoFirstFiveTradingDays:isAshareIpoPriceLimitExempt({...security,...ipo,ipoListingDate:ipo.listingDate},now)}:security;
     const quote = quoteById.get(security.id);
     const validPrice = Number.isFinite(Number(quote?.price)) && Number(quote.price) > 0;
     const freshness = getQuoteFreshness(quote, now);
     const quoteValid = validPrice && validateMarketSnapshot({ quotes: [quote] }).valid;
     const quoteFresh = quoteValid && freshness.fresh;
     return {
-      ...security,
+      ...currentSecurity,
       price: validPrice ? Number(quote.price) : 0,
       change: quote?.changePercent != null && Number.isFinite(Number(quote.changePercent)) ? Number(quote.changePercent) : null,
       prevClose: quote?.prevClose != null && Number.isFinite(Number(quote.prevClose)) ? Number(quote.prevClose) : null,
@@ -73,8 +84,11 @@ export function getInitialStocks(now = new Date()) {
       quoteError: quote?.validationError || '',
       orderBook: quote?.orderBook && validateOrderBook(quote.orderBook, now).valid ? quote.orderBook : null,
       orderBookStatus: quote?.orderBook ? validateOrderBook(quote.orderBook, now) : { valid:false, errors:['尚无真实盘口快照'] },
-      ipoFirstFiveTradingDays: quote?.ipoFirstFiveTradingDays === true && quote?.ipoRuleVerified === true,
-      ipoRuleVerified: quote?.ipoRuleVerified === true,
+      requireMarketControlVerification: ['港股','美股'].includes(currentSecurity.market),
+      prevCloseVerified: quote?.prevCloseVerified === true || currentSecurity.prevCloseVerified === true,
+      ipoFirstFiveTradingDays: currentSecurity.ipoFirstFiveTradingDays === true || (quote?.ipoFirstFiveTradingDays === true && quote?.ipoRuleVerified === true),
+      ipoRuleVerified: currentSecurity.ipoRuleVerified === true || quote?.ipoRuleVerified === true,
+      ipoStatus: currentSecurity.market==='A股' ? (currentSecurity.ipoRuleVerified===true ? (currentSecurity.ipoFirstFiveTradingDays?'上市前五个交易日':'上市日期已核验') : '上市日期未核验') : null,
       vcm: quote?.vcm || null,
       luld: quote?.luld || null
     };
