@@ -11,6 +11,7 @@ export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_
   if (!String(book?.sourceUrl || '').startsWith('https://')) errors.push('缺少可核验的盘口来源链接');
   if (expected.securityId && book?.securityId !== expected.securityId) errors.push('盘口证券唯一标识不匹配');
   if (expected.market && book?.market !== expected.market) errors.push('盘口市场不匹配');
+  if (expected.marketDate && book?.marketDate !== expected.marketDate) errors.push('盘口交易日期与行情快照不匹配');
   if (!book?.retrievedAt || !Number.isFinite(Date.parse(book.retrievedAt))) errors.push('缺少有效盘口采集时间');
   const age = Date.parse(book?.retrievedAt) - now.getTime();
   if (Number.isFinite(age) && age > 5_000) errors.push('盘口采集时间位于未来');
