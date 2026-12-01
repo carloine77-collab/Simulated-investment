@@ -223,3 +223,11 @@ test('depth partial limit execution calculates fees using the trade timestamp',(
   assert.equal(result.account.orders[0].remainingQty,5);
   assert.ok(Number.isFinite(result.account.orders[0].reservedAmount));
 });
+
+
+test('reference-price execution rejects a quote from a prior trading day without depth',()=>{
+  const oldQuote={...stock,quoteMarketDate:'2026-11-27'};
+  const result=executeSimulationTrade({account:account(),stock:oldQuote,side:'买入',quantity:100,now:new Date('2026-11-30T15:00:00.000Z')});
+  assert.equal(result.ok,false);
+  assert.match(result.reason,/报价所属交易日/);
+});
