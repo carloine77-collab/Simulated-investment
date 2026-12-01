@@ -5,6 +5,67 @@ import {
   calculateTradeFees, addPositionCostBasisCNY, reducePositionCostBasisCNY
 } from './tradingLedger.js';
 import { getQuoteFreshness } from './marketData.js';
+import { validateOrderBook, walkOrderBook, estimateQueueAhead } from './orderBook.js';
+
+function executeDepthSimulationTrade({ account, stock, side, quantity, orderType, limitPrice, fxRates, fxData, now }) {
+  const bookCheck = validateOrderBook(stock.orderBook, now);
+  if (!bookCheck.valid) return { ok:false, reason:'五档盘口不可用于撮合：'+bookCheck.errors.join('；')+'。' };
+  const securityId = stock.id || stock.securityId;
+  if (!securityId) return { ok:false, reason:'证券唯一标识缺失，已阻止模拟交易。' };
+  const current = account.positions.find(p => (p.securityId || p.id) === securityId);
+  const qty = Number(quantity);
+  const requestedPrice = orderType === '限价单' ? Number(limitPrice) : Number(stock.price);
+  const validation = validateOrder({ stock, side, quantity:qty, price:requestedPrice, orderType, position:current, now });
+  if (!validation.valid) return { ok:false, reason:validation.reason };
+  const reservedSellQty=(account.orders||[]).filter(order=>order.securityId===securityId&&order.side==='卖出').reduce((sum,order)=>sum+(Number(order.remainingQty??order.qty)||0),0);
+  if(side==='卖出' && qty+reservedSellQty>validation.sellableQty) return {ok:false,reason:'已有未成交卖出委托占用可卖数量；当前可用委托数量为 '+Math.max(0,validation.sellableQty-reservedSellQty)+' 股。'};
+  const bookFill = walkOrderBook({book:stock.orderBook,side,quantity:qty,limitPrice:orderType==='限价单'?requestedPrice:null});
+  if (orderType !== '限价单' && bookFill.quantity <= 0) return {ok:false,reason:'五档盘口没有可成交对手盘，市价单未成交。'};
+  const currency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
+  const remaining = Math.max(0, qty-bookFill.quantity);
+  const nextOrderId = 'depth-order-'+now.getTime()+'-'+securityId+'-'+side+'-'+(account.orders||[]).length;
+  let nextAccount = account;
+  let trade = null;
+  if (bookFill.quantity > 0) {
+    const result = executeSimulationTrade({
+      account, stock:{...stock,price:bookFill.vwap,orderBook:null}, side,
+      quantity:bookFill.quantity, orderType:'市价单', fxRates, fxData, now
+    });
+    if (!result.ok) return result;
+    nextAccount=result.account;
+    trade=nextAccount.trades?.[0]||null;
+    if (trade) {
+      const trades=[...nextAccount.trades];
+      trades[0]={...trade,orderType,limitPrice:orderType==='限价单'?requestedPrice:null,requestedQty:qty,unfilledQty:remaining,executionMode:'五档盘口逐档撮合',depthFills:bookFill.fills,midPrice:bookFill.midPrice,slippageBps:bookFill.slippageBps};
+      nextAccount={...nextAccount,trades};
+    }
+  }
+  let pendingOrder = null;
+  let orderHistory = [...(nextAccount.orderHistory||[])];
+  if (remaining > 0 && orderType === '限价单') {
+    const estimate=calculateTradeFees({stock:{...stock,securityType:validation.profile.instrumentType,feeShareQuantity:remaining},side,notional:remaining*requestedPrice,settings:account.feeSettings,tradeDate:now});
+    const reserve = side==='买入' ? remaining*requestedPrice+estimate.total : 0;
+    const available=(Number(nextAccount.cash?.[currency])||0)-(Number(nextAccount.reservedCash?.[currency])||0);
+    if (side==='买入' && reserve>available+1e-8) {
+      orderHistory=[{id:nextOrderId,securityId,side,qty:remaining,limitPrice:requestedPrice,currency,time:now.toISOString(),status:'余量撤销（可用资金不足）',reason:'部分成交后剩余委托资金不足',executionMode:'五档盘口撮合'},...orderHistory];
+    } else {
+      pendingOrder={id:nextOrderId,securityId,side,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty:remaining,remainingQty:remaining,limitPrice:requestedPrice,currency,reservedAmount:reserve,queueAhead:estimateQueueAhead(stock.orderBook,side,requestedPrice),processedTradeIds:(stock.orderBook.trades||[]).map(t=>t.id),time:now.toISOString(),status:bookFill.quantity>0?'部分成交，等待排队':'等待排队',executionMode:'公开逐笔成交队列估算',settlementCycle:validation.profile.settlementLabel};
+      const reservedCash={CNY:0,HKD:0,USD:0,...(nextAccount.reservedCash||{})};
+      reservedCash[currency]=(Number(reservedCash[currency])||0)+reserve;
+      nextAccount={...nextAccount,reservedCash,orders:[pendingOrder,...(nextAccount.orders||[])]};
+    }
+  } else if (remaining > 0) {
+    orderHistory=[{id:nextOrderId,securityId,side,qty:remaining,currency,time:now.toISOString(),status:'部分成交，余量撤销',reason:'五档可见深度不足，市价单剩余数量按IOC规则撤销',executionMode:'五档盘口逐档撮合'},...orderHistory];
+  }
+  if (orderHistory.length !== (nextAccount.orderHistory||[]).length) nextAccount={...nextAccount,orderHistory};
+  return {
+    ok:true,account:nextAccount,kind:bookFill.quantity>0?'filled':'limit-order',
+    filledQuantity:bookFill.quantity,remainingQuantity:remaining,depthFill:bookFill,
+    message:bookFill.quantity>0
+      ? (remaining>0?'已按五档盘口部分成交；限价单余量进入队列，市价单余量已撤销。':'已按五档盘口逐档成交。')
+      : '限价单未立即成交，已按当前同价位可见挂单量估算队列位置。'
+  };
+}
 
 /**
  * Pure simulation transaction engine.
@@ -23,6 +84,7 @@ export function executeSimulationTrade({
   if (stock.quoteMode === 'stale') return { ok: false, reason: '当前证券报价已过期，已阻止模拟成交。' };
   if (stock.quoteMode === 'snapshot' && (!stock.quoteSource || !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh)) return { ok: false, reason: '行情快照缺少有效逐证券来源/采集时间或已超过有效期，已阻止模拟成交。' };
   if (stock.quoteMode !== 'snapshot') return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先在聊天中更新行情。' };
+  if (stock.orderBook) return executeDepthSimulationTrade({account,stock,side,quantity,orderType,limitPrice,fxRates,fxData,now});
 
   const securityId = stock.id || stock.securityId || (stock.exchangeCode ? stock.exchangeCode + ':' + stock.symbol : null);
   if (!securityId) return { ok: false, reason: '证券唯一标识缺失，已阻止模拟交易。' };
