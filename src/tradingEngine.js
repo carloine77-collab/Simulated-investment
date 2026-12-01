@@ -113,7 +113,8 @@ export function executeSimulationTrade({
       market: stock.market, securityType: validation.profile.instrumentType,
       qty, limitPrice: requestedPrice, currency, reservedAmount,
       time: now.toISOString(), status: '等待触发',
-      settlementCycle: validation.profile.settlementLabel
+      settlementCycle: validation.profile.settlementLabel,
+      executionMode: '参考价触发（无五档盘口）', queueModel: '未模拟'
     };
     return {
       ok: true, account: { ...account, orders: [order, ...(account.orders || [])], reservedCash:{CNY:0,HKD:0,USD:0,...(account.reservedCash||{}),[currency]:(Number(account.reservedCash?.[currency])||0)+reservedAmount} },
@@ -144,7 +145,8 @@ export function executeSimulationTrade({
     fxRateSource: fxData.source || '示例汇率',
     currency, time: now.toISOString(), settlementDate,
     sameDayRoundTrip: validation.profile.sameDayRoundTrip,
-    status: '模拟成交（人工行情快照）'
+    status: '模拟成交（人工行情参考价，无盘口）',
+    executionMode: '收盘价参考价成交（无五档盘口）', queueModel: '未模拟', slippageBps: null
   };
 
   if (side === '买入') {
@@ -274,7 +276,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
     const result=executeSimulationTrade({account:withoutOrder,stock:quote,side:order.side,quantity:order.qty,orderType:'市价单',fxRates,fxData,now});
     if(result.ok){
       const trades=[...result.account.trades];
-      if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:Number(order.limitPrice)};
+      if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:Number(order.limitPrice),executionMode:'参考价触发成交（无五档盘口）',queueModel:'未模拟'};
       next={...result.account,trades,orderHistory:[{...order,status:'已成交',filledAt:now.toISOString(),fillPrice:price},...(result.account.orderHistory||[])]};
       filled+=1;
     }else{
