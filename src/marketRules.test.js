@@ -261,3 +261,13 @@ test('A-share execution fails closed without verified per-security IPO listing d
   assert.match(unknown.reason,/IPO首五个交易日/);
   assert.equal(verified.valid,true);
 });
+
+
+test('unknown historical IPO dates do not block ordinary A-share trades inside the regular price band',()=>{
+  const stock={...shStock,requireVerifiedIpoStatus:true,requireVerifiedPreviousClose:true,prevCloseVerified:true,ipoRuleVerified:false,ipoListingDate:null,price:100};
+  const inside=validateOrder({stock,side:'买入',quantity:100,price:100,now});
+  const outside=validateOrder({stock:{...stock,price:111},side:'买入',quantity:100,price:111,now});
+  assert.equal(inside.valid,true);
+  assert.equal(outside.valid,false);
+  assert.match(outside.reason,/上市日期\/IPO首五个交易日状态尚未核验/);
+});
