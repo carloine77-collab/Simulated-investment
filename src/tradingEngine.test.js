@@ -133,3 +133,12 @@ test('A-share sale proceeds are immediately reusable while withdrawal remains T+
   assert.equal(result.account.pendingSettlements[0].cashCredited,true);
   assert.equal(result.account.pendingSettlements[0].settlementDate,'2026-12-01');
 });
+
+test('limit orders cannot fill against a snapshot collected before the order was placed', () => {
+  const pending=executeSimulationTrade({account:account(),stock,side:'买入',quantity:100,orderType:'限价单',limitPrice:99,now});
+  const sameSnapshot={...stock,price:98,quoteRetrievedAt:'2026-11-30T01:59:00.000Z'};
+  const matched=matchPendingLimitOrders({account:pending.account,stocks:[sameSnapshot],now:new Date('2026-11-30T02:02:00.000Z')});
+  assert.equal(matched.filled,0);
+  assert.equal(matched.account.orders.length,1);
+  assert.equal(matched.account.trades.length,0);
+});
