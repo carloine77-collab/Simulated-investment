@@ -82,8 +82,8 @@ export function getInitialStocks(now = new Date()) {
       priceLimitPct: quote?.priceLimitPct ?? security.priceLimitPct ?? null,
       priceLimitExempt: quote?.priceLimitExempt === true,
       quoteError: quote?.validationError || '',
-      orderBook: quote?.orderBook && validateOrderBook(quote.orderBook, now).valid ? quote.orderBook : null,
-      orderBookStatus: quote?.orderBook ? validateOrderBook(quote.orderBook, now) : { valid:false, errors:['尚无真实盘口快照'] },
+      orderBook: quote?.orderBook && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market}).valid ? quote.orderBook : null,
+      orderBookStatus: quote?.orderBook ? validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market}) : { valid:false, errors:['尚无真实盘口快照'] },
       requireMarketControlVerification: ['港股','美股'].includes(currentSecurity.market),
       requireVerifiedPreviousClose: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
       prevCloseVerified: quote?.prevCloseVerified === true || currentSecurity.prevCloseVerified === true,
@@ -106,7 +106,7 @@ export function getSnapshotStatus(now = new Date()) {
   const marketDates = valid.map(q => q.marketDate).filter(Boolean).sort();
   const retrievalTimes = valid.map(q => q.retrievedAt).filter(Boolean).sort();
   const sources = [...new Set(valid.map(q => q.source).filter(Boolean))];
-  const depthCount=valid.filter(q=>q.orderBook&&validateOrderBook(q.orderBook,now).valid).length;
+  const depthCount=valid.filter(q=>q.orderBook&&validateOrderBook(q.orderBook,now,undefined,{securityId:q.id,market:q.market}).valid).length;
   const vcmVerifiedCount=valid.filter(q=>q.market==='港股'&&q.vcm?.ruleVerified===true&&typeof q.vcm?.applicable==='boolean'&&Number.isFinite(Date.parse(q.vcm?.retrievedAt))&&now.getTime()-Date.parse(q.vcm.retrievedAt)<=30_000).length;
   const luldVerifiedCount=valid.filter(q=>q.market==='美股'&&q.luld?.ruleVerified===true&&['normal','banded','paused'].includes(q.luld?.status)&&Number.isFinite(Date.parse(q.luld?.retrievedAt))&&now.getTime()-Date.parse(q.luld.retrievedAt)<=30_000).length;
   const ipoVerifiedCount=SECURITY_MASTER.filter(s=>s.market==='A股'&&s.ipoRuleVerified===true&&s.listingDate).length;
@@ -193,7 +193,8 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
     if (row.open != null && row.high != null && row.low != null && (Number(row.high) < Number(row.low) || Number(row.high) < Number(row.open) || Number(row.low) > Number(row.open) || Number(row.high) < Number(row.price) || Number(row.low) > Number(row.price))) errors.push('OHLC 高低价关系异常：' + String(id || row.symbol || '空值'));
     if (row.prevClose != null && Number(row.prevClose) > 0 && row.changePercent != null) { const implied=(Number(row.price)/Number(row.prevClose)-1)*100; if (Math.abs(implied-Number(row.changePercent))>2) errors.push('价格与涨跌幅偏差异常：' + String(id || row.symbol || '空值')); }
     if (row.orderBook) {
-      const depth=validateOrderBook(row.orderBook,new Date());
+      const depth=validateOrderBook(row.orderBook,new Date(),undefined,{securityId:id,market:row.market});
+      if (Number.isFinite(Date.parse(row.retrievedAt)) && Date.parse(row.orderBook.retrievedAt)>Date.parse(row.retrievedAt)+5_000) depthWarnings.push({id,errors:['盘口采集时间晚于该证券行情快照']});
       if (!depth.valid) depthWarnings.push({id,errors:depth.errors});
     }
     if (row.market==='港股' && !(row.vcm?.ruleVerified===true && typeof row.vcm?.applicable==='boolean' && Number.isFinite(Date.parse(row.vcm?.retrievedAt)))) depthWarnings.push({id,errors:['VCM证券适用状态/实时监控数据未提供或未经核实']});
