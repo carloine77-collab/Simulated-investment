@@ -37,7 +37,7 @@ test('security records retain market, exchange, type, status and conservative lo
 });
 
 test('partial real snapshot loads only quoted securities and leaves all other prices empty', () => {
-  const now=new Date('2026-12-01T15:00:00.000Z');
+  const now=new Date('2026-12-01T15:15:00.000Z');
   const stocks = getInitialStocks(now);
   const status = getSnapshotStatus(now);
   assert.equal(MARKET_SNAPSHOT.quotes.length, 79);
@@ -111,7 +111,7 @@ test('market snapshot requires per-security source, market, currency and retriev
 });
 
 test('Hong Kong board-lot overrides enable only the specifically verified securities', () => {
-  const stocks=getInitialStocks(new Date('2026-12-01T15:00:00.000Z'));
+  const stocks=getInitialStocks(new Date('2026-12-01T15:15:00.000Z'));
   for(const [id,lot] of [['HKEX:00700',100],['HKEX:09988',100],['HKEX:03690',100],['HKEX:01810',200]]){
     const stock=stocks.find(item=>item.id===id);
     assert.equal(stock.lot,lot);
@@ -124,7 +124,7 @@ test('Hong Kong board-lot overrides enable only the specifically verified securi
 
 
 test('manual quote expansion increases coverage without manufacturing order books',()=>{
-  const now=new Date('2026-12-01T15:00:00.000Z');
+  const now=new Date('2026-12-01T15:15:00.000Z');
   const stocks=getInitialStocks(now);
   const status=getSnapshotStatus(now);
   assert.equal(status.marketUpdates['A股'].quoteCount,24);
@@ -148,7 +148,7 @@ test('verified IPO listing date controls the first five A-share trading-day exem
 
 
 test('expanded snapshot passes identity validation while reporting absent depth and control feeds',()=>{
-  const status=getSnapshotStatus(new Date('2026-12-01T15:00:00.000Z'));
+  const status=getSnapshotStatus(new Date('2026-12-01T15:15:00.000Z'));
   const validation=validateMarketSnapshot(MARKET_SNAPSHOT);
   assert.equal(validation.valid,true);
   assert.equal(status.depthCount,0);
@@ -160,7 +160,7 @@ test('expanded snapshot passes identity validation while reporting absent depth 
 
 
 test('all currently quoted A-shares have sourced previous closes and verified listing dates',()=>{
-  const stocks=getInitialStocks(new Date('2026-12-01T15:10:00.000Z'));
+  const stocks=getInitialStocks(new Date('2026-12-01T15:15:00.000Z'));
   const quoted=stocks.filter(s=>s.market==='A股'&&s.quoteMode==='snapshot');
   assert.equal(quoted.length,24);
   assert.ok(quoted.every(s=>s.prevCloseVerified===true&&s.prevClose>0));
