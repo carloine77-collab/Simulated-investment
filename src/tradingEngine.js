@@ -28,7 +28,7 @@ function executeDepthSimulationTrade({ account, stock, side, quantity, orderType
   let trade = null;
   if (bookFill.quantity > 0) {
     const result = executeSimulationTrade({
-      account, stock:{...stock,price:bookFill.vwap,orderBook:null}, side,
+      account, stock:{...stock,price:bookFill.vwap,orderBook:null,partialFillExecution:true}, side,
       quantity:bookFill.quantity, orderType:'市价单', fxRates, fxData, now
     });
     if (!result.ok) return result;
@@ -252,7 +252,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
       reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-releaseReserve);
       const withoutOrder={...next,orders:next.orders.filter(item=>item.id!==order.id),reservedCash};
       const fillPrice=Number(order.limitPrice);
-      const result=executeSimulationTrade({account:withoutOrder,stock:{...quote,price:fillPrice,orderBook:null},side:order.side,quantity:queue.filledQuantity,orderType:'市价单',fxRates,fxData,now});
+      const result=executeSimulationTrade({account:withoutOrder,stock:{...quote,price:fillPrice,orderBook:null,partialFillExecution:true},side:order.side,quantity:queue.filledQuantity,orderType:'市价单',fxRates,fxData,now});
       if (!result.ok) {
         next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,lastAttemptReason:result.reason,queueAhead:queue.queueAhead,processedTradeIds:queue.processedTradeIds}:item)};
         continue;
