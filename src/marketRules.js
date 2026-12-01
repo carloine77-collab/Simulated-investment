@@ -292,6 +292,8 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
     const controlTime=Date.parse(stock.vcm?.retrievedAt);
     if (!(stock.vcm?.ruleVerified === true && typeof stock.vcm?.applicable === 'boolean') || !Number.isFinite(controlTime) || now.getTime()-controlTime>30_000 || controlTime-now.getTime()>5_000) return { valid:false, reason:'港股 VCM 适用状态或监控数据未经核实/已过期，暂不允许模拟成交。', profile, session, sellableQty };
   }
+  if (profile.market === '港股' && stock.vcm?.applicable === true && typeof stock.vcm?.monitoring !== 'boolean') return { valid:false, reason:'港股 VCM 监控状态缺失，暂不允许模拟成交。', profile, session, sellableQty };
+  if (profile.market === '港股' && stock.vcm?.coolingOffUntil != null && !Number.isFinite(Date.parse(stock.vcm.coolingOffUntil))) return { valid:false, reason:'港股 VCM 冷静期结束时间无效，暂不允许模拟成交。', profile, session, sellableQty };
   if (profile.market === '港股' && stock.vcm?.applicable === true && stock.vcm?.coolingOffUntil && Date.parse(stock.vcm.coolingOffUntil)>now.getTime()) return { valid:false, reason:'港股 VCM 正处于五分钟冷静期，暂不允许模拟成交。', profile, session, sellableQty };
   if (profile.market === '港股' && stock.vcm?.applicable === true && stock.vcm?.monitoring === true) {
     const reference = Number(stock.vcm.referencePrice5mAgo);
