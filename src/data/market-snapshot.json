@@ -68,7 +68,8 @@
           "date": "2026-12-01",
           "close": 56.2
         }
-      ]
+      ],
+      "prevCloseVerified": true
     },
     {
       "id": "HKEX:00700",
