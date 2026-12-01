@@ -37,7 +37,7 @@ export function calculateTradeFees({ stock, side, notional, settings = DEFAULT_F
     if (side === '卖出' && dateKey >= '2026-04-04') fees.secSection31 = roundCent(amount * 0.0000206);
     // FINRA equity TAF was temporarily paused 2026-10-01 through 2026-12-31.
     // The published 2026 rate resumes 2027-01-01: $0.000195/share, max $9.79 per trade.
-    if (side === '卖出' && dateKey && !(dateKey >= '2026-10-01' && dateKey <= '2026-12-31')) {
+    if (side === '卖出' && dateKey >= '2026-01-01' && !(dateKey >= '2026-10-01' && dateKey <= '2026-12-31')) {
       fees.finraTaf = roundCent(Math.min(9.79, Math.max(0, Number(stock?.feeShareQuantity) || 0) * 0.000195));
     }
   }
