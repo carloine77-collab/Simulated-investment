@@ -58,3 +58,13 @@ test('queue advances only on later prints at limit with opposite aggressor side'
   const repeated=consumeTradeQueue({...order,queueAhead:result.queueAhead,remainingQty:result.remainingQuantity,processedTradeIds:result.processedTradeIds},trades);
   assert.equal(repeated.filledQuantity,0);
 });
+
+
+test('rejects order books for another security and duplicate trade identifiers',()=>{
+  assert.equal(validateOrderBook({...book,securityId:'NYSE:V'},now,undefined,{securityId:'NASDAQ:AAPL',market:'美股'}).valid,false);
+  const duplicateTrades=[
+    {id:'dup',time:'2026-12-01T09:59:59.000Z',price:100,quantity:10,aggressorSide:'卖方主动'},
+    {id:'dup',time:'2026-12-01T09:59:59.000Z',price:100,quantity:10,aggressorSide:'卖方主动'}
+  ];
+  assert.equal(validateOrderBook({...book,trades:duplicateTrades},now).valid,false);
+});
