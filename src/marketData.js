@@ -7,10 +7,12 @@ import nyse from './data/nyse.json' with { type: 'json' };
 import amex from './data/amex.json' with { type: 'json' };
 import snapshot from './data/market-snapshot.json' with { type: 'json' };
 import masterManifest from './data/security-master-manifest.json' with { type: 'json' };
+import archiveManifest from './data/snapshot-archive-manifest.json' with { type: 'json' };
 
 export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
 export const MARKET_SNAPSHOT = snapshot;
 export const SECURITY_MASTER_META = masterManifest;
+export const SNAPSHOT_ARCHIVE = archiveManifest;
 const quoteById = new Map();
 const quoteIdCounts = new Map();
 for (const quote of snapshot.quotes || []) {
@@ -90,6 +92,8 @@ export function getSnapshotStatus(now = new Date()) {
     source: snapshot.source || (sources.length === 1 ? sources[0] : sources.length ? '多来源（' + sources.length + '）' : '尚未采集'),
     quoteCount: freshQuotes.length,
     validatedQuoteCount: valid.length,
+    archiveCount: Array.isArray(archiveManifest.archives) ? archiveManifest.archives.length : 0,
+    archivedSnapshots: Array.isArray(archiveManifest.archives) ? archiveManifest.archives : [],
     totalCount: SECURITY_MASTER.length,
     masterUpdatedAt: masterManifest.updatedAt,
     masterSource: masterManifest.sourceName,
