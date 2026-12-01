@@ -3,7 +3,7 @@
   "sourceName": "open-stock-data",
   "sourceRepository": "https://github.com/irachex/open-stock-data",
   "sourceCommit": "fa92a67eb917ce8115d067f9a68973123d2e3181",
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-11-28",
   "counts": {
     "SSE": 1700,
     "SZSE": 2905,
@@ -26,5 +26,6 @@
     "IPO 上市日期只对 ipo-status-overrides.json 中有官方依据的证券标记为已核验；其余 A 股上市日期仍未知，不得推断其 IPO 首五日豁免。",
     "行情快照只覆盖已采集的证券；没有报价的证券不生成估值价格。",
     "五档盘口、逐笔成交和 VCM/LULD 状态必须由有权限的数据源逐证券提供；没有真实数据时不合成盘口，也不允许港股/美股模拟成交。"
-  ]
+  ],
+  "overlaysUpdatedAt": "2026-12-01"
 }
