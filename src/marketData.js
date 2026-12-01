@@ -161,6 +161,7 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
   const ids = new Set(securityById.keys());
   const seen = new Set();
   const errors = [];
+  const depthWarnings = [];
   for (const row of rows) {
     const id = row.id;
     if (!id) errors.push('行情记录缺少证券主键');
@@ -183,6 +184,12 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(row.marketDate || ''))) errors.push('缺少或无效的交易所行情日期：' + String(id || row.symbol || '空值'));
     if (row.open != null && row.high != null && row.low != null && (Number(row.high) < Number(row.low) || Number(row.high) < Number(row.open) || Number(row.low) > Number(row.open) || Number(row.high) < Number(row.price) || Number(row.low) > Number(row.price))) errors.push('OHLC 高低价关系异常：' + String(id || row.symbol || '空值'));
     if (row.prevClose != null && Number(row.prevClose) > 0 && row.changePercent != null) { const implied=(Number(row.price)/Number(row.prevClose)-1)*100; if (Math.abs(implied-Number(row.changePercent))>2) errors.push('价格与涨跌幅偏差异常：' + String(id || row.symbol || '空值')); }
+    if (row.orderBook) {
+      const depth=validateOrderBook(row.orderBook,new Date());
+      if (!depth.valid) depthWarnings.push({id,errors:depth.errors});
+    }
+    if (row.market==='港股' && row.vcm && !(row.vcm.ruleVerified===true && typeof row.vcm.applicable==='boolean')) depthWarnings.push({id,errors:['VCM证券适用状态未经核实']});
+    if (row.market==='美股' && row.luld && !(row.luld.ruleVerified===true && ['normal','banded','paused'].includes(row.luld.status))) depthWarnings.push({id,errors:['LULD实时状态未经核实']});
   }
-  return { valid: errors.length === 0, errors, quoteCount: rows.length };
+  return { valid: errors.length === 0, errors, depthWarnings, quoteCount: rows.length };
 }
