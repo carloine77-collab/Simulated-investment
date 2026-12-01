@@ -231,3 +231,12 @@ test('reference-price execution rejects a quote from a prior trading day without
   assert.equal(result.ok,false);
   assert.match(result.reason,/报价所属交易日/);
 });
+
+
+test('depth execution rejects a fresh book from a different market date',()=>{
+  const time=new Date('2026-11-30T15:00:00.000Z');
+  const wrongDate={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteMarketDate:'2026-11-27',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-27',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
+  const result=executeSimulationTrade({account:account(),stock:wrongDate,side:'买入',quantity:1,now:time});
+  assert.equal(result.ok,false);
+  assert.match(result.reason,/当前交易日/);
+});
