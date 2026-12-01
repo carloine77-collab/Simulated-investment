@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "archives": [],
+  "policy": "每次更新 market-snapshot.json 前，先将上一份完整快照复制到 src/data/snapshots/{snapshotId}.json，并在此登记路径、交易所行情日期、采集时间、来源和覆盖数量。不得覆盖已有归档。"
+}
