@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "snapshotId": "manual-2026-12-01-r2",
+  "snapshotId": "manual-2026-12-01-r3",
   "marketDate": "2026-12-01",
-  "updatedAt": "2026-12-01T14:52:24.433Z",
+  "updatedAt": "2026-12-01T14:59:39.159Z",
   "source": "Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / Yahoo Finance",
-  "sourceNote": "第二批人工整理的公开收盘/延迟行情快照。共录入 59 条证券报价：A股 23、港股 16、美股 20。所有价格保留逐证券市场日期、来源和来源链接；新增A股中仅有经过来源核验的前收盘价才允许进行涨跌幅校验，其他新增A股报价仅供估值和观察。没有任何合成五档盘口。",
+  "sourceNote": "第三批人工整理的公开收盘/延迟行情快照。共录入 68 条证券报价：A股 23、港股 16、美股 29。价格均有逐证券来源与市场日期；新增A股只有经过核验的前收盘价可参与涨跌停计算，未核验证券仅供观察。未合成五档盘口、VCM或LULD状态。",
   "coverage": {
     "A股": 4962,
     "港股": 3211,
@@ -13,9 +13,9 @@
     "quotedByMarket": {
       "A股": 23,
       "港股": 16,
-      "美股": 20
+      "美股": 29
     },
-    "quotedTotal": 59
+    "quotedTotal": 68
   },
   "quotes": [
     {
@@ -862,19 +862,136 @@
       "retrievedAt": "2026-12-01T14:52:24.433Z",
       "source": "xrimatistirio 2026-11-30 收盘报价",
       "sourceUrl": "https://www.xrimatistirio.com/us"
+    },
+    {
+      "id": "NYSE:OKLO",
+      "symbol": "OKLO",
+      "market": "美股",
+      "currency": "USD",
+      "price": 21.64,
+      "changePercent": 3.79,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NYSE:TSM",
+      "symbol": "TSM",
+      "market": "美股",
+      "currency": "USD",
+      "price": 365.37,
+      "changePercent": 3.4,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NYSE:ORCL",
+      "symbol": "ORCL",
+      "market": "美股",
+      "currency": "USD",
+      "price": 110.44,
+      "changePercent": 3.09,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:SBUX",
+      "symbol": "SBUX",
+      "market": "美股",
+      "currency": "USD",
+      "price": 109.26,
+      "changePercent": 0.42,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NYSE:SHEL",
+      "symbol": "SHEL",
+      "market": "美股",
+      "currency": "USD",
+      "price": 95.8,
+      "changePercent": 0.35,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:ISRG",
+      "symbol": "ISRG",
+      "market": "美股",
+      "currency": "USD",
+      "price": 428.83,
+      "changePercent": -0.31,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:ARCC",
+      "symbol": "ARCC",
+      "market": "美股",
+      "currency": "USD",
+      "price": 19.03,
+      "changePercent": -0.42,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NASDAQ:ABNB",
+      "symbol": "ABNB",
+      "market": "美股",
+      "currency": "USD",
+      "price": 178.11,
+      "changePercent": -0.59,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
+    },
+    {
+      "id": "NYSE:BABA",
+      "symbol": "BABA",
+      "market": "美股",
+      "currency": "USD",
+      "price": 88.03,
+      "changePercent": -1.84,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:59:39.159Z",
+      "source": "DappGo 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://dappgo.com/reports/us/2026-11-30/"
     }
   ],
   "indices": [],
   "history": [],
   "validation": {
     "status": "partial",
-    "missingQuotes": 15482,
+    "missingQuotes": 15473,
     "invalidQuotes": 0,
     "duplicateSymbols": 0,
     "quotedByMarket": {
       "A股": 23,
       "港股": 16,
-      "美股": 20
+      "美股": 29
     }
   }
 }
