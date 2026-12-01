@@ -38,3 +38,9 @@ test('legacy symbol references migrate to exchange-qualified security IDs', () =
   assert.equal(legacy.orders[0].securityId,'SSE:600519');
   assert.equal(legacy.watchlist[0],'SSE:600519');
 });
+
+test('legacy pending buy orders reconstruct reserved buying power', () => {
+  const normalized=normalizeAccount({...base,orders:[{id:'legacy-buy',securityId:'SSE:600519',symbol:'600519',side:'买入',qty:100,limitPrice:99,currency:'CNY'}]});
+  assert.equal(normalized.reservedCash.CNY,9900);
+  assert.equal(normalized.orderHistory.length,0);
+});
