@@ -36,14 +36,22 @@ test('security records retain market, exchange, type, status and conservative lo
   assert.equal(usWarrant.tradable, false);
 });
 
-test('empty initial snapshot never invents quote prices or allows simulated trades', () => {
-  const stocks = getInitialStocks();
-  const status = getSnapshotStatus();
-  assert.equal(MARKET_SNAPSHOT.quotes.length, 0);
-  assert.equal(status.quoteCount, 0);
+test('partial real snapshot loads only quoted securities and leaves all other prices empty', () => {
+  const now=new Date('2026-12-01T15:00:00.000Z');
+  const stocks = getInitialStocks(now);
+  const status = getSnapshotStatus(now);
+  assert.equal(MARKET_SNAPSHOT.quotes.length, 16);
+  assert.equal(status.quoteCount, 16);
+  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-16);
   assert.equal(status.totalCount, SECURITY_MASTER.length);
-  assert.ok(stocks.every(s => s.price === 0 && s.quoteMode === 'missing'));
-  assert.equal(hasUsableSnapshotQuote(stocks[0]), false);
+  const quoted=stocks.find(s=>s.id==='SSE:601318');
+  const unquoted=stocks.find(s=>s.id==='SSE:600519');
+  assert.equal(quoted.price,56.20);
+  assert.equal(quoted.quoteMode,'snapshot');
+  assert.equal(unquoted.price,0);
+  assert.equal(unquoted.quoteMode,'missing');
+  assert.equal(hasUsableSnapshotQuote(quoted,now),true);
+  assert.equal(hasUsableSnapshotQuote(unquoted,now),false);
 });
 
 test('snapshot validation rejects duplicate identifiers and invalid prices', () => {
@@ -96,4 +104,16 @@ test('market snapshot requires per-security source, market, currency and retriev
   assert.equal(result.valid, false);
   assert.ok(result.errors.some(error => error.includes('市场或计价货币')));
   assert.ok(result.errors.some(error => error.includes('采集时间')));
+});
+
+test('Hong Kong board-lot overrides enable only the specifically verified securities', () => {
+  const stocks=getInitialStocks(new Date('2026-12-01T15:00:00.000Z'));
+  for(const [id,lot] of [['HKEX:00700',100],['HKEX:09988',100],['HKEX:03690',100],['HKEX:01810',200]]){
+    const stock=stocks.find(item=>item.id===id);
+    assert.equal(stock.lot,lot);
+    assert.equal(stock.lotVerified,true);
+    assert.equal(stock.quoteMode,'snapshot');
+  }
+  const unverified=stocks.find(item=>item.market==='港股'&&item.id!=='HKEX:00700'&&item.id!=='HKEX:09988'&&item.id!=='HKEX:03690'&&item.id!=='HKEX:01810');
+  assert.equal(unverified.lotVerified,false);
 });
