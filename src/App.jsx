@@ -213,7 +213,7 @@ function App(){
     setModal('');
     flash(result.message);
   }
-  function cancelOrder(id){setAccount(a=>{const order=(a.orders||[]).find(o=>o.id===id);if(!order)return a;const currency=order.currency||'CNY';const reservedCash={CNY:0,HKD:0,USD:0,...(a.reservedCash||{})};reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||0));return {...a,orders:a.orders.filter(o=>o.id!==id),reservedCash,orderHistory:[{...order,status:'已撤销',cancelledAt:new Date().toISOString()},...(a.orderHistory||[])]};});flash('委托已撤销，冻结资金已释放。');}
+  function cancelOrder(id){setAccount(a=>{const order=(a.orders||[]).find(o=>o.id===id);if(!order)return a;const currency=order.currency||'CNY';const reservedCash={CNY:0,HKD:0,USD:0,...(a.reservedCash||{})};reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||Number(order.qty)*Number(order.limitPrice)||0));return {...a,orders:a.orders.filter(o=>o.id!==id),reservedCash,orderHistory:[{...order,status:'已撤销',cancelledAt:new Date().toISOString()},...(a.orderHistory||[])]};});flash('委托已撤销，冻结资金已释放。');}
   function exportUnparsedAccount(){
     const raw=getAccountRecoverySnapshot()?.raw;
     if(raw==null){flash('浏览器未能读取原始存档内容。');return;}
