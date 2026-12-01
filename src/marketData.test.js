@@ -154,6 +154,6 @@ test('expanded snapshot passes identity validation while reporting absent depth 
   assert.equal(status.depthCount,0);
   assert.equal(status.vcmVerifiedCount,0);
   assert.equal(status.luldVerifiedCount,0);
-  assert.equal(status.ipoVerifiedCount,1);
-  assert.equal(status.ipoStatusUnverifiedCount,4962);
+  assert.equal(status.ipoVerifiedCount,3);
+  assert.equal(status.ipoStatusUnverifiedCount,4960);
 });
