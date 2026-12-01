@@ -254,19 +254,20 @@ test('verified VCM cooling-off period blocks orders until expiry',()=>{
 });
 
 
-test('ordinary A-share orders inside the regular band do not require historical IPO dates',()=>{
+test('A-share orders require verified listing dates even when inside the regular price band',()=>{
   const unknown=validateOrder({stock:{...shStock,requireVerifiedIpoStatus:true,requireVerifiedPreviousClose:true,prevCloseVerified:true,ipoRuleVerified:false},side:'买入',quantity:100,price:100,now});
   const verified=validateOrder({stock:{...shStock,requireVerifiedIpoStatus:true,ipoRuleVerified:true,ipoListingDate:'2000-01-01'},side:'买入',quantity:100,price:100,now});
-  assert.equal(unknown.valid,true);
+  assert.equal(unknown.valid,false);
+  assert.match(unknown.reason,/IPO首五个交易日/);
   assert.equal(verified.valid,true);
 });
 
 
-test('unknown historical IPO dates do not block ordinary A-share trades inside the regular price band',()=>{
+test('unknown A-share IPO dates block orders regardless of whether price is inside the regular band',()=>{
   const stock={...shStock,requireVerifiedIpoStatus:true,requireVerifiedPreviousClose:true,prevCloseVerified:true,ipoRuleVerified:false,ipoListingDate:null,price:100};
   const inside=validateOrder({stock,side:'买入',quantity:100,price:100,now});
   const outside=validateOrder({stock:{...stock,price:111},side:'买入',quantity:100,price:111,now});
-  assert.equal(inside.valid,true);
+  assert.equal(inside.valid,false);
   assert.equal(outside.valid,false);
-  assert.match(outside.reason,/上市日期\/IPO首五个交易日状态尚未核验/);
+  assert.match(inside.reason,/IPO首五个交易日/);
 });
