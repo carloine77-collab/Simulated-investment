@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classifySecurity, getSellableQuantity, validateOrder, settlementDateFor
+  classifySecurity, getSellableQuantity, validateOrder, settlementDateFor, getDailyPriceLimitPct, getDailyPriceLimitBand
 } from './marketRules.js';
 
 const shStock = {symbol:'600519',market:'A股',exchange:'上交所',securityType:'EQUITY',lot:100};
@@ -112,4 +112,37 @@ test('orders without a positive quote are rejected', () => {
   const result=validateOrder({stock:shStock,side:'买入',quantity:100,price:0,now});
   assert.equal(result.valid,false);
   assert.match(result.reason,/有效成交价格/);
+});
+
+test('2026 official exchange holidays block order entry', () => {
+  const holiday=validateOrder({stock:shStock,side:'买入',quantity:100,price:100,now:new Date('2026-10-01T02:00:00.000Z')});
+  assert.equal(holiday.valid,false);
+  assert.match(holiday.reason,/休市/);
+});
+
+test('A-share price limits vary by board and ST status', () => {
+  assert.equal(getDailyPriceLimitPct({...shStock,name:'普通股'}),10);
+  assert.equal(getDailyPriceLimitPct({...shStock,symbol:'300750',displaySymbol:'300750'}),20);
+  assert.equal(getDailyPriceLimitPct({...shStock,exchangeCode:'BSE',symbol:'920001'}),30);
+  assert.equal(getDailyPriceLimitPct({...shStock,name:'*ST风险股'}),5);
+  assert.deepEqual(getDailyPriceLimitBand({...shStock,prevClose:100}),{pct:10,lower:90,upper:110});
+});
+
+test('A-share orders outside the daily price band are rejected', () => {
+  const result=validateOrder({stock:{...shStock,prevClose:100,price:100},side:'买入',quantity:100,price:111,orderType:'限价单',now});
+  assert.equal(result.valid,false);
+  assert.match(result.reason,/涨跌停/);
+});
+
+test('A-share settlement skips the 2026 Spring Festival holiday', () => {
+  const holidayEve=new Date('2026-02-13T02:00:00.000Z');
+  assert.equal(settlementDateFor(shStock,holidayEve),'2026-02-24');
+});
+
+test('US early close on 2026-11-27 ends continuous trading at 13:00 ET', () => {
+  const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1};
+  const before=validateOrder({stock:us,side:'买入',quantity:1,price:200,now:new Date('2026-11-27T17:00:00.000Z')});
+  const after=validateOrder({stock:us,side:'买入',quantity:1,price:200,now:new Date('2026-11-27T18:30:00.000Z')});
+  assert.equal(before.valid,true);
+  assert.equal(after.valid,false);
 });
