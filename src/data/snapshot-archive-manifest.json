@@ -1,5 +1,16 @@
 {
   "schemaVersion": 1,
-  "archives": [],
+  "archives": [
+    {
+      "snapshotId": "initial-empty-2026-11-30",
+      "path": "src/data/snapshots/2026-11-30__initial-empty.json",
+      "marketDate": null,
+      "updatedAt": null,
+      "source": null,
+      "quoteCount": 0,
+      "archivedAt": "2026-12-01T14:33:30.000Z",
+      "note": "首份真实行情导入前的空快照基线；仅用于审计数据迁移前状态。"
+    }
+  ],
   "policy": "每次更新 market-snapshot.json 前，先将上一份完整快照复制到 src/data/snapshots/{snapshotId}.json，并在此登记路径、交易所行情日期、采集时间、来源和覆盖数量。不得覆盖已有归档。"
 }
