@@ -26,7 +26,7 @@ export function executeSimulationTrade({
 
   const securityId = stock.id || stock.securityId || (stock.exchangeCode ? stock.exchangeCode + ':' + stock.symbol : null);
   if (!securityId) return { ok: false, reason: '证券唯一标识缺失，已阻止模拟交易。' };
-  const current = account.positions.find(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol));
+  const current = account.positions.find(p => (p.securityId || p.id) === securityId);
   const qty = Number(quantity);
   const requestedPrice = orderType === '限价单' ? Number(limitPrice) : Number(stock.price);
   const reservedSellQty=(account.orders||[]).filter(order=>order.securityId===securityId&&order.side==='卖出').reduce((sum,order)=>sum+(Number(order.qty)||0),0);
@@ -95,7 +95,7 @@ export function executeSimulationTrade({
       fxRateDate: fxData.rateDates?.[currency] || fxData.date || null
     };
     const positions = current
-      ? account.positions.map(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol) ? {
+      ? account.positions.map(p => (p.securityId || p.id) === securityId ? {
           ...p,
           avg: (p.avg * p.qty + price * qty + fee) / (p.qty + qty),
           costBasisCNY: addPositionCostBasisCNY(p, notional + fee, fxRateToCNY),
