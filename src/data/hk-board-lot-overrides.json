@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-13",
+  "source": "Stock Compass board-lot reference compiled from HKEX List of Securities",
+  "sourceUrl": "https://stock-compass.app/en/guides/hong-kong-stock-board-lots-position-size",
+  "limitations": [
+    "仅覆盖本次实际导入行情的四只港股；其余港股仍保持不可交易，直至逐证券核实每手股数。",
+    "交易所可调整每手股数；下一次行情更新时应重新核对。"
+  ],
+  "overrides": {
+    "HKEX:00700": {
+      "lot": 100,
+      "lotVerified": true,
+      "lotSource": "HKEX board-lot reference via Stock Compass",
+      "lotAsOf": "2026-11-13"
+    },
+    "HKEX:09988": {
+      "lot": 100,
+      "lotVerified": true,
+      "lotSource": "HKEX board-lot reference via Stock Compass",
+      "lotAsOf": "2026-11-13"
+    },
+    "HKEX:03690": {
+      "lot": 100,
+      "lotVerified": true,
+      "lotSource": "HKEX board-lot reference via Stock Compass",
+      "lotAsOf": "2026-11-13"
+    },
+    "HKEX:01810": {
+      "lot": 200,
+      "lotVerified": true,
+      "lotSource": "HKEX board-lot reference via Stock Compass",
+      "lotAsOf": "2026-11-13"
+    }
+  }
+}
