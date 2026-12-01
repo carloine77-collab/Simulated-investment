@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classifySecurity, getSellableQuantity, validateOrder, settlementDateFor, getDailyPriceLimitPct, getDailyPriceLimitBand
+  classifySecurity, getSellableQuantity, validateOrder, settlementDateFor, getDailyPriceLimitPct, getDailyPriceLimitBand, getPriceTick
 } from './marketRules.js';
 
 const shStock = {symbol:'600519',market:'A股',exchange:'上交所',exchangeCode:'SSE',securityType:'EQUITY',lot:100,prevClose:100,price:100};
@@ -145,4 +145,18 @@ test('US early close on 2026-11-27 ends continuous trading at 13:00 ET', () => {
   const after=validateOrder({stock:us,side:'买入',quantity:1,price:200,now:new Date('2026-11-27T18:30:00.000Z')});
   assert.equal(before.valid,true);
   assert.equal(after.valid,false);
+});
+
+test('Hong Kong tick size changes with the share price band', () => {
+  const hk={market:'港股',currency:'HKD'};
+  assert.equal(getPriceTick(hk,0.2),0.001);
+  assert.equal(getPriceTick(hk,0.4),0.005);
+  assert.equal(getPriceTick(hk,15),0.02);
+  assert.equal(getPriceTick(hk,80),0.05);
+  assert.equal(getPriceTick(hk,250),0.2);
+});
+
+test('US equity limit prices use the one-cent minimum increment', () => {
+  const us={market:'美股',symbol:'AAPL',securityType:'EQUITY'};
+  assert.equal(getPriceTick(us,200),0.01);
 });
