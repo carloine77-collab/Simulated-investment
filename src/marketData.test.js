@@ -7,7 +7,7 @@ import {
 
 test('security master covers the three markets and keeps exchange-qualified identifiers', () => {
   assert.equal(SECURITY_MASTER.length, 15541);
-  assert.equal(SECURITY_MASTER.filter(s => s.market === 'A股').length, 4962);
+  assert.equal(SECURITY_MASTER.filter(s => s.market === 'A股').length, 4963);
   assert.equal(SECURITY_MASTER.filter(s => s.market === '港股').length, 3211);
   assert.equal(SECURITY_MASTER.filter(s => s.market === '美股').length, 7367);
   assert.equal(new Set(SECURITY_MASTER.map(s => s.id)).size, SECURITY_MASTER.length);
