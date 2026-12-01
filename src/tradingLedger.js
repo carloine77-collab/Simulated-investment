@@ -45,7 +45,7 @@ export function calculateTradeFees({ stock, side, notional, settings = DEFAULT_F
 }
 
 export function getPendingSettlementTotal(account) {
-  return (account?.pendingSettlements || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  return (account?.pendingSettlements || []).filter(item=>item.cashCredited!==true).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 }
 
 export function releaseMaturedSettlements(account, now = new Date()) {
@@ -62,7 +62,7 @@ export function releaseMaturedSettlements(account, now = new Date()) {
   }
   if (!ready.length) return account;
   const cash = { ...account.cash };
-  for (const item of ready) cash[item.currency] = (Number(cash[item.currency]) || 0) + Number(item.amount);
+  for (const item of ready) if(item.cashCredited!==true) cash[item.currency] = (Number(cash[item.currency]) || 0) + Number(item.amount);
   return {
     ...account,
     cash,
