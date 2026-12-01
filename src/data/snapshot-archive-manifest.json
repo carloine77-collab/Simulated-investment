@@ -40,6 +40,16 @@
       "quoteCount": 68,
       "archivedAt": "2026-12-01T15:02:04.599Z",
       "note": "修正A股逐证券时点前的68只行情快照，保留用于审计。"
+    },
+    {
+      "snapshotId": "manual-2026-12-01-r4",
+      "path": "src/data/snapshots/2026-12-01__manual-2026-12-01-r4.json",
+      "marketDate": "2026-12-01",
+      "updatedAt": "2026-12-01T15:01:47.354Z",
+      "source": "Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / Yahoo Finance",
+      "quoteCount": 68,
+      "archivedAt": "2026-12-01T15:03:00.289Z",
+      "note": "修正A股报价时点后的68只公开报价快照。"
     }
   ],
   "policy": "每次更新 market-snapshot.json 前，先将上一份完整快照复制到 src/data/snapshots/{snapshotId}.json，并在此登记路径、交易所行情日期、采集时间、来源和覆盖数量。不得覆盖已有归档。"
