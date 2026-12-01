@@ -82,8 +82,8 @@ export function getInitialStocks(now = new Date()) {
       priceLimitPct: quote?.priceLimitPct ?? security.priceLimitPct ?? null,
       priceLimitExempt: quote?.priceLimitExempt === true,
       quoteError: quote?.validationError || '',
-      orderBook: quote?.orderBook && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market}).valid ? quote.orderBook : null,
-      orderBookStatus: quote?.orderBook ? validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market}) : { valid:false, errors:['尚无真实盘口快照'] },
+      orderBook: quote?.orderBook && Date.parse(quote.orderBook.retrievedAt)<=Date.parse(quote.retrievedAt)+5_000 && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market}).valid ? quote.orderBook : null,
+      orderBookStatus: quote?.orderBook ? (Date.parse(quote.orderBook.retrievedAt)>Date.parse(quote.retrievedAt)+5_000 ? {valid:false,errors:['盘口采集时间晚于证券行情快照']} : validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market})) : { valid:false, errors:['尚无真实盘口快照'] },
       requireMarketControlVerification: ['港股','美股'].includes(currentSecurity.market),
       requireVerifiedPreviousClose: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
       prevCloseVerified: quote?.prevCloseVerified === true || currentSecurity.prevCloseVerified === true,
@@ -106,7 +106,7 @@ export function getSnapshotStatus(now = new Date()) {
   const marketDates = valid.map(q => q.marketDate).filter(Boolean).sort();
   const retrievalTimes = valid.map(q => q.retrievedAt).filter(Boolean).sort();
   const sources = [...new Set(valid.map(q => q.source).filter(Boolean))];
-  const depthCount=valid.filter(q=>q.orderBook&&validateOrderBook(q.orderBook,now,undefined,{securityId:q.id,market:q.market}).valid).length;
+  const depthCount=valid.filter(q=>q.orderBook&&Date.parse(q.orderBook.retrievedAt)<=Date.parse(q.retrievedAt)+5_000&&validateOrderBook(q.orderBook,now,undefined,{securityId:q.id,market:q.market}).valid).length;
   const vcmVerifiedCount=valid.filter(q=>q.market==='港股'&&q.vcm?.ruleVerified===true&&typeof q.vcm?.applicable==='boolean'&&Number.isFinite(Date.parse(q.vcm?.retrievedAt))&&now.getTime()-Date.parse(q.vcm.retrievedAt)<=30_000).length;
   const luldVerifiedCount=valid.filter(q=>q.market==='美股'&&q.luld?.ruleVerified===true&&['normal','banded','paused'].includes(q.luld?.status)&&Number.isFinite(Date.parse(q.luld?.retrievedAt))&&now.getTime()-Date.parse(q.luld.retrievedAt)<=30_000).length;
   const ipoVerifiedCount=IPO_SECURITIES.filter(s=>s.market==='A股'&&s.ipoRuleVerified===true&&s.listingDate).length;
