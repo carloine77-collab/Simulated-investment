@@ -21,10 +21,11 @@ export function executeSimulationTrade({
     return { ok: false, reason: '当前没有有效成交报价，已阻止模拟成交。' };
   }
   if (stock.quoteMode === 'stale') return { ok: false, reason: '当前证券报价已过期，已阻止模拟成交。' };
-  if (stock.quoteMode === 'snapshot' && !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh) return { ok: false, reason: '行情快照缺少有效逐证券采集时间或已超过有效期，已阻止模拟成交。' };
+  if (stock.quoteMode === 'snapshot' && (!stock.quoteSource || !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh)) return { ok: false, reason: '行情快照缺少有效逐证券来源/采集时间或已超过有效期，已阻止模拟成交。' };
   if (stock.quoteMode !== 'snapshot') return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先在聊天中更新行情。' };
 
-  const securityId = stock.id || stock.securityId || (stock.exchangeCode ? stock.exchangeCode + ':' + stock.symbol : stock.symbol);
+  const securityId = stock.id || stock.securityId || (stock.exchangeCode ? stock.exchangeCode + ':' + stock.symbol : null);
+  if (!securityId) return { ok: false, reason: '证券唯一标识缺失，已阻止模拟交易。' };
   const current = account.positions.find(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol));
   const qty = Number(quantity);
   const requestedPrice = orderType === '限价单' ? Number(limitPrice) : Number(stock.price);
