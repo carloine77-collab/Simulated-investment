@@ -145,3 +145,15 @@ test('verified IPO listing date controls the first five A-share trading-day exem
   assert.equal(sixth.ipoFirstFiveTradingDays,false);
   assert.equal(sixth.tradable,true);
 });
+
+
+test('expanded snapshot passes identity validation while reporting absent depth and control feeds',()=>{
+  const status=getSnapshotStatus(new Date('2026-12-01T15:00:00.000Z'));
+  const validation=validateMarketSnapshot(MARKET_SNAPSHOT);
+  assert.equal(validation.valid,true);
+  assert.equal(status.depthCount,0);
+  assert.equal(status.vcmVerifiedCount,0);
+  assert.equal(status.luldVerifiedCount,0);
+  assert.equal(status.ipoVerifiedCount,1);
+  assert.equal(status.ipoStatusUnverifiedCount,4962);
+});
