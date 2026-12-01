@@ -8,7 +8,7 @@ const resolveId = (value, record = {}) => { if (securityById.has(value)) return 
 export const FALLBACK_FX = {CNY:1,HKD:0.91,USD:7.12};
 export const starter = {
   cash:{CNY:100000,HKD:0,USD:0},pendingSettlements:[],settlementHistory:[],feeSettings:DEFAULT_FEE_SETTINGS,positions:[],orders:[],trades:[],
-  watchlist:['SSE:600519','HKEX:00005','NASDAQ:AAPL','NASDAQ:NVDA'],initialBase:100000,createdAt:new Date().toISOString()
+  watchlist:['SSE:600519','HKEX:00700','NASDAQ:AAPL','NASDAQ:NVDA'],initialBase:100000,createdAt:new Date().toISOString()
 };
 export function normalizeAccount(value){
   if(!value||typeof value!=='object'||!value.cash||typeof value.cash!=='object')throw new Error('账户备份缺少现金账本');
