@@ -20,6 +20,10 @@ function executeDepthSimulationTrade({ account, stock, side, quantity, orderType
   const reservedSellQty=(account.orders||[]).filter(order=>order.securityId===securityId&&order.side==='卖出').reduce((sum,order)=>sum+(Number(order.remainingQty??order.qty)||0),0);
   if(side==='卖出' && qty+reservedSellQty>validation.sellableQty) return {ok:false,reason:'已有未成交卖出委托占用可卖数量；当前可用委托数量为 '+Math.max(0,validation.sellableQty-reservedSellQty)+' 股。'};
   const bookFill = walkOrderBook({book:stock.orderBook,side,quantity:qty,limitPrice:orderType==='限价单'?requestedPrice:null});
+  for (const fill of bookFill.fills) {
+    const levelCheck=validateOrder({stock:{...stock,price:fill.price,partialFillExecution:true},side,quantity:fill.quantity,price:fill.price,orderType:'市价单',position:current,now});
+    if (!levelCheck.valid) return {ok:false,reason:'盘口第'+fill.level+'档价格未通过交易规则校验：'+levelCheck.reason};
+  }
   if (orderType !== '限价单' && bookFill.quantity <= 0) return {ok:false,reason:'五档盘口没有可成交对手盘，市价单未成交。'};
   const currency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
   const remaining = Math.max(0, qty-bookFill.quantity);
