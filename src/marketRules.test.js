@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classifySecurity, getSellableQuantity, validateOrder, settlementDateFor, getDailyPriceLimitPct, getDailyPriceLimitBand, getPriceTick
+  classifySecurity, getSellableQuantity, validateOrder, settlementDateFor, getDailyPriceLimitPct, getDailyPriceLimitBand, getPriceTick, getMarketSession
 } from './marketRules.js';
 
 const shStock = {symbol:'600519',market:'A股',exchange:'上交所',exchangeCode:'SSE',securityType:'EQUITY',lot:100,prevClose:100,price:100};
@@ -161,4 +161,41 @@ test('Hong Kong tick size changes with the share price band', () => {
 test('US equity limit prices use the one-cent minimum increment', () => {
   const us={market:'美股',symbol:'AAPL',securityType:'EQUITY'};
   assert.equal(getPriceTick(us,200),0.01);
+});
+
+
+test('verified A-share IPO first five trading days are exempt from daily price limits', () => {
+  const ipo={...shStock,price:150,prevClose:100,ipoFirstFiveTradingDays:true,ipoRuleVerified:true};
+  const allowed=validateOrder({stock:ipo,side:'买入',quantity:100,price:150,now});
+  const unverified=validateOrder({stock:{...ipo,ipoRuleVerified:false},side:'买入',quantity:100,price:150,now});
+  assert.equal(allowed.valid,true);
+  assert.equal(unverified.valid,false);
+  assert.match(unverified.reason,/涨跌停/);
+});
+
+test('Hong Kong VCM dynamic band is enforced only with verified instrument metadata', () => {
+  const hk={symbol:'00700',displaySymbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true,price:100,vcm:{applicable:true,monitoring:true,referencePrice5mAgo:100,thresholdPct:10,ruleVerified:true}};
+  const outside=validateOrder({stock:hk,side:'买入',quantity:100,price:111,now});
+  const inside=validateOrder({stock:hk,side:'买入',quantity:100,price:109,now});
+  assert.equal(outside.valid,false);
+  assert.match(outside.reason,/VCM/);
+  assert.equal(inside.valid,true);
+});
+
+test('US LULD pause and verified dynamic price bands are enforced', () => {
+  const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,luld:{status:'banded',lowerBand:95,upperBand:105,ruleVerified:true}};
+  const outside=validateOrder({stock:us,side:'买入',quantity:1,price:106,now:new Date('2026-11-30T16:00:00Z')});
+  const inside=validateOrder({stock:us,side:'买入',quantity:1,price:104,now:new Date('2026-11-30T16:00:00Z')});
+  const paused=validateOrder({stock:{...us,luld:{status:'paused'}},side:'买入',quantity:1,price:100,now:new Date('2026-11-30T16:00:00Z')});
+  assert.equal(outside.valid,false);
+  assert.match(outside.reason,/LULD/);
+  assert.equal(inside.valid,true);
+  assert.match(paused.reason,/暂停/);
+});
+
+test('unknown calendar years fail closed instead of assuming weekday trading', () => {
+  const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100};
+  const result=getMarketSession(us,new Date('2027-01-04T16:00:00Z'));
+  assert.equal(result.isOpen,false);
+  assert.equal(result.label,'交易日历未覆盖');
 });
