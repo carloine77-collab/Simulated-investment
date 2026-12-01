@@ -4,10 +4,10 @@ import { executeSimulationTrade } from './tradingEngine.js';
 
 const now = new Date('2026-11-30T02:00:00.000Z'); // Monday, 10:00 Shanghai
 const stock = {
-  symbol:'600519', displaySymbol:'600519', name:'贵州茅台',
+  id:'SSE:600519', exchangeCode:'SSE', symbol:'600519', displaySymbol:'600519', name:'贵州茅台',
   market:'A股', currency:'CNY', exchange:'上交所',
   securityType:'EQUITY', lot:100, lotVerified:true, tickSize:0.01,
-  price:100, quoteMode:'snapshot', quoteMarketDate:'2026-11-30', quoteRetrievedAt:'2026-11-30T01:59:00.000Z', quoteFresh:true
+  price:100, quoteMode:'snapshot', quoteMarketDate:'2026-11-30', quoteRetrievedAt:'2026-11-30T01:59:00.000Z', quoteFresh:true, quoteSource:'公开行情'
 };
 const account = () => ({
   cash:{CNY:100000,HKD:0,USD:0}, positions:[], orders:[], trades:[],
@@ -75,4 +75,14 @@ test('trading engine independently rejects snapshot quotes older than the freshn
   assert.equal(result.ok,false);
   assert.match(result.reason,/有效期|过期/);
   assert.equal(before.cash.CNY,100000);
+});
+
+test('trading engine requires an exchange-qualified security ID and quote source', () => {
+  const before=account();
+  const noId=executeSimulationTrade({account:before,stock:{...stock,id:undefined,exchangeCode:undefined},side:'买入',quantity:100,now});
+  assert.equal(noId.ok,false);
+  assert.match(noId.reason,/唯一标识/);
+  const noSource=executeSimulationTrade({account:before,stock:{...stock,quoteSource:''},side:'买入',quantity:100,now});
+  assert.equal(noSource.ok,false);
+  assert.match(noSource.reason,/来源/);
 });
