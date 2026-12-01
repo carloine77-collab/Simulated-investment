@@ -110,7 +110,19 @@ function App(){
     return ()=>{active=false;clearInterval(timer);};
   },[]);
   const FX={...FALLBACK_FX,...(fxData.rates||{})};
-  useEffect(()=>{const result=matchPendingLimitOrders({account,stocks,fxRates:FX,fxData,now:new Date()});if(result.account!==account){setAccount(result.account);if(result.filled)flash('新行情触发 '+result.filled+' 笔限价委托，已按快照价格模拟成交。');}},[stocks]);
+  useEffect(()=>{
+    if(account.storageRecoveryRequired)return;
+    let changed=false;
+    const positions=account.positions.map(position=>{
+      const quote=stocks.find(item=>item.id===(position.securityId||position.id));
+      if(!quote||!hasUsableSnapshotQuote(quote)||Number(position.last)===Number(quote.price))return position;
+      changed=true;
+      return {...position,last:quote.price,markToMarketAt:quote.quoteRetrievedAt};
+    });
+    const markedAccount=changed?{...account,positions}:account;
+    const result=matchPendingLimitOrders({account:markedAccount,stocks,fxRates:FX,fxData,now:new Date()});
+    if(result.account!==account){setAccount(result.account);if(result.filled)flash('新行情触发 '+result.filled+' 笔限价委托，已按快照价格模拟成交。');}
+  },[stocks]);
   const positionsValue=account.positions.reduce((sum,p)=>sum+p.qty*p.last*FX[p.currency],0);
   const cashBalanceValue=Object.entries(account.cash).reduce((sum,[c,v])=>sum+v*FX[c],0);
   const reservedCashValue=Object.entries(account.reservedCash||{}).reduce((sum,[c,v])=>sum+(Number(v)||0)*FX[c],0);
