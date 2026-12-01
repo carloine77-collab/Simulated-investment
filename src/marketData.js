@@ -22,10 +22,25 @@ for (const quote of snapshot.quotes || []) {
   }
 }
 
-export function getInitialStocks() {
+export const QUOTE_MAX_AGE_MS = { 'A股': 72 * 60 * 60 * 1000, '港股': 72 * 60 * 60 * 1000, '美股': 72 * 60 * 60 * 1000 };
+
+export function getQuoteFreshness(quote, now = new Date()) {
+  if (!quote || !quote.retrievedAt || !quote.marketDate) return { fresh: false, reason: '缺少逐证券采集时间或交易日' };
+  const retrievedAt = Date.parse(quote.retrievedAt);
+  const marketDate = Date.parse(quote.marketDate + 'T00:00:00Z');
+  if (!Number.isFinite(retrievedAt) || !Number.isFinite(marketDate)) return { fresh: false, reason: '行情时间格式无效' };
+  const age = now.getTime() - retrievedAt;
+  if (age < -5 * 60 * 1000) return { fresh: false, reason: '采集时间位于未来' };
+  const maxAge = QUOTE_MAX_AGE_MS[quote.market] || 72 * 60 * 60 * 1000;
+  if (age > maxAge) return { fresh: false, reason: '行情采集时间超过有效期' };
+  if (now.getTime() - marketDate > maxAge + 24 * 60 * 60 * 1000) return { fresh: false, reason: '交易所行情日期过旧' };
+  return { fresh: true, ageMs: age, reason: '' };
+}
+
+export function getInitialStocks(now = new Date()) {
   return SECURITY_MASTER.map(security => {
     const quote = quoteById.get(security.id);
-    const validPrice = Number.isFinite(Number(quote?.price)) && Number(quote.price) > 0;
+    const validPrice = Number.isFinite(Number(quote?.price)) && Number(quote.price) > 0;\n    const freshness = getQuoteFreshness(quote, now);\n    const quoteValid = validPrice && validateMarketSnapshot({ quotes: [quote] }).valid;\n    const quoteFresh = quoteValid && freshness.fresh;
     return {
       ...security,
       price: validPrice ? Number(quote.price) : 0,
@@ -37,28 +52,28 @@ export function getInitialStocks() {
       high: quote?.high != null && Number.isFinite(Number(quote.high)) ? Number(quote.high) : null,
       low: quote?.low != null && Number.isFinite(Number(quote.low)) ? Number(quote.low) : null,
       history: Array.isArray(quote?.history) ? quote.history : [],
-      quoteMode: validPrice ? 'snapshot' : 'missing',
+      quoteMode: quoteValid ? (quoteFresh ? 'snapshot' : 'stale') : 'missing',\n      quoteFresh,\n      quoteStaleReason: quoteValid ? freshness.reason : '',
       quoteMarketDate: quote?.marketDate || snapshot.marketDate || null,
       quoteMarketTime: quote?.marketTime || null,
-      quoteRetrievedAt: quote?.retrievedAt || snapshot.updatedAt || null,
-      quoteSource: quote?.source || snapshot.source || '尚未采集',
+      quoteRetrievedAt: quote?.retrievedAt || null,
+      quoteSource: quote?.source || '尚未采集',
       quoteError: quote?.validationError || ''
     };
   });
 }
 
-export function getSnapshotStatus() {
+export function getSnapshotStatus(now = new Date()) {
   const quotes = snapshot.quotes || [];
-  const valid = [...quoteById.values()];
+  const valid = [...quoteById.values()];\n  const securitiesByMarket = Object.groupBy ? Object.groupBy(SECURITY_MASTER, s => s.market) : SECURITY_MASTER.reduce((o,s)=>((o[s.market] ||= []).push(s),o),{});\n  const freshQuotes = valid.filter(q => getQuoteFreshness(q, now).fresh);\n  const staleQuotes = valid.filter(q => !getQuoteFreshness(q, now).fresh);\n  const marketUpdates = Object.fromEntries(['A股','港股','美股'].map(market => { const rows=valid.filter(q=>q.market===market); const fresh=rows.filter(q=>getQuoteFreshness(q,now).fresh); const times=rows.map(q=>q.retrievedAt).filter(Boolean).sort(); return [market,{total:securitiesByMarket[market]?.length||0,quoteCount:rows.length,freshCount:fresh.length,staleCount:rows.length-fresh.length,missingCount:Math.max(0,(securitiesByMarket[market]?.length||0)-rows.length),latestRetrievedAt:times.at(-1)||null,latestMarketDate:rows.map(q=>q.marketDate).filter(Boolean).sort().at(-1)||null,sources:[...new Set(rows.map(q=>q.source).filter(Boolean))]}]; }));
   const marketDates = valid.map(q => q.marketDate).filter(Boolean).sort();
   const retrievalTimes = valid.map(q => q.retrievedAt).filter(Boolean).sort();
   const sources = [...new Set(valid.map(q => q.source).filter(Boolean))];
   return {
-    mode: valid.length ? 'snapshot' : 'missing',
+    mode: freshQuotes.length ? 'snapshot' : 'missing',\n    freshQuoteCount: freshQuotes.length,\n    staleQuoteCount: staleQuotes.length,\n    missingQuoteCount: Math.max(0, SECURITY_MASTER.length - valid.length),\n    marketUpdates,\n    missingQuoteIds: SECURITY_MASTER.filter(s => !quoteById.has(s.id)).map(s => s.id),\n    staleQuoteIds: staleQuotes.map(q => q.id),
     updatedAt: snapshot.updatedAt || retrievalTimes.at(-1) || null,
     marketDate: snapshot.marketDate || marketDates.at(-1) || null,
     source: snapshot.source || (sources.length === 1 ? sources[0] : sources.length ? '多来源（' + sources.length + '）' : '尚未采集'),
-    quoteCount: valid.length,
+    quoteCount: freshQuotes.length,\n    validatedQuoteCount: valid.length,
     totalCount: SECURITY_MASTER.length,
     masterUpdatedAt: masterManifest.updatedAt,
     masterSource: masterManifest.sourceName,
@@ -107,18 +122,18 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
     if (id) seen.add(id);
     if (id && !ids.has(id)) errors.push('行情对应的证券主键不在主数据库：' + id);
     const security = id ? securityById.get(id) : null;
-    if (security && row.symbol && row.symbol !== security.symbol) errors.push('证券代码与主数据库不一致：' + id);
-    if (security && row.market && row.market !== security.market) errors.push('证券市场与主数据库不一致：' + id);
-    if (security && row.currency && row.currency !== security.currency) errors.push('计价货币与主数据库不一致：' + id);
+    if (security && row.symbol !== security.symbol) errors.push('证券代码与主数据库不一致：' + id);
+    if (security && row.market !== security.market) errors.push('证券市场与主数据库不一致：' + id);
+    if (security && row.currency !== security.currency) errors.push('计价货币与主数据库不一致：' + id);
     if (!Number.isFinite(Number(row.price)) || Number(row.price) <= 0) errors.push('无效价格：' + String(id || row.symbol || '空值'));
     for (const field of ['changePercent','prevClose','open','high','low','volume','turnover']) {
       if (row[field] != null && (!Number.isFinite(Number(row[field])) || (['volume','turnover'].includes(field) && Number(row[field]) < 0))) {
         errors.push('无效行情字段 ' + field + '：' + String(id || row.symbol || '空值'));
       }
     }
-    if (!row.source) errors.push('缺少逐证券行情来源：' + String(id || row.symbol || '空值'));
+    if (!row.source) errors.push('缺少逐证券行情来源：' + String(id || row.symbol || '空值'));\n    if (!row.market || !row.currency) errors.push('缺少证券市场或计价货币：' + String(id || row.symbol || '空值'));\n    if (!row.retrievedAt || Number.isNaN(Date.parse(row.retrievedAt))) errors.push('缺少或无效的逐证券采集时间：' + String(id || row.symbol || '空值'));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(row.marketDate || ''))) errors.push('缺少或无效的交易所行情日期：' + String(id || row.symbol || '空值'));
-    if (row.retrievedAt && Number.isNaN(Date.parse(row.retrievedAt))) errors.push('无效的本地采集时间：' + String(id || row.symbol || '空值'));
+    if (row.open != null && row.high != null && row.low != null && (Number(row.high) < Number(row.low) || Number(row.high) < Number(row.open) || Number(row.low) > Number(row.open) || Number(row.high) < Number(row.price) || Number(row.low) > Number(row.price))) errors.push('OHLC 高低价关系异常：' + String(id || row.symbol || '空值'));\n    if (row.prevClose != null && Number(row.prevClose) > 0 && row.changePercent != null) { const implied=(Number(row.price)/Number(row.prevClose)-1)*100; if (Math.abs(implied-Number(row.changePercent))>2) errors.push('价格与涨跌幅偏差异常：' + String(id || row.symbol || '空值')); }
   }
   return { valid: errors.length === 0, errors, quoteCount: rows.length };
 }
