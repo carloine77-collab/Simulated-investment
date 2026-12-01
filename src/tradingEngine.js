@@ -8,6 +8,7 @@ import { getQuoteFreshness } from './marketData.js';
 import { validateOrderBook, walkOrderBook, estimateQueueAhead, consumeTradeQueue } from './orderBook.js';
 
 function executeDepthSimulationTrade({ account, stock, side, quantity, orderType, limitPrice, fxRates, fxData, now }) {
+  const tradeNow=stock.executionTime?new Date(stock.executionTime):now;
   const bookCheck = validateOrderBook(stock.orderBook, now, undefined, {securityId:stock.id||stock.securityId,market:stock.market});
   if (!bookCheck.valid) return { ok:false, reason:'五档盘口不可用于撮合：'+bookCheck.errors.join('；')+'。' };
   const securityId = stock.id || stock.securityId;
