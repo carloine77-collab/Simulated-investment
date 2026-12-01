@@ -99,21 +99,38 @@ export function marketDate(date = new Date(), market = 'A股') {
   return p.year + '-' + p.month + '-' + p.day;
 }
 
-function addBusinessDays(dateString, days) {
+const MARKET_HOLIDAYS = {
+  'A股': new Set(['2026-01-01','2026-01-02','2026-02-16','2026-02-17','2026-02-18','2026-02-19','2026-02-20','2026-02-23','2026-04-06','2026-05-01','2026-05-04','2026-05-05','2026-06-19','2026-09-25','2026-10-01','2026-10-02','2026-10-05','2026-10-06','2026-10-07']),
+  '港股': new Set(['2026-01-01','2026-02-17','2026-02-18','2026-02-19','2026-04-03','2026-04-06','2026-04-07','2026-05-01','2026-05-25','2026-06-19','2026-07-01','2026-10-01','2026-10-19','2026-12-25']),
+  '美股': new Set(['2026-01-01','2026-01-19','2026-02-16','2026-04-03','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-11-26','2026-12-25'])
+};
+const MARKET_HALF_DAYS = {
+  '港股': new Set(['2026-02-16','2026-12-24','2026-12-31']),
+  '美股': new Set(['2026-11-27','2026-12-24'])
+};
+
+function isMarketBusinessDay(dateString, market) {
+  const [year,month,day]=dateString.split('-').map(Number);
+  const weekday=new Date(Date.UTC(year,month-1,day,12)).getUTCDay();
+  if(weekday===0||weekday===6)return false;
+  return !(MARKET_HOLIDAYS[market]?.has(dateString));
+}
+
+function addBusinessDays(dateString, days, market='A股') {
   const [year, month, day] = dateString.split('-').map(Number);
   const cursor = new Date(Date.UTC(year, month - 1, day, 12));
   let remaining = days;
   while (remaining > 0) {
     cursor.setUTCDate(cursor.getUTCDate() + 1);
-    const weekday = cursor.getUTCDay();
-    if (weekday !== 0 && weekday !== 6) remaining -= 1;
+    const key=cursor.toISOString().slice(0,10);
+    if (isMarketBusinessDay(key,market)) remaining -= 1;
   }
   return cursor.toISOString().slice(0, 10);
 }
 
 export function settlementDateFor(stock, tradeTime = new Date()) {
   const profile = classifySecurity(stock);
-  return addBusinessDays(marketDate(tradeTime, profile.market), profile.settlementDays);
+  return addBusinessDays(marketDate(tradeTime, profile.market), profile.settlementDays, profile.market);
 }
 
 function lotIsSettled(lot, profile, now) {
@@ -121,7 +138,7 @@ function lotIsSettled(lot, profile, now) {
   const acquired = new Date(lot.acquiredAt);
   if (Number.isNaN(acquired.getTime())) return false;
   const acquiredDate = marketDate(acquired, profile.market);
-  const eligibleDate = addBusinessDays(acquiredDate, profile.resaleDays);
+  const eligibleDate = addBusinessDays(acquiredDate, profile.resaleDays, profile.market);
   return marketDate(now, profile.market) >= eligibleDate;
 }
 
@@ -175,19 +192,42 @@ export function getMarketSession(stock, now = new Date()) {
   }).formatToParts(now);
   const values = Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
   const weekday = !['Sat','Sun'].includes(values.weekday);
+  const date = marketDate(now,profile.market);
+  if (!weekday) return { isOpen:false, timezone:zone, label:'休市', reason:'周末休市', date };
+  if (MARKET_HOLIDAYS[profile.market]?.has(date)) return { isOpen:false, timezone:zone, label:'节假日休市', reason:'交易所公布的 2026 年休市日', date };
   const minutes = Number(values.hour) * 60 + Number(values.minute);
   let windows = [];
-  if (profile.market === 'A股') windows = [[570, 690], [780, 897]];
-  if (profile.market === '港股') windows = [[570, 720], [780, 960]];
-  if (profile.market === '美股') windows = [[570, 960]];
-  const isOpen = weekday && windows.some(([start, end]) => minutes >= start && minutes < end);
+  if (profile.market === 'A股') windows = [[570,690],[780,897]];
+  if (profile.market === '港股') windows = MARKET_HALF_DAYS['港股'].has(date) ? [[570,720]] : [[570,720],[780,960]];
+  if (profile.market === '美股') windows = [[570,MARKET_HALF_DAYS['美股'].has(date)?780:960]];
+  const isOpen = windows.some(([start,end]) => minutes >= start && minutes < end);
   return {
-    isOpen,
-    timezone: zone,
-    label: isOpen ? '连续交易时段' : '非连续交易时段',
-    reason: weekday ? '当前时间不在连续交易时段' : '周末休市',
-    calendarNote: '仅按周末和常规时段判断；未接入交易所节假日、临时休市及停牌日历'
+    isOpen, timezone:zone, label:isOpen?'连续交易时段':'非连续交易时段',
+    reason:isOpen?'市场连续交易中':'当前时间不在该市场连续交易时段',
+    calendarNote: date.startsWith('2026-') ? '已加载 2026 年交易所节假日；未模拟临时停市及个股停牌' : '仅含 2026 年官方节假日；其他年份须更新交易日历',
+    date
   };
+}
+
+export function getDailyPriceLimitPct(stock={}) {
+  if (stock.market !== 'A股' || stock.priceLimitExempt === true) return null;
+  if (Number.isFinite(Number(stock.priceLimitPct)) && stock.priceLimitPct > 0) return Number(stock.priceLimitPct);
+  const code=String(stock.displaySymbol||stock.symbol||'').replace(/^\D+/,'');
+  const name=String(stock.name||'');
+  if (/^(\\*?ST|ST\\s)/i.test(name)) return 5;
+  if (stock.exchangeCode==='BSE' || /^(4|8|92)/.test(code)) return 30;
+  if (/^(300|301|688|689)/.test(code)) return 20;
+  if (['EQUITY','B_SHARE'].includes(normalizeType(stock.securityType))) return 10;
+  return null;
+}
+
+export function getDailyPriceLimitBand(stock={}, prevClose=stock.prevClose) {
+  const pct=getDailyPriceLimitPct(stock);
+  const previous=Number(prevClose);
+  if (pct==null || !Number.isFinite(previous) || previous<=0) return null;
+  const tick=Number(stock.tickSize)>0?Number(stock.tickSize):0.01;
+  const round=value=>Math.round(value/tick)*tick;
+  return { pct, lower:round(previous*(1-pct/100)), upper:round(previous*(1+pct/100)) };
 }
 
 export function validateOrder({ stock, side, quantity, price, orderType = '市价单', position, now = new Date() }) {
@@ -204,6 +244,9 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   if (!profile.lotVerified && !legacyHKFullClose) return { valid: false, reason: '该证券交易单位尚未核实，暂不允许模拟成交；旧港股持仓仅允许一次性全部卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > sellableQty) return { valid: false, reason: '当前可卖数量为 ' + sellableQty + ' 股；未交收的买入证券不能卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > (Number(position?.qty) || 0)) return { valid: false, reason: '持仓数量不足。', profile, session, sellableQty };
+  const priceBand=getDailyPriceLimitBand(stock,stock.prevClose);
+  if(profile.market==='A股' && ['EQUITY','B_SHARE'].includes(profile.instrumentType) && stock.priceLimitExempt!==true && !priceBand) return { valid:false, reason:'缺少前收盘价，无法核验 A 股涨跌停价格范围。', profile, session, sellableQty };
+  if(priceBand && (Number(stock.price)<priceBand.lower-1e-8 || Number(stock.price)>priceBand.upper+1e-8 || px<priceBand.lower-1e-8 || px>priceBand.upper+1e-8)) return { valid:false, reason:'价格超出当日涨跌停范围 '+priceBand.lower.toFixed(2)+'—'+priceBand.upper.toFixed(2)+'。', profile, session, sellableQty };
   if (profile.market === 'A股' && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty && qty === (Number(position?.qty) || 0))) {
     return { valid: false, reason: 'A 股买入须按 100 股整数倍；卖出零股须一次性卖出全部已持有且可卖的余股。', profile, session, sellableQty };
   }
