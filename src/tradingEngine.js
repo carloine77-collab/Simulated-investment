@@ -90,6 +90,7 @@ export function executeSimulationTrade({
   if (stock.quoteMode === 'snapshot' && (!stock.quoteSource || !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh)) return { ok: false, reason: '行情快照缺少有效逐证券来源/采集时间或已超过有效期，已阻止模拟成交。' };
   if (stock.quoteMode !== 'snapshot') return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先在聊天中更新行情。' };
   if (stock.orderBook) return executeDepthSimulationTrade({account,stock,side,quantity,orderType,limitPrice,fxRates,fxData,now});
+  if (!stock.quoteMarketDate || marketDate(now,stock.market)!==stock.quoteMarketDate) return {ok:false,reason:'没有当日有效五档盘口时，只能在报价所属交易日按参考价模拟；请先更新该证券当日行情。'};
   const tradeNow=stock.executionTime?new Date(stock.executionTime):now;
 
   const securityId = stock.id || stock.securityId || (stock.exchangeCode ? stock.exchangeCode + ':' + stock.symbol : null);
