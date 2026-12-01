@@ -119,10 +119,10 @@ export function searchMarketStocks(keyword, options = {}) {
   return matches.slice(0, limit);
 }
 
-export function hasUsableSnapshotQuote(stock) {
-  return stock?.quoteMode === 'snapshot' &&
-    Number.isFinite(Number(stock.price)) && Number(stock.price) > 0 &&
-    Boolean(stock.quoteMarketDate || stock.quoteRetrievedAt) && Boolean(stock.quoteSource);
+export function hasUsableSnapshotQuote(stock, now = new Date()) {
+  if (stock?.quoteMode !== 'snapshot' || stock?.quoteFresh !== true) return false;
+  if (!Number.isFinite(Number(stock.price)) || Number(stock.price) <= 0 || !stock.quoteSource || !stock.quoteRetrievedAt || !stock.quoteMarketDate) return false;
+  return getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh;
 }
 
 export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTER) {
