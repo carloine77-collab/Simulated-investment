@@ -25,5 +25,6 @@ test('audit flags unknown listing status, unverified tradability and missing lot
   assert.equal(report.missingRequiredCount, 0);
   assert.equal(report.exchangeMismatchCount, 0);
   assert.equal(report.invalidOrUnverifiedLotCount, 1);
+  assert.equal(report.tradableLotConflictCount, 1);
   assert.equal(report.statusCounts.UNKNOWN, 1);
 });
