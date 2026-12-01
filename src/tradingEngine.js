@@ -104,7 +104,7 @@ export function executeSimulationTrade({
     (side === '买入' ? requestedPrice >= stock.price : requestedPrice <= stock.price);
   if (!marketable) {
     const currency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
-    const estimate=calculateTradeFees({stock:{...stock,securityType:validation.profile.instrumentType,feeShareQuantity:qty},side,notional:qty*requestedPrice,settings:account.feeSettings,tradeDate:now});
+    const estimate=calculateTradeFees({stock:{...stock,securityType:validation.profile.instrumentType,feeShareQuantity:qty},side,notional:qty*requestedPrice,settings:account.feeSettings,tradeDate:tradeNow});
     const reservedAmount=side==='买入'?qty*requestedPrice+estimate.total:0;
     const availableCash=(Number(account.cash?.[currency])||0)-(Number(account.reservedCash?.[currency])||0);
     if(side==='买入' && reservedAmount>availableCash) return {ok:false,reason:'可用现金不足；已有委托冻结资金 '+(Number(account.reservedCash?.[currency])||0).toFixed(2)+' '+currency+'。'};
@@ -127,7 +127,7 @@ export function executeSimulationTrade({
   const notional = qty * price;
   const feeBreakdown = calculateTradeFees({
     stock: { ...stock, securityType: validation.profile.instrumentType, feeShareQuantity: qty },
-    side, notional, settings: account.feeSettings, tradeDate: now
+    side, notional, settings: account.feeSettings, tradeDate: tradeNow
   });
   const fee = feeBreakdown.total;
   const currency = stock.currency || (stock.market === 'A股' ? 'CNY' : stock.market === '港股' ? 'HKD' : 'USD');
@@ -188,7 +188,7 @@ export function executeSimulationTrade({
   }
 
   if (!current) return { ok: false, reason: '没有可卖出的持仓。' };
-  const consumed = consumeSellableLots(current, qty, stock, now);
+  const consumed = consumeSellableLots(current, qty, stock, tradeNow);
   if (consumed.remainingUnconsumed > 0) {
     return { ok: false, reason: '可卖持仓批次不足，已阻止卖出。' };
   }
