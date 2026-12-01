@@ -36,7 +36,7 @@ function executeDepthSimulationTrade({ account, stock, side, quantity, orderType
     trade=nextAccount.trades?.[0]||null;
     if (trade) {
       const trades=[...nextAccount.trades];
-      trades[0]={...trade,orderType,limitPrice:orderType==='限价单'?requestedPrice:null,requestedQty:qty,unfilledQty:remaining,executionMode:'五档盘口逐档撮合',depthFills:bookFill.fills,midPrice:bookFill.midPrice,slippageBps:bookFill.slippageBps};
+      trades[0]={...trade,orderType,limitPrice:orderType==='限价单'?requestedPrice:null,requestedQty:qty,unfilledQty:remaining,executionMode:'五档盘口逐档撮合',status:'模拟成交（五档盘口逐档撮合）',depthFills:bookFill.fills,midPrice:bookFill.midPrice,slippageBps:bookFill.slippageBps};
       nextAccount={...nextAccount,trades};
     }
   }
@@ -261,7 +261,9 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
       const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:remainingReserve,queueAhead:queue.queueAhead,processedTradeIds:queue.processedTradeIds,status:'部分成交，继续排队'}:null;
       const nextReserved={CNY:0,HKD:0,USD:0,...(result.account.reservedCash||{})};
       const trades=[...result.account.trades];
-      if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:fillPrice,executionMode:'逐笔成交队列模拟',queueFills:queue.fills,requestedQty:totalRemaining,unfilledQty:residual};
+      const queueMid=(Number(quote.orderBook.bids[0].price)+Number(quote.orderBook.asks[0].price))/2;
+      const queueSlippage=queueMid>0?(order.side==='买入'?(fillPrice-queueMid):(queueMid-fillPrice))/queueMid*10000:null;
+      if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:fillPrice,executionMode:'逐笔成交队列模拟',status:'模拟成交（公开逐笔成交队列）',queueFills:queue.fills,requestedQty:totalRemaining,unfilledQty:residual,midPrice:queueMid,slippageBps:queueSlippage};
       next={...result.account,reservedCash:nextReserved,orders:residualOrder?[residualOrder,...(result.account.orders||[])]:result.account.orders,orderHistory:[{...order,qty:queue.filledQuantity,status:residual>0?'部分成交':'已成交',filledAt:now.toISOString(),fillPrice,queueFills:queue.fills},...(result.account.orderHistory||[])],trades};
       filled+=1;
       continue;
