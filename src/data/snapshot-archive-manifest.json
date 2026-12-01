@@ -110,6 +110,16 @@
       "quoteCount": 214,
       "archivedAt": "2026-12-01T15:38:02.231Z",
       "note": "补入48只美股收盘报价后的214条快照，保留用于审计。"
+    },
+    {
+      "snapshotId": "manual-2026-12-01-r11",
+      "path": "src/data/snapshots/2026-12-01__manual-2026-12-01-r11.json",
+      "marketDate": "2026-12-01",
+      "updatedAt": "2026-12-01T15:38:21.593Z",
+      "source": "Yahoo Finance / Investing.com / AASTOCKS / Twelve Data / 证券时报·数据宝 / 华盛通",
+      "quoteCount": 216,
+      "archivedAt": "2026-12-01T15:40:01.050Z",
+      "note": "当前已扩充到216条逐证券公开收盘/延迟行情的快照；未合成真实盘口，未核验的数据仍禁止交易。"
     }
   ],
   "policy": "每次更新 market-snapshot.json 前，先将上一份完整快照复制到 src/data/snapshots/{snapshotId}.json，并在此登记路径、交易所行情日期、采集时间、来源和覆盖数量。不得覆盖已有归档。"
