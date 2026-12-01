@@ -7,7 +7,7 @@ const stock = {
   symbol:'600519', displaySymbol:'600519', name:'贵州茅台',
   market:'A股', currency:'CNY', exchange:'上交所',
   securityType:'EQUITY', lot:100, lotVerified:true, tickSize:0.01,
-  price:100, quoteMode:'snapshot'
+  price:100, quoteMode:'snapshot', quoteMarketDate:'2026-11-30', quoteRetrievedAt:'2026-11-30T01:59:00.000Z', quoteFresh:true
 };
 const account = () => ({
   cash:{CNY:100000,HKD:0,USD:0}, positions:[], orders:[], trades:[],
@@ -63,4 +63,16 @@ test('insufficient cash rejects a trade atomically', () => {
   assert.match(result.reason,/现金余额不足/);
   assert.equal(before.cash.CNY,10);
   assert.equal(before.trades.length,0);
+});
+
+test('trading engine independently rejects snapshot quotes older than the freshness window', () => {
+  const before=account();
+  const result=executeSimulationTrade({
+    account:before,
+    stock:{...stock,quoteRetrievedAt:'2026-11-20T00:00:00.000Z',quoteMarketDate:'2026-11-20'},
+    side:'买入',quantity:100,now
+  });
+  assert.equal(result.ok,false);
+  assert.match(result.reason,/有效期|过期/);
+  assert.equal(before.cash.CNY,100000);
 });
