@@ -1,5 +1,5 @@
 import {
-  settlementDateFor, validateOrder, consumeSellableLots
+  settlementDateFor, validateOrder, consumeSellableLots, marketDate
 } from './marketRules.js';
 import {
   calculateTradeFees, addPositionCostBasisCNY, reducePositionCostBasisCNY
