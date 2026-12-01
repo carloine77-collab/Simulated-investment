@@ -11,7 +11,8 @@ test('security master covers the three markets and keeps exchange-qualified iden
   assert.equal(SECURITY_MASTER.filter(s => s.market === '港股').length, 3211);
   assert.equal(SECURITY_MASTER.filter(s => s.market === '美股').length, 7367);
   assert.equal(new Set(SECURITY_MASTER.map(s => s.id)).size, SECURITY_MASTER.length);
-  assert.ok(SECURITY_MASTER.every(s => s.listingStatus === 'LISTED'));
+  assert.ok(SECURITY_MASTER.filter(s => s.id !== 'SSE:688845').every(s => s.listingStatus === 'LISTED'));
+  assert.equal(SECURITY_MASTER.find(s => s.id === 'SSE:688845')?.listingStatus, 'UPCOMING');
   assert.equal(SECURITY_MASTER_META.updatedAt, '2026-11-28');
   assert.equal(SECURITY_MASTER_META.counts.total, SECURITY_MASTER.length);
 });
