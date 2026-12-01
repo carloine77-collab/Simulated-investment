@@ -20,7 +20,7 @@ import {
 
 const INITIAL_STOCKS = getInitialStocks();
 const INITIAL_QUOTE_STATUS = getSnapshotStatus();
-const SECURITY_AUDIT = auditSecurityMaster();
+const SECURITY_AUDIT = auditSecurityMaster(INITIAL_STOCKS);
 const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
 const pct = n => (n>0?'+':'')+Number(n||0).toFixed(2)+'%';
 const fmt = n => new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n||0);
