@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "snapshotId": "manual-2026-12-01-r8",
+  "snapshotId": "manual-2026-12-01-r9",
   "marketDate": "2026-12-01",
-  "updatedAt": "2026-12-01T15:30:31.224Z",
+  "updatedAt": "2026-12-01T15:34:01.062Z",
   "source": "Yahoo Finance / Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / 证券时报·数据宝",
-  "sourceNote": "在79只行情基础上，新增证券时报·数据宝发布的2026-12-01收盘换手率榜中逐证券收盘价与涨跌幅。新增记录没有前收盘价来源字段，因此明确标记 prevCloseVerified=false，仅供估值/观察，不能据此执行A股交易；未合成盘口或成交数据。",
+  "sourceNote": "在79只行情基础上，新增证券时报·数据宝发布的2026-12-01收盘换手率榜中逐证券收盘价与涨跌幅。新增记录没有前收盘价来源字段，因此明确标记 prevCloseVerified=false，仅供估值/观察，不能据此执行A股交易；未合成盘口或成交数据。 已补入4只新近上市科创板证券的官方上市日期与证券主目录记录；新增收盘报价仍未提供经核验前收盘价，不能据此交易。",
   "coverage": {
-    "A股": 4963,
+    "A股": 4967,
     "港股": 3211,
     "美股": 7367,
-    "total": 15541,
+    "total": 15545,
     "quotedByMarket": {
       "A股": 111,
       "港股": 16,
@@ -2504,7 +2504,7 @@
   "history": [],
   "validation": {
     "status": "partial",
-    "missingQuotes": 15375,
+    "missingQuotes": 15379,
     "invalidQuotes": 0,
     "duplicateSymbols": 0,
     "quotedByMarket": {
