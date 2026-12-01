@@ -157,3 +157,12 @@ test('expanded snapshot passes identity validation while reporting absent depth 
   assert.equal(status.ipoVerifiedCount,25);
   assert.equal(status.ipoStatusUnverifiedCount,4938);
 });
+
+
+test('all currently quoted A-shares have sourced previous closes and verified listing dates',()=>{
+  const stocks=getInitialStocks(new Date('2026-12-01T15:10:00.000Z'));
+  const quoted=stocks.filter(s=>s.market==='A股'&&s.quoteMode==='snapshot');
+  assert.equal(quoted.length,24);
+  assert.ok(quoted.every(s=>s.prevCloseVerified===true&&s.prevClose>0));
+  assert.ok(quoted.every(s=>s.ipoRuleVerified===true&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s.ipoListingDate)));
+});
