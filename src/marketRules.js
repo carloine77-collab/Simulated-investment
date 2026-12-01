@@ -193,6 +193,7 @@ export function getMarketSession(stock, now = new Date()) {
   const values = Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
   const weekday = !['Sat','Sun'].includes(values.weekday);
   const date = marketDate(now,profile.market);
+  if (!date.startsWith('2026-')) return { isOpen:false, timezone:zone, label:'交易日历未覆盖', reason:'当前模拟日历仅核验了 2026 年；请先更新该市场当年官方交易日历。', calendarNote:'未知年份一律禁止下单，不按普通周一至周五推定开市。', date };
   if (!weekday) return { isOpen:false, timezone:zone, label:'休市', reason:'周末休市', date };
   if (MARKET_HOLIDAYS[profile.market]?.has(date)) return { isOpen:false, timezone:zone, label:'节假日休市', reason:'交易所公布的 2026 年休市日', date };
   const minutes = Number(values.hour) * 60 + Number(values.minute);
@@ -230,8 +231,12 @@ export function getPriceTick(stock={},price=stock.price) {
   return null;
 }
 
+export function isAshareIpoPriceLimitExempt(stock={}) {
+  return stock.market === 'A股' && stock.ipoFirstFiveTradingDays === true && stock.ipoRuleVerified === true;
+}
+
 export function getDailyPriceLimitPct(stock={}) {
-  if (stock.market !== 'A股' || stock.priceLimitExempt === true) return null;
+  if (stock.market !== 'A股' || stock.priceLimitExempt === true || isAshareIpoPriceLimitExempt(stock)) return null;
   if (Number.isFinite(Number(stock.priceLimitPct)) && stock.priceLimitPct > 0) return Number(stock.priceLimitPct);
   const code=String(stock.displaySymbol||stock.symbol||'').replace(/^\D+/,'');
   const name=String(stock.name||'');
@@ -266,8 +271,22 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   if (side === '卖出' && qty > sellableQty) return { valid: false, reason: '当前可卖数量为 ' + sellableQty + ' 股；未交收的买入证券不能卖出。', profile, session, sellableQty };
   if (side === '卖出' && qty > (Number(position?.qty) || 0)) return { valid: false, reason: '持仓数量不足。', profile, session, sellableQty };
   const priceBand=getDailyPriceLimitBand(stock,stock.prevClose);
-  if(profile.market==='A股' && ['EQUITY','B_SHARE'].includes(profile.instrumentType) && stock.priceLimitExempt!==true && !priceBand) return { valid:false, reason:'缺少前收盘价，无法核验 A 股涨跌停价格范围。', profile, session, sellableQty };
+  if(profile.market==='A股' && ['EQUITY','B_SHARE'].includes(profile.instrumentType) && stock.priceLimitExempt!==true && !isAshareIpoPriceLimitExempt(stock) && !priceBand) return { valid:false, reason:'缺少前收盘价，无法核验 A 股涨跌停价格范围。', profile, session, sellableQty };
   if(priceBand && (Number(stock.price)<priceBand.lower-1e-8 || Number(stock.price)>priceBand.upper+1e-8 || px<priceBand.lower-1e-8 || px>priceBand.upper+1e-8)) return { valid:false, reason:'价格超出当日涨跌停范围 '+priceBand.lower.toFixed(2)+'—'+priceBand.upper.toFixed(2)+'。', profile, session, sellableQty };
+  if (profile.market === '港股' && stock.vcm?.applicable === true && stock.vcm?.monitoring === true) {
+    const reference = Number(stock.vcm.referencePrice5mAgo);
+    const threshold = Number(stock.vcm.thresholdPct);
+    if (!Number.isFinite(reference) || reference <= 0 || ![10,15,20].includes(threshold) || stock.vcm.ruleVerified !== true) return { valid:false, reason:'港股 VCM 适用状态或五分钟前参考价未经核实，暂不允许按动态波动控制规则模拟成交。', profile, session, sellableQty };
+    const lower = reference * (1 - threshold / 100);
+    const upper = reference * (1 + threshold / 100);
+    if (px < lower - 1e-8 || px > upper + 1e-8 || Number(stock.price) < lower - 1e-8 || Number(stock.price) > upper + 1e-8) return { valid:false, reason:'委托价格超出港股 VCM 动态价格范围 '+lower.toFixed(3)+'—'+upper.toFixed(3)+'。', profile, session, sellableQty };
+  }
+  if (profile.market === '美股' && stock.luld?.status === 'paused') return { valid:false, reason:'该证券处于 LULD 交易暂停状态，暂不允许模拟成交。', profile, session, sellableQty };
+  if (profile.market === '美股' && stock.luld?.status === 'banded') {
+    const lower = Number(stock.luld.lowerBand), upper = Number(stock.luld.upperBand);
+    if (stock.luld.ruleVerified !== true || !Number.isFinite(lower) || !Number.isFinite(upper) || lower <= 0 || upper <= lower) return { valid:false, reason:'美股 LULD 价格带数据无效或未经核实，暂不允许模拟成交。', profile, session, sellableQty };
+    if (px < lower - 1e-8 || px > upper + 1e-8 || Number(stock.price) < lower - 1e-8 || Number(stock.price) > upper + 1e-8) return { valid:false, reason:'委托价格超出美股 LULD 动态价格带 '+lower.toFixed(2)+'—'+upper.toFixed(2)+'。', profile, session, sellableQty };
+  }
   if (profile.market === 'A股' && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty && qty === (Number(position?.qty) || 0))) {
     return { valid: false, reason: 'A 股买入须按 100 股整数倍；卖出零股须一次性卖出全部已持有且可卖的余股。', profile, session, sellableQty };
   }
