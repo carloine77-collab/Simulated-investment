@@ -8,8 +8,10 @@ import amex from './data/amex.json' with { type: 'json' };
 import snapshot from './data/market-snapshot.json' with { type: 'json' };
 import masterManifest from './data/security-master-manifest.json' with { type: 'json' };
 import archiveManifest from './data/snapshot-archive-manifest.json' with { type: 'json' };
+import hkLotOverrides from './data/hk-board-lot-overrides.json' with { type: 'json' };
 
-export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
+const LOT_OVERRIDES=hkLotOverrides.overrides||{};
+export const SECURITY_MASTER = [...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex].map(security=>LOT_OVERRIDES[security.id]?{...security,...LOT_OVERRIDES[security.id]}:security);
 export const MARKET_SNAPSHOT = snapshot;
 export const SECURITY_MASTER_META = masterManifest;
 export const SNAPSHOT_ARCHIVE = archiveManifest;
