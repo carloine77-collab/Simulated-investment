@@ -75,13 +75,13 @@ export function classifySecurity(stock = {}) {
     market === 'A股' ? (stock.lotVerified !== false && lotSize !== null) :
     market === '美股' ? stock.lotVerified !== false && lotSize === 1 : false;
   const tickSize = Number(stock.tickSize) > 0 ? Number(stock.tickSize) :
-    market === 'A股' && instrumentType === 'EQUITY' ? 0.01 : null;
+    market === 'A股' ? 0.01 : market === '美股' ? 0.01 : null;
 
   return {
     market, exchange, instrumentType, isTradable, sameDayRoundTrip, roundTripBasis,
     resaleDays, settlementDays, settlementLabel: 'T+' + settlementDays,
     lotSize, lotVerified, tickSize,
-    tickVerified: Number(stock.tickSize) > 0,
+    tickVerified: Number(stock.tickSize) > 0 || market === '美股' || market === '港股',
     timezone: MARKET_TIMEZONES[market] || null
   };
 }
@@ -209,6 +209,27 @@ export function getMarketSession(stock, now = new Date()) {
   };
 }
 
+export function getPriceTick(stock={},price=stock.price) {
+  if(Number(stock.tickSize)>0)return Number(stock.tickSize);
+  if(stock.market==='A股'||stock.market==='美股')return 0.01;
+  if(stock.market==='港股'){
+    const p=Number(price);
+    if(!Number.isFinite(p)||p<=0)return null;
+    if(p<0.25)return 0.001;
+    if(p<0.5)return 0.005;
+    if(p<10)return 0.01;
+    if(p<20)return 0.02;
+    if(p<100)return 0.05;
+    if(p<200)return 0.1;
+    if(p<500)return 0.2;
+    if(p<1000)return 0.5;
+    if(p<2000)return 1;
+    if(p<5000)return 2;
+    return 5;
+  }
+  return null;
+}
+
 export function getDailyPriceLimitPct(stock={}) {
   if (stock.market !== 'A股' || stock.priceLimitExempt === true) return null;
   if (Number.isFinite(Number(stock.priceLimitPct)) && stock.priceLimitPct > 0) return Number(stock.priceLimitPct);
@@ -256,9 +277,10 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   if (profile.market === '美股' && qty % 1 !== 0) return { valid: false, reason: '当前模拟账户仅支持整数股，不支持碎股委托。', profile, session, sellableQty };
   if (orderType === '限价单') {
     if (!Number.isFinite(px) || px <= 0) return { valid: false, reason: '限价必须是大于零的有效数字。', profile, session, sellableQty };
-    if (!profile.tickSize) return { valid: false, reason: '该证券价格最小变动单位尚未核实，暂不支持限价委托。', profile, session, sellableQty };
-    const steps = px / profile.tickSize;
-    if (Math.abs(steps - Math.round(steps)) > 1e-7) return { valid: false, reason: '委托价格必须符合最小变动单位 ' + profile.tickSize + '。', profile, session, sellableQty };
+    const tickSize=getPriceTick(stock,px);
+    if (!tickSize) return { valid: false, reason: '该证券价格最小变动单位尚未核实，暂不支持限价委托。', profile, session, sellableQty };
+    const steps = px / tickSize;
+    if (Math.abs(steps - Math.round(steps)) > 1e-7) return { valid: false, reason: '委托价格必须符合最小变动单位 ' + tickSize + '。', profile, session, sellableQty };
   }
   if (!session.isOpen) return { valid: false, reason: '当前不在该市场连续交易时段（' + session.label + '）。' + session.calendarNote, profile, session, sellableQty };
   return { valid: true, profile, session, sellableQty };
