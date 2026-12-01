@@ -287,6 +287,8 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   const priceBand=getDailyPriceLimitBand(stock,stock.prevClose,now);
   const ipoDateVerified=stock.ipoRuleVerified===true && /^\d{4}-\d{2}-\d{2}$/.test(String(stock.ipoListingDate||''));
   if(profile.market==='A股' && stock.requireVerifiedIpoStatus===true && !(stock.ipoRuleVerified===true && /^\d{4}-\d{2}-\d{2}$/.test(String(stock.ipoListingDate||'')))) return { valid:false, reason:'该A股上市日期/IPO首五个交易日状态尚未逐证券核验，暂不允许模拟成交。', profile, session, sellableQty };
+  if(profile.market==='A股' && stock.requireVerifiedPreviousClose===true && stock.prevCloseVerified!==true && !isAshareIpoPriceLimitExempt(stock,now) && stock.priceLimitExempt!==true) return { valid:false, reason:'A股前收盘价来源未经核验，无法可靠计算涨跌停价格范围。', profile, session, sellableQty };
+  if(profile.market==='A股' && ['EQUITY','B_SHARE'].includes(profile.instrumentType) && stock.priceLimitExempt!==true && !isAshareIpoPriceLimitExempt(stock,now) && !priceBand) return { valid:false, reason:'缺少前收盘价，无法核验 A 股涨跌停价格范围。', profile, session, sellableQty };
   if(priceBand && (Number(stock.price)<priceBand.lower-1e-8 || Number(stock.price)>priceBand.upper+1e-8 || px<priceBand.lower-1e-8 || px>priceBand.upper+1e-8)) return { valid:false, reason:'价格超出当日涨跌停范围 '+priceBand.lower.toFixed(2)+'—'+priceBand.upper.toFixed(2)+'。', profile, session, sellableQty };
   if (profile.market === '港股' && stock.requireMarketControlVerification === true) {
     const controlTime=Date.parse(stock.vcm?.retrievedAt);
