@@ -106,9 +106,16 @@ export function getSnapshotStatus(now = new Date()) {
   const marketDates = valid.map(q => q.marketDate).filter(Boolean).sort();
   const retrievalTimes = valid.map(q => q.retrievedAt).filter(Boolean).sort();
   const sources = [...new Set(valid.map(q => q.source).filter(Boolean))];
+  const depthCount=valid.filter(q=>q.orderBook&&validateOrderBook(q.orderBook,now).valid).length;
+  const vcmVerifiedCount=valid.filter(q=>q.market==='港股'&&q.vcm?.ruleVerified===true&&typeof q.vcm?.applicable==='boolean'&&Number.isFinite(Date.parse(q.vcm?.retrievedAt))&&now.getTime()-Date.parse(q.vcm.retrievedAt)<=30_000).length;
+  const luldVerifiedCount=valid.filter(q=>q.market==='美股'&&q.luld?.ruleVerified===true&&['normal','banded','paused'].includes(q.luld?.status)&&Number.isFinite(Date.parse(q.luld?.retrievedAt))&&now.getTime()-Date.parse(q.luld.retrievedAt)<=30_000).length;
+  const ipoVerifiedCount=SECURITY_MASTER.filter(s=>s.market==='A股'&&s.ipoRuleVerified===true&&s.listingDate).length;
+
   return {
     mode: freshQuotes.length ? 'snapshot' : 'missing',
     freshQuoteCount: freshQuotes.length,
+    depthCount, vcmVerifiedCount, luldVerifiedCount,
+    ipoStatusUnverifiedCount: SECURITY_MASTER.filter(s=>s.market==='A股'&&s.ipoRuleVerified!==true&&!s.listingDate).length, ipoVerifiedCount,
     staleQuoteCount: staleQuotes.length,
     missingQuoteCount: Math.max(0, SECURITY_MASTER.length - valid.length),
     marketUpdates,
@@ -189,8 +196,8 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
       const depth=validateOrderBook(row.orderBook,new Date());
       if (!depth.valid) depthWarnings.push({id,errors:depth.errors});
     }
-    if (row.market==='港股' && row.vcm && !(row.vcm.ruleVerified===true && typeof row.vcm.applicable==='boolean')) depthWarnings.push({id,errors:['VCM证券适用状态未经核实']});
-    if (row.market==='美股' && row.luld && !(row.luld.ruleVerified===true && ['normal','banded','paused'].includes(row.luld.status))) depthWarnings.push({id,errors:['LULD实时状态未经核实']});
+    if (row.market==='港股' && !(row.vcm?.ruleVerified===true && typeof row.vcm?.applicable==='boolean' && Number.isFinite(Date.parse(row.vcm?.retrievedAt)))) depthWarnings.push({id,errors:['VCM证券适用状态/实时监控数据未提供或未经核实']});
+    if (row.market==='美股' && !(row.luld?.ruleVerified===true && ['normal','banded','paused'].includes(row.luld?.status) && Number.isFinite(Date.parse(row.luld?.retrievedAt)))) depthWarnings.push({id,errors:['LULD实时状态未提供或未经核实']});
   }
   return { valid: errors.length === 0, errors, depthWarnings, quoteCount: rows.length };
 }
