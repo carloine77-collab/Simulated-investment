@@ -73,7 +73,7 @@ export function executeSimulationTrade({
     fxRateSource: fxData.source || '示例汇率',
     currency, time: now.toISOString(), settlementDate,
     sameDayRoundTrip: validation.profile.sameDayRoundTrip,
-    status: '模拟成交（外部报价）'
+    status: '模拟成交（人工行情快照）'
   };
 
   if (side === '买入') {
@@ -124,7 +124,7 @@ export function executeSimulationTrade({
     return { ok: false, reason: '本次费用高于卖出金额，请调整模拟佣金参数后再交易。' };
   }
   const settlement = {
-    id: 'settle-' + tradeId, tradeId, symbol: stock.symbol,
+    id: 'settle-' + tradeId, tradeId, securityId, symbol: stock.symbol,
     name: stock.name, market: stock.market, currency,
     amount: saleNet, tradeDate: now.toISOString(),
     settlementDate, status: '待交收'
