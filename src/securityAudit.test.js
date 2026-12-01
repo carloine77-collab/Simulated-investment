@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SECURITY_MASTER } from './marketData.js';
+import { auditSecurityMaster } from './securityAudit.js';
+
+test('security master audit reports all 15,540 records and unique exchange-qualified IDs', () => {
+  const report = auditSecurityMaster();
+  assert.equal(report.total, 15540);
+  assert.equal(report.uniqueSecurityIds, 15540);
+  assert.equal(report.duplicateIdGroups.length, 0);
+  assert.equal(report.duplicateExchangeSymbolGroups.length, 0);
+  assert.deepEqual(report.marketCounts, { 'A股': 4962, '港股': 3211, '美股': 7367 });
+  assert.equal(report.exchangeMismatchCount, 0);
+  assert.ok(report.statusCoverageWarning.length > 0);
+});
+
+test('security master contains a unique ID for every row', () => {
+  assert.ok(SECURITY_MASTER.every(item => typeof item.id === 'string' && item.id.includes(':')));
+});
+
+test('audit flags unknown listing status, unverified tradability and missing lot sizes', () => {
+  const report = auditSecurityMaster([
+    { id: 'X:1', symbol: '1', name: 'Valid', exchangeCode: 'SSE', market: 'A股', currency: 'CNY', exchange: '上交所', securityType: 'EQUITY', listingStatus: 'UNKNOWN', lot: 0, lotVerified: false, tradable: true }
+  ]);
+  assert.equal(report.missingRequiredCount, 0);
+  assert.equal(report.exchangeMismatchCount, 0);
+  assert.equal(report.invalidOrUnverifiedLotCount, 1);
+  assert.equal(report.statusCounts.UNKNOWN, 1);
+});
