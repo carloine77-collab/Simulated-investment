@@ -4,7 +4,7 @@ const EXPECTED_EXCHANGE = {
   SSE: { market: 'A股', currency: 'CNY', exchange: '上交所' },
   SZSE: { market: 'A股', currency: 'CNY', exchange: '深交所' },
   BSE: { market: 'A股', currency: 'CNY', exchange: '北交所' },
-  HKEX: { market: '港股', currency: 'HKD', exchange: '港交所' },
+  HKEX: { market: '港股', currency: 'HKD' },
   NASDAQ: { market: '美股', currency: 'USD' },
   NYSE: { market: '美股', currency: 'USD' },
   AMEX: { market: '美股', currency: 'USD', exchange: 'NYSE American' }
