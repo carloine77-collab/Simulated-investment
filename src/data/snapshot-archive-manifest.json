@@ -20,6 +20,16 @@
       "quoteCount": 16,
       "archivedAt": "2026-12-01T14:51:54.437Z",
       "note": "扩充行情覆盖前的首批16只公开报价快照；保留原始数据用于审计。"
+    },
+    {
+      "snapshotId": "manual-2026-12-01-r2",
+      "path": "src/data/snapshots/2026-12-01__manual-2026-12-01-r2.json",
+      "marketDate": "2026-12-01",
+      "updatedAt": "2026-12-01T14:52:24.433Z",
+      "source": "Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / Yahoo Finance",
+      "quoteCount": 59,
+      "archivedAt": "2026-12-01T14:59:22.301Z",
+      "note": "第二批扩充至59只公开收盘/延迟报价的快照；保留原始数据用于审计。"
     }
   ],
   "policy": "每次更新 market-snapshot.json 前，先将上一份完整快照复制到 src/data/snapshots/{snapshotId}.json，并在此登记路径、交易所行情日期、采集时间、来源和覆盖数量。不得覆盖已有归档。"
