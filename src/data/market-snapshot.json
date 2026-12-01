@@ -6,7 +6,7 @@
   "source": "Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / Yahoo Finance",
   "sourceNote": "第七批行情快照：A股24只（22只来自今日看16:14盘后行情，另2只为Investing.com/Yahoo Finance收盘行情），港股16只（12月1日收市），美股39只（11月30日收盘）。A股前收盘价对今日看数据按来源显示的现价减涨跌额反算，并保存计算方法；每条报价保留来源与市场时点。没有合成盘口、VCM或LULD状态。",
   "coverage": {
-    "A股": 4962,
+    "A股": 4963,
     "港股": 3211,
     "美股": 7367,
     "total": 15541,
