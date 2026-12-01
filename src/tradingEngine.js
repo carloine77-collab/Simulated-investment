@@ -46,7 +46,7 @@ export function executeSimulationTrade({
     const availableCash=(Number(account.cash?.[currency])||0)-(Number(account.reservedCash?.[currency])||0);
     if(side==='买入' && reservedAmount>availableCash) return {ok:false,reason:'可用现金不足；已有委托冻结资金 '+(Number(account.reservedCash?.[currency])||0).toFixed(2)+' '+currency+'。'};
     const order = {
-      id: 'order-'+now.getTime()+'-'+securityId+'-'+side, securityId, side, symbol: stock.symbol,
+      id: 'order-'+now.getTime()+'-'+securityId+'-'+side+'-'+(account.orders||[]).length, securityId, side, symbol: stock.symbol,
       displaySymbol: stock.displaySymbol || stock.symbol, name: stock.name,
       market: stock.market, securityType: validation.profile.instrumentType,
       qty, limitPrice: requestedPrice, currency, reservedAmount,
@@ -71,7 +71,7 @@ export function executeSimulationTrade({
   const cost = notional + (side === '买入' ? fee : -fee);
   const availableCash=(Number(account.cash?.[currency])||0)-(Number(account.reservedCash?.[currency])||0);
   const settlementDate = settlementDateFor(stock, now);
-  const tradeId = now.getTime();
+  const tradeId = 'trade-'+now.getTime()+'-'+securityId+'-'+side+'-'+(account.trades||[]).length;
   const tradeBase = {
     id: tradeId, securityId, side, symbol: stock.symbol, orderType, limitPrice:orderType==='限价单'?requestedPrice:null,
     displaySymbol: stock.displaySymbol || stock.symbol,
@@ -148,7 +148,7 @@ export function executeSimulationTrade({
     ...account,
     cash: stock.market==='A股' ? {...account.cash,[currency]:(Number(account.cash?.[currency])||0)+saleNet} : account.cash,
     pendingSettlements: [settlement, ...(account.pendingSettlements || [])],
-    positions: account.positions.map(p => (p.securityId || p.id || p.symbol) === securityId || (!p.securityId && p.symbol === stock.symbol) ? {
+    positions: account.positions.map(p => (p.securityId || p.id) === securityId ? {
       ...p, qty: p.qty - qty,
       costBasisCNY: costAllocation.remainingCostBasisCNY,
       lots: consumed.lots,
