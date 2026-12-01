@@ -1,1 +1,26 @@
-{"schemaVersion":1,"sourceName":"open-stock-data","sourceRepository":"https://github.com/irachex/open-stock-data","sourceCommit":"fa92a67eb917ce8115d067f9a68973123d2e3181","updatedAt":"2026-11-28","counts":{"SSE":1700,"SZSE":2905,"BSE":357,"HKEX":3211,"NASDAQ":4311,"NYSE":2750,"AMEX":306,"total":15540},"limitations":["当前清单以交易所公开股票/基金代码为主，不等同于所有债券、衍生品、场外证券及退市证券的完整总表。","源数据没有完整行业/板块分类。","港股数据未包含逐证券买卖单位。"]}
+{
+  "schemaVersion": 1,
+  "sourceName": "open-stock-data",
+  "sourceRepository": "https://github.com/irachex/open-stock-data",
+  "sourceCommit": "fa92a67eb917ce8115d067f9a68973123d2e3181",
+  "updatedAt": "2026-11-28",
+  "counts": {
+    "SSE": 1700,
+    "SZSE": 2905,
+    "BSE": 357,
+    "HKEX": 3211,
+    "NASDAQ": 4311,
+    "NYSE": 2750,
+    "AMEX": 306,
+    "total": 15540
+  },
+  "limitations": [
+    "当前清单以交易所公开股票/基金代码为主，不等同于所有债券、衍生品、场外证券及退市证券的完整总表。",
+    "源数据没有完整行业/板块分类。",
+    "港股数据未包含逐证券买卖单位。",
+    "当前 15,540 条记录的 listingStatus 均标记为 LISTED，源数据不足以核验停牌、退市及历史上市状态。",
+    "证券名称仅完成格式与空值审计，尚未与各交易所官方证券名录逐条核对。",
+    "证券类型分类沿用上游数据字段；需进一步按各交易所官方产品分类核验，不能视为完整证券品类覆盖。",
+    "港股逐证券买卖单位未完整提供；未核实单位的证券继续禁止按普通股票规则买入。"
+  ]
+}
