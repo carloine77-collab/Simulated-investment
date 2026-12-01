@@ -247,7 +247,7 @@ test('stale VCM and LULD monitoring snapshots are rejected even when marked veri
 });
 
 test('verified VCM cooling-off period blocks orders until expiry',()=>{
-  const hk={symbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true,price:100,requireMarketControlVerification:true,vcm:{applicable:true,monitoring:false,coolingOffUntil:'2026-11-30T03:02:00.000Z',ruleVerified:true,retrievedAt:'2026-11-30T03:00:00.000Z'}};
+  const hk={symbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true,price:100,requireMarketControlVerification:true,vcm:{applicable:true,monitoring:false,coolingOffUntil:'2026-11-30T03:02:00.000Z',ruleVerified:true,retrievedAt:'2026-11-30T03:00:45.000Z'}};
   const result=validateOrder({stock:hk,side:'买入',quantity:100,price:100,now:new Date('2026-11-30T03:01:00.000Z')});
   assert.equal(result.valid,false);
   assert.match(result.reason,/冷静期/);
