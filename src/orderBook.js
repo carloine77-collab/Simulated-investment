@@ -2,7 +2,7 @@ export const ORDER_BOOK_MAX_AGE_MS = 30_000;
 
 const validLevel = level =>
   level && Number.isFinite(Number(level.price)) && Number(level.price) > 0 &&
-  Number.isFinite(Number(level.quantity)) && Number(level.quantity) > 0;
+  Number.isInteger(Number(level.quantity)) && Number(level.quantity) > 0;
 
 export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_MAX_AGE_MS) {
   const errors = [];
