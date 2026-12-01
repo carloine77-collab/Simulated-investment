@@ -211,7 +211,7 @@ test('A-share IPO listing-date calculation exempts exactly the first five tradin
 test('app-level Hong Kong trades fail closed when VCM applicability is unknown',()=>{
   const base={symbol:'00700',displaySymbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true,price:100,requireMarketControlVerification:true};
   const unknown=validateOrder({stock:base,side:'买入',quantity:100,price:100,now});
-  const verifiedNotApplicable=validateOrder({stock:{...base,vcm:{applicable:false,ruleVerified:true}},side:'买入',quantity:100,price:100,now});
+  const verifiedNotApplicable=validateOrder({stock:{...base,vcm:{applicable:false,ruleVerified:true,retrievedAt:now.toISOString()}},side:'买入',quantity:100,price:100,now});
   assert.equal(unknown.valid,false);
   assert.match(unknown.reason,/VCM/);
   assert.equal(verifiedNotApplicable.valid,true);
@@ -220,7 +220,7 @@ test('app-level Hong Kong trades fail closed when VCM applicability is unknown',
 test('app-level US trades fail closed until a verified LULD state is supplied',()=>{
   const base={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,requireMarketControlVerification:true};
   const unknown=validateOrder({stock:base,side:'买入',quantity:1,price:100,now:new Date('2026-11-30T16:00:00Z')});
-  const normal=validateOrder({stock:{...base,luld:{status:'normal',ruleVerified:true}},side:'买入',quantity:1,price:100,now:new Date('2026-11-30T16:00:00Z')});
+  const normal=validateOrder({stock:{...base,luld:{status:'normal',ruleVerified:true,retrievedAt:'2026-11-30T15:59:59.000Z'}},side:'买入',quantity:1,price:100,now:new Date('2026-11-30T16:00:00Z')});
   assert.equal(unknown.valid,false);
   assert.match(unknown.reason,/LULD/);
   assert.equal(normal.valid,true);
@@ -232,4 +232,23 @@ test('A-share trade requires a verified previous close when app provenance gate 
   assert.equal(unverified.valid,false);
   assert.match(unverified.reason,/前收盘价来源/);
   assert.equal(verified.valid,true);
+});
+
+
+test('stale VCM and LULD monitoring snapshots are rejected even when marked verified',()=>{
+  const hk={symbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true,price:100,requireMarketControlVerification:true,vcm:{applicable:false,ruleVerified:true,retrievedAt:'2026-11-30T02:00:00.000Z'}};
+  const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,requireMarketControlVerification:true,luld:{status:'normal',ruleVerified:true,retrievedAt:'2026-11-30T15:00:00.000Z'}};
+  const hkResult=validateOrder({stock:hk,side:'买入',quantity:100,price:100,now});
+  const usResult=validateOrder({stock:us,side:'买入',quantity:1,price:100,now:new Date('2026-11-30T16:00:00.000Z')});
+  assert.equal(hkResult.valid,false);
+  assert.match(hkResult.reason,/VCM/);
+  assert.equal(usResult.valid,false);
+  assert.match(usResult.reason,/LULD/);
+});
+
+test('verified VCM cooling-off period blocks orders until expiry',()=>{
+  const hk={symbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true,price:100,requireMarketControlVerification:true,vcm:{applicable:true,monitoring:false,coolingOffUntil:'2026-11-30T03:02:00.000Z',ruleVerified:true,retrievedAt:'2026-11-30T03:00:00.000Z'}};
+  const result=validateOrder({stock:hk,side:'买入',quantity:100,price:100,now:new Date('2026-11-30T03:01:00.000Z')});
+  assert.equal(result.valid,false);
+  assert.match(result.reason,/冷静期/);
 });
