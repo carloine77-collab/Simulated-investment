@@ -10,6 +10,16 @@
       "quoteCount": 0,
       "archivedAt": "2026-12-01T14:33:30.000Z",
       "note": "首份真实行情导入前的空快照基线；仅用于审计数据迁移前状态。"
+    },
+    {
+      "snapshotId": "manual-2026-12-01-r1",
+      "path": "src/data/snapshots/2026-12-01__manual-2026-12-01-r1.json",
+      "marketDate": "2026-12-01",
+      "updatedAt": "2026-12-01T14:33:30.000Z",
+      "source": "Yahoo Finance / AASTOCKS / TickerBrief",
+      "quoteCount": 16,
+      "archivedAt": "2026-12-01T14:51:54.437Z",
+      "note": "扩充行情覆盖前的首批16只公开报价快照；保留原始数据用于审计。"
     }
   ],
   "policy": "每次更新 market-snapshot.json 前，先将上一份完整快照复制到 src/data/snapshots/{snapshotId}.json，并在此登记路径、交易所行情日期、采集时间、来源和覆盖数量。不得覆盖已有归档。"
