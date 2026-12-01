@@ -196,6 +196,8 @@ test('resting limit order fills only after public prints consume estimated queue
   assert.equal(matched.account.orders[0].queueAhead,0);
   assert.equal(matched.account.trades[0].executionMode,'逐笔成交队列模拟');
   assert.equal(matched.account.trades[0].unfilledQty,5);
+  assert.equal(matched.account.trades[0].time,'2026-11-30T15:00:05.000Z');
+  assert.equal(matched.account.reservedCash.USD,matched.account.orders[0].reservedAmount);
 });
 
 
