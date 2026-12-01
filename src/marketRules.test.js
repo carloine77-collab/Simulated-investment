@@ -199,3 +199,37 @@ test('unknown calendar years fail closed instead of assuming weekday trading', (
   assert.equal(result.isOpen,false);
   assert.equal(result.label,'交易日历未覆盖');
 });
+
+
+test('A-share IPO listing-date calculation exempts exactly the first five trading days',()=>{
+  const ipo={...shStock,ipoListingDate:'2026-12-02',ipoRuleVerified:true};
+  assert.equal(getDailyPriceLimitPct(ipo,new Date('2026-12-02T04:00:00.000Z')),null);
+  assert.equal(getDailyPriceLimitPct(ipo,new Date('2026-12-08T04:00:00.000Z')),null);
+  assert.equal(getDailyPriceLimitPct(ipo,new Date('2026-12-09T04:00:00.000Z')),10);
+});
+
+test('app-level Hong Kong trades fail closed when VCM applicability is unknown',()=>{
+  const base={symbol:'00700',displaySymbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true,price:100,requireMarketControlVerification:true};
+  const unknown=validateOrder({stock:base,side:'买入',quantity:100,price:100,now});
+  const verifiedNotApplicable=validateOrder({stock:{...base,vcm:{applicable:false,ruleVerified:true}},side:'买入',quantity:100,price:100,now});
+  assert.equal(unknown.valid,false);
+  assert.match(unknown.reason,/VCM/);
+  assert.equal(verifiedNotApplicable.valid,true);
+});
+
+test('app-level US trades fail closed until a verified LULD state is supplied',()=>{
+  const base={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,requireMarketControlVerification:true};
+  const unknown=validateOrder({stock:base,side:'买入',quantity:1,price:100,now:new Date('2026-11-30T16:00:00Z')});
+  const normal=validateOrder({stock:{...base,luld:{status:'normal',ruleVerified:true}},side:'买入',quantity:1,price:100,now:new Date('2026-11-30T16:00:00Z')});
+  assert.equal(unknown.valid,false);
+  assert.match(unknown.reason,/LULD/);
+  assert.equal(normal.valid,true);
+});
+
+test('A-share trade requires a verified previous close when app provenance gate is enabled',()=>{
+  const unverified=validateOrder({stock:{...shStock,requireVerifiedPreviousClose:true,prevCloseVerified:false},side:'买入',quantity:100,price:100,now});
+  const verified=validateOrder({stock:{...shStock,requireVerifiedPreviousClose:true,prevCloseVerified:true},side:'买入',quantity:100,price:100,now});
+  assert.equal(unverified.valid,false);
+  assert.match(unverified.reason,/前收盘价来源/);
+  assert.equal(verified.valid,true);
+});
