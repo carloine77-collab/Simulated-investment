@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "snapshotId": "manual-2026-12-01-r10",
+  "snapshotId": "manual-2026-12-01-r11",
   "marketDate": "2026-12-01",
-  "updatedAt": "2026-12-01T15:36:18.792Z",
+  "updatedAt": "2026-12-01T15:38:21.593Z",
   "source": "Yahoo Finance / Investing.com / 今日看 / AASTOCKS / DappGo / Globes / xrimatistirio / 证券时报·数据宝",
-  "sourceNote": "在79只行情基础上，新增证券时报·数据宝发布的2026-12-01收盘换手率榜中逐证券收盘价与涨跌幅。新增记录没有前收盘价来源字段，因此明确标记 prevCloseVerified=false，仅供估值/观察，不能据此执行A股交易；未合成盘口或成交数据。 已补入4只新近上市科创板证券的官方上市日期与证券主目录记录；新增收盘报价仍未提供经核验前收盘价，不能据此交易。 新增Twelve Data经xrimatistirio整理的2026-11-30美股收盘价与日涨跌幅。该来源未提供前收盘价字段，因此新增记录 prevCloseVerified=false；仅供估值/观察，不能替代LULD状态或真实盘口。",
+  "sourceNote": "在79只行情基础上，新增证券时报·数据宝发布的2026-12-01收盘换手率榜中逐证券收盘价与涨跌幅。新增记录没有前收盘价来源字段，因此明确标记 prevCloseVerified=false，仅供估值/观察，不能据此执行A股交易；未合成盘口或成交数据。 已补入4只新近上市科创板证券的官方上市日期与证券主目录记录；新增收盘报价仍未提供经核验前收盘价，不能据此交易。 新增Twelve Data经xrimatistirio整理的2026-11-30美股收盘价与日涨跌幅。该来源未提供前收盘价字段，因此新增记录 prevCloseVerified=false；仅供估值/观察，不能替代LULD状态或真实盘口。 新增华盛通2026-12-01港股收市成交额榜中的智谱（02513）和长飞光纤（06869）收盘价与涨跌幅；两只证券的买卖单位及VCM状态仍未核验，报价仅供观察。",
   "coverage": {
     "A股": 4967,
     "港股": 3211,
@@ -12,10 +12,10 @@
     "total": 15545,
     "quotedByMarket": {
       "A股": 111,
-      "港股": 16,
+      "港股": 18,
       "美股": 87
     },
-    "quotedTotal": 214
+    "quotedTotal": 216
   },
   "quotes": [
     {
@@ -3218,18 +3218,48 @@
       "sourceUrl": "https://www.xrimatistirio.com/us",
       "quoteType": "closing-price",
       "prevCloseVerified": false
+    },
+    {
+      "id": "HKEX:02513",
+      "symbol": "02513",
+      "market": "港股",
+      "currency": "HKD",
+      "price": 364.2,
+      "changePercent": 1.68,
+      "marketDate": "2026-12-01",
+      "marketTime": "16:00 HKT（收盘）",
+      "retrievedAt": "2026-12-01T15:38:21.593Z",
+      "source": "华盛通 2026-12-01 港股收市成交额榜",
+      "sourceUrl": "https://www.hstong.com/news/detail/26120116113758124",
+      "quoteType": "closing-price",
+      "prevCloseVerified": false
+    },
+    {
+      "id": "HKEX:06869",
+      "symbol": "06869",
+      "market": "港股",
+      "currency": "HKD",
+      "price": 88.2,
+      "changePercent": -0.11,
+      "marketDate": "2026-12-01",
+      "marketTime": "16:00 HKT（收盘）",
+      "retrievedAt": "2026-12-01T15:38:21.593Z",
+      "source": "华盛通 2026-12-01 港股收市成交额榜",
+      "sourceUrl": "https://www.hstong.com/news/detail/26120116113758124",
+      "quoteType": "closing-price",
+      "prevCloseVerified": false
     }
   ],
   "indices": [],
   "history": [],
   "validation": {
     "status": "partial",
-    "missingQuotes": 15331,
+    "missingQuotes": 15329,
     "invalidQuotes": 0,
     "duplicateSymbols": 0,
     "quotedByMarket": {
       "A股": 111,
-      "港股": 16,
+      "港股": 18,
       "美股": 87
     }
   }
