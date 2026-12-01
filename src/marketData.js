@@ -100,7 +100,7 @@ export function getInitialStocks(now = new Date()) {
       priceLimitExempt: quote?.priceLimitExempt === true,
       quoteError: quote?.validationError || '',
       orderBook: quote?.orderBook && Date.parse(quote.orderBook.retrievedAt)<=Date.parse(quote.retrievedAt)+5_000 && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate}).valid ? quote.orderBook : null,
-      orderBookStatus: quote?.orderBook ? (Date.parse(quote.orderBook.retrievedAt)>Date.parse(quote.retrievedAt)+5_000 ? {valid:false,errors:['盘口采集时间晚于证券行情快照']} : validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market})) : { valid:false, errors:['尚无真实盘口快照'] },
+      orderBookStatus: quote?.orderBook ? (Date.parse(quote.orderBook.retrievedAt)>Date.parse(quote.retrievedAt)+5_000 ? {valid:false,errors:['盘口采集时间晚于证券行情快照']} : validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate})) : { valid:false, errors:['尚无真实盘口快照'] },
       requireMarketControlVerification: ['港股','美股'].includes(currentSecurity.market),
       requireVerifiedPreviousClose: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
       requireVerifiedIpoStatus: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
