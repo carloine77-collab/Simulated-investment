@@ -10,7 +10,7 @@ const base = {
 test('account normalization preserves the account ledger and fills missing collections', () => {
   const normalized=normalizeAccount(base);
   assert.equal(normalized.cash.CNY,1000);
-  assert.deepEqual(normalized.watchlist,['600519']);
+  assert.deepEqual(normalized.watchlist,['SSE:600519']);
   assert.deepEqual(normalized.pendingSettlements,[]);
   assert.deepEqual(normalized.trades,[]);
 });
@@ -24,4 +24,17 @@ test('backup round-trip restores account and learning progress', () => {
 
 test('invalid account backup is rejected rather than silently replaced', () => {
   assert.throws(()=>restoreAccountBackup({account:{cash:{CNY:'not-a-number'}}}),/现金余额/);
+});
+
+test('legacy symbol references migrate to exchange-qualified security IDs', () => {
+  const legacy = normalizeAccount({
+    ...base,
+    positions:[{symbol:'600519',name:'贵州茅台',market:'A股',currency:'CNY',qty:100,avg:100,last:110}],
+    trades:[{id:1,symbol:'600519',name:'贵州茅台',market:'A股',qty:100,price:100}],
+    orders:[{id:2,symbol:'600519',name:'贵州茅台',market:'A股',qty:100,limitPrice:100}]
+  });
+  assert.equal(legacy.positions[0].securityId,'SSE:600519');
+  assert.equal(legacy.trades[0].securityId,'SSE:600519');
+  assert.equal(legacy.orders[0].securityId,'SSE:600519');
+  assert.equal(legacy.watchlist[0],'SSE:600519');
 });
