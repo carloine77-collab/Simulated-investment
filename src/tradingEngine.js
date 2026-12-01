@@ -4,6 +4,7 @@ import {
 import {
   calculateTradeFees, addPositionCostBasisCNY, reducePositionCostBasisCNY
 } from './tradingLedger.js';
+import { getQuoteFreshness } from './marketData.js';
 
 /**
  * Pure simulation transaction engine.
@@ -20,6 +21,7 @@ export function executeSimulationTrade({
     return { ok: false, reason: '当前没有有效成交报价，已阻止模拟成交。' };
   }
   if (stock.quoteMode === 'stale') return { ok: false, reason: '当前证券报价已过期，已阻止模拟成交。' };
+  if (stock.quoteMode === 'snapshot' && !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh) return { ok: false, reason: '行情快照缺少有效逐证券采集时间或已超过有效期，已阻止模拟成交。' };
   if (!['snapshot','external'].includes(stock.quoteMode)) return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先在聊天中更新行情。' };
 
   const securityId = stock.id || stock.securityId || (stock.exchangeCode ? stock.exchangeCode + ':' + stock.symbol : stock.symbol);
