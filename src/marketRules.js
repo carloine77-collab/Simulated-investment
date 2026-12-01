@@ -304,10 +304,10 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
     if (stock.luld.ruleVerified !== true || !Number.isFinite(lower) || !Number.isFinite(upper) || lower <= 0 || upper <= lower) return { valid:false, reason:'美股 LULD 价格带数据无效或未经核实，暂不允许模拟成交。', profile, session, sellableQty };
     if (px < lower - 1e-8 || px > upper + 1e-8 || Number(stock.price) < lower - 1e-8 || Number(stock.price) > upper + 1e-8) return { valid:false, reason:'委托价格超出美股 LULD 动态价格带 '+lower.toFixed(2)+'—'+upper.toFixed(2)+'。', profile, session, sellableQty };
   }
-  if (profile.market === 'A股' && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty && qty === (Number(position?.qty) || 0))) {
+  if (profile.market === 'A股' && stock.partialFillExecution !== true && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty && qty === (Number(position?.qty) || 0))) {
     return { valid: false, reason: 'A 股买入须按 100 股整数倍；卖出零股须一次性卖出全部已持有且可卖的余股。', profile, session, sellableQty };
   }
-  if (profile.market === '港股' && !legacyHKFullClose && (!profile.lotVerified || !profile.lotSize || qty % profile.lotSize !== 0)) {
+  if (profile.market === '港股' && stock.partialFillExecution !== true && !legacyHKFullClose && (!profile.lotVerified || !profile.lotSize || qty % profile.lotSize !== 0)) {
     return { valid: false, reason: '港股必须按该证券已核实的每手买卖单位委托；旧持仓单位未核实时仅允许一次性全部卖出。', profile, session, sellableQty };
   }
   if (profile.market === '美股' && qty % 1 !== 0) return { valid: false, reason: '当前模拟账户仅支持整数股，不支持碎股委托。', profile, session, sellableQty };
