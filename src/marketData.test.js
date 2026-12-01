@@ -6,7 +6,7 @@ import {
 } from './marketData.js';
 
 test('security master covers the three markets and keeps exchange-qualified identifiers', () => {
-  assert.equal(SECURITY_MASTER.length, 15540);
+  assert.equal(SECURITY_MASTER.length, 15541);
   assert.equal(SECURITY_MASTER.filter(s => s.market === 'A股').length, 4962);
   assert.equal(SECURITY_MASTER.filter(s => s.market === '港股').length, 3211);
   assert.equal(SECURITY_MASTER.filter(s => s.market === '美股').length, 7367);
@@ -40,14 +40,18 @@ test('partial real snapshot loads only quoted securities and leaves all other pr
   const now=new Date('2026-12-01T15:00:00.000Z');
   const stocks = getInitialStocks(now);
   const status = getSnapshotStatus(now);
-  assert.equal(MARKET_SNAPSHOT.quotes.length, 16);
-  assert.equal(status.quoteCount, 16);
-  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-16);
+  assert.equal(MARKET_SNAPSHOT.quotes.length, 59);
+  assert.equal(status.quoteCount, 59);
+  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-59);
   assert.equal(status.totalCount, SECURITY_MASTER.length);
   const quoted=stocks.find(s=>s.id==='SSE:601318');
-  const unquoted=stocks.find(s=>s.id==='SSE:600519');
+  const quotedMoutai=stocks.find(s=>s.id==='SSE:600519');
+  const unquoted=stocks.find(s=>s.id==='SSE:600004');
   assert.equal(quoted.price,56.20);
   assert.equal(quoted.quoteMode,'snapshot');
+  assert.equal(quotedMoutai.price,1481.06);
+  assert.equal(quotedMoutai.prevCloseVerified,true);
+  assert.equal(quotedMoutai.quoteMode,'snapshot');
   assert.equal(unquoted.price,0);
   assert.equal(unquoted.quoteMode,'missing');
   assert.equal(hasUsableSnapshotQuote(quoted,now),true);
@@ -116,4 +120,28 @@ test('Hong Kong board-lot overrides enable only the specifically verified securi
   }
   const unverified=stocks.find(item=>item.market==='港股'&&item.id!=='HKEX:00700'&&item.id!=='HKEX:09988'&&item.id!=='HKEX:03690'&&item.id!=='HKEX:01810');
   assert.equal(unverified.lotVerified,false);
+});
+
+
+test('manual quote expansion increases coverage without manufacturing order books',()=>{
+  const now=new Date('2026-12-01T15:00:00.000Z');
+  const stocks=getInitialStocks(now);
+  const status=getSnapshotStatus(now);
+  assert.equal(status.marketUpdates['A股'].quoteCount,23);
+  assert.equal(status.marketUpdates['港股'].quoteCount,16);
+  assert.equal(status.marketUpdates['美股'].quoteCount,20);
+  assert.ok(stocks.filter(s=>s.quoteMode==='snapshot').every(s=>s.orderBook===null));
+});
+
+test('verified IPO listing date controls the first five A-share trading-day exemption',()=>{
+  const before=getInitialStocks(new Date('2026-12-01T04:00:00.000Z')).find(s=>s.id==='SSE:688845');
+  const first=getInitialStocks(new Date('2026-12-02T04:00:00.000Z')).find(s=>s.id==='SSE:688845');
+  const fifth=getInitialStocks(new Date('2026-12-08T04:00:00.000Z')).find(s=>s.id==='SSE:688845');
+  const sixth=getInitialStocks(new Date('2026-12-09T04:00:00.000Z')).find(s=>s.id==='SSE:688845');
+  assert.equal(before.listingStatus,'UPCOMING');
+  assert.equal(before.tradable,false);
+  assert.equal(first.ipoFirstFiveTradingDays,true);
+  assert.equal(fifth.ipoFirstFiveTradingDays,true);
+  assert.equal(sixth.ipoFirstFiveTradingDays,false);
+  assert.equal(sixth.tradable,true);
 });
