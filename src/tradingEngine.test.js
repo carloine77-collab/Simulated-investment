@@ -17,7 +17,7 @@ const account = () => ({
 });
 
 test('trade engine rejects missing, demo, and stale quotes without changing account', () => {
-  for (const quoteMode of ['demo','stale',undefined]) {
+  for (const quoteMode of ['demo','external','stale',undefined]) {
     const before=account();
     const result=executeSimulationTrade({account:before,stock:{...stock,quoteMode},side:'买入',quantity:100,now});
     assert.equal(result.ok,false);
