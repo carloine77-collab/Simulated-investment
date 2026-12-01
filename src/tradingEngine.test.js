@@ -179,3 +179,21 @@ test('depth snapshots older than 30 seconds are rejected for execution',()=>{
   assert.equal(result.ok,false);
   assert.match(result.reason,/30秒/);
 });
+
+
+test('resting limit order fills only after public prints consume estimated queue ahead',()=>{
+  const time=new Date('2026-11-30T15:00:00.000Z');
+  const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,source:'test L2',retrievedAt:'2026-11-30T14:59:59.000Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:20}]}};
+  const before=account();before.cash.USD=100000;
+  const pending=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:99.99,now:time});
+  assert.equal(pending.ok,true);
+  assert.equal(pending.account.orders[0].queueAhead,10);
+  const nextQuote={...depthStock,price:100,quoteRetrievedAt:'2026-11-30T15:00:10.000Z',orderBook:{verified:true,source:'test L2',retrievedAt:'2026-11-30T15:00:10.000Z',bids:[{price:99.99,quantity:5}],asks:[{price:100.01,quantity:20}],trades:[{id:'t1',time:'2026-11-30T15:00:05.000Z',price:99.99,quantity:15,aggressorSide:'卖方主动'}]}};
+  const matched=matchPendingLimitOrders({account:pending.account,stocks:[nextQuote],now:new Date('2026-11-30T15:00:11.000Z')});
+  assert.equal(matched.filled,1);
+  assert.equal(matched.account.positions[0].qty,5);
+  assert.equal(matched.account.orders[0].remainingQty,5);
+  assert.equal(matched.account.orders[0].queueAhead,0);
+  assert.equal(matched.account.trades[0].executionMode,'逐笔成交队列模拟');
+  assert.equal(matched.account.trades[0].unfilledQty,5);
+});
