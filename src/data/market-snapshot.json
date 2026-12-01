@@ -1,1 +1,293 @@
-{"schemaVersion":1,"snapshotId":"initial-empty-2026-11-30","marketDate":null,"updatedAt":null,"source":null,"sourceNote":"行情尚未由人工采集并校验；证券主数据库可用，所有价格保持空值。不得以示例价格成交。","coverage":{"A股":4962,"港股":3211,"美股":7367,"total":15540},"quotes":[],"indices":[],"history":[],"validation":{"status":"empty","missingQuotes":15540,"invalidQuotes":0,"duplicateSymbols":0}}
+{
+  "schemaVersion": 2,
+  "snapshotId": "manual-2026-12-01-r1",
+  "marketDate": "2026-12-01",
+  "updatedAt": "2026-12-01T14:00:00.000Z",
+  "source": "Yahoo Finance / AASTOCKS / TickerBrief",
+  "sourceNote": "首批人工整理的公开收盘行情快照。A股 1 只（12月1日）；港股 4 只（12月1日）；美股 11 只（11月30日）。数据为公开延迟/收盘报价，不代表实时盘口；每只证券保留自己的市场日期、采集时间、来源与来源链接。仅这 16 只证券可使用本快照交易。",
+  "coverage": {
+    "A股": 4962,
+    "港股": 3211,
+    "美股": 7367,
+    "total": 15540,
+    "quotedByMarket": {
+      "A股": 1,
+      "港股": 4,
+      "美股": 11
+    },
+    "quotedTotal": 16
+  },
+  "quotes": [
+    {
+      "id": "SSE:601318",
+      "symbol": "601318",
+      "market": "A股",
+      "currency": "CNY",
+      "price": 56.2,
+      "prevClose": 55.8,
+      "changePercent": 0.72,
+      "open": 55.74,
+      "high": 56.42,
+      "low": 55.47,
+      "volume": 57435694,
+      "marketDate": "2026-12-01",
+      "marketTime": "15:00:00 Asia/Shanghai",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "Yahoo Finance 历史行情（上海市场延迟报价）",
+      "sourceUrl": "https://hk.finance.yahoo.com/quote/601318.SS/history/",
+      "history": [
+        {
+          "date": "2026-11-20",
+          "close": 55.46
+        },
+        {
+          "date": "2026-11-23",
+          "close": 53.7
+        },
+        {
+          "date": "2026-11-24",
+          "close": 54.88
+        },
+        {
+          "date": "2026-11-25",
+          "close": 54.88
+        },
+        {
+          "date": "2026-11-26",
+          "close": 54.58
+        },
+        {
+          "date": "2026-11-27",
+          "close": 55.01
+        },
+        {
+          "date": "2026-11-30",
+          "close": 55.8
+        },
+        {
+          "date": "2026-12-01",
+          "close": 56.2
+        }
+      ]
+    },
+    {
+      "id": "HKEX:00700",
+      "symbol": "00700",
+      "market": "港股",
+      "currency": "HKD",
+      "price": 350,
+      "changePercent": -2.6,
+      "marketDate": "2026-12-01",
+      "marketTime": "16:00 HKT",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "AASTOCKS 2026-12-01 收市报告（延迟行情）",
+      "sourceUrl": "https://www.aastocks.com/en/%28Z%28%27ontesting%3D%27zzzzz%605861479991%60%27%29%29/mobile/News.aspx?NewsID=NOW.1557448&NewsSource=HK6&NewsType="
+    },
+    {
+      "id": "HKEX:09988",
+      "symbol": "09988",
+      "market": "港股",
+      "currency": "HKD",
+      "price": 87.35,
+      "changePercent": -1.9,
+      "marketDate": "2026-12-01",
+      "marketTime": "16:00 HKT",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "AASTOCKS 2026-12-01 收市报告（延迟行情）",
+      "sourceUrl": "https://www.aastocks.com/en/%28Z%28%27ontesting%3D%27zzzzz%605861479991%60%27%29%29/mobile/News.aspx?NewsID=NOW.1557448&NewsSource=HK6&NewsType="
+    },
+    {
+      "id": "HKEX:03690",
+      "symbol": "03690",
+      "market": "港股",
+      "currency": "HKD",
+      "price": 66.15,
+      "changePercent": -4.2,
+      "marketDate": "2026-12-01",
+      "marketTime": "16:00 HKT",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "AASTOCKS 2026-12-01 收市报告（延迟行情）",
+      "sourceUrl": "https://www.aastocks.com/en/%28Z%28%27ontesting%3D%27zzzzz%605861479991%60%27%29%29/mobile/News.aspx?NewsID=NOW.1557448&NewsSource=HK6&NewsType="
+    },
+    {
+      "id": "HKEX:01810",
+      "symbol": "01810",
+      "market": "港股",
+      "currency": "HKD",
+      "price": 25.66,
+      "changePercent": -4,
+      "marketDate": "2026-12-01",
+      "marketTime": "16:00 HKT",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "AASTOCKS 2026-12-01 收市报告（延迟行情）",
+      "sourceUrl": "https://www.aastocks.com/en/%28Z%28%27ontesting%3D%27zzzzz%605861479991%60%27%29%29/mobile/News.aspx?NewsID=NOW.1557448&NewsSource=HK6&NewsType="
+    },
+    {
+      "id": "NASDAQ:GOOGL",
+      "symbol": "GOOGL",
+      "market": "美股",
+      "currency": "USD",
+      "price": 295.16,
+      "prevClose": 274.96,
+      "changePercent": 7.35,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NASDAQ:TSLA",
+      "symbol": "TSLA",
+      "market": "美股",
+      "currency": "USD",
+      "price": 413.73,
+      "prevClose": 400,
+      "changePercent": 3.43,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NASDAQ:AMZN",
+      "symbol": "AMZN",
+      "market": "美股",
+      "currency": "USD",
+      "price": 258.74,
+      "prevClose": 254.12,
+      "changePercent": 1.82,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NASDAQ:NVDA",
+      "symbol": "NVDA",
+      "market": "美股",
+      "currency": "USD",
+      "price": 152.55,
+      "prevClose": 150.49,
+      "changePercent": 1.37,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NASDAQ:AAPL",
+      "symbol": "AAPL",
+      "market": "美股",
+      "currency": "USD",
+      "price": 354,
+      "prevClose": 358.54,
+      "changePercent": -1.27,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NASDAQ:MSFT",
+      "symbol": "MSFT",
+      "market": "美股",
+      "currency": "USD",
+      "price": 487.2,
+      "prevClose": 492.85,
+      "changePercent": -1.15,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NYSE:UNH",
+      "symbol": "UNH",
+      "market": "美股",
+      "currency": "USD",
+      "price": 355.13,
+      "prevClose": 351.41,
+      "changePercent": 1.06,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NASDAQ:AMD",
+      "symbol": "AMD",
+      "market": "美股",
+      "currency": "USD",
+      "price": 427.78,
+      "prevClose": 424.54,
+      "changePercent": 0.76,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NASDAQ:META",
+      "symbol": "META",
+      "market": "美股",
+      "currency": "USD",
+      "price": 633.47,
+      "prevClose": 628.96,
+      "changePercent": 0.72,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NYSE:JPM",
+      "symbol": "JPM",
+      "market": "美股",
+      "currency": "USD",
+      "price": 322.31,
+      "prevClose": 322.96,
+      "changePercent": -0.2,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    },
+    {
+      "id": "NYSE:V",
+      "symbol": "V",
+      "market": "美股",
+      "currency": "USD",
+      "price": 428.75,
+      "prevClose": 429.56,
+      "changePercent": -0.19,
+      "marketDate": "2026-11-30",
+      "marketTime": "16:00 America/New_York",
+      "retrievedAt": "2026-12-01T14:00:00.000Z",
+      "source": "TickerBrief 2026-11-30 美股收盘报价",
+      "sourceUrl": "https://ticker-brief.com/"
+    }
+  ],
+  "indices": [],
+  "history": [],
+  "validation": {
+    "status": "partial",
+    "missingQuotes": 15524,
+    "invalidQuotes": 0,
+    "duplicateSymbols": 0,
+    "quotedByMarket": {
+      "A股": 1,
+      "港股": 4,
+      "美股": 11
+    }
+  }
+}
