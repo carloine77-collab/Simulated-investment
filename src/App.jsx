@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getInitialStocks, getSnapshotStatus, searchMarketStocks, hasUsableSnapshotQuote } from './marketData.js';
+import { auditSecurityMaster } from './securityAudit.js';
 import { executeSimulationTrade } from './tradingEngine.js';
 import { starter, loadAccount, loadFxData, saveAccount, getAccountRecoverySnapshot, clearAccountRecoverySnapshot, createAccountBackup, restoreAccountBackup, FALLBACK_FX } from './accountStore.js';
 import { classifySecurity, getSellableQuantity, getMarketSession } from './marketRules.js';
@@ -19,6 +20,7 @@ import {
 
 const INITIAL_STOCKS = getInitialStocks();
 const INITIAL_QUOTE_STATUS = getSnapshotStatus();
+const SECURITY_AUDIT = auditSecurityMaster();
 const money = (n,c='CNY') => new Intl.NumberFormat('zh-CN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0);
 const pct = n => (n>0?'+':'')+Number(n||0).toFixed(2)+'%';
 const fmt = n => new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n||0);
@@ -126,7 +128,8 @@ function App(){
     return Number.isNaN(date.getTime())?String(value):date.toLocaleString('zh-CN');
   }
   function quoteBannerText(){
-    const coverage='证券目录 '+stocks.length.toLocaleString('zh-CN')+' 只；有效行情 '+freshQuoteCount.toLocaleString('zh-CN')+' 只；过期行情 '+staleQuoteCount.toLocaleString('zh-CN')+' 只；缺少行情 '+missingQuoteCount.toLocaleString('zh-CN')+' 只。';
+    const marketUpdates=['A股','港股','美股'].map(m=>{const x=quoteStatus.marketUpdates?.[m];return x?m+' '+x.freshCount+'/'+x.total+' 有效，更新 '+quoteTimeLabel(x.latestRetrievedAt):m+' 暂无行情';}).join('；');
+    const coverage='证券目录 '+stocks.length.toLocaleString('zh-CN')+' 只；有效行情 '+freshQuoteCount.toLocaleString('zh-CN')+' 只；过期行情 '+staleQuoteCount.toLocaleString('zh-CN')+' 只；缺少行情 '+missingQuoteCount.toLocaleString('zh-CN')+' 只。'+marketUpdates+'。数据库审计：重复 ID '+SECURITY_AUDIT.duplicateIdGroups.length+' 组；交易所归属异常 '+SECURITY_AUDIT.exchangeMismatchCount+' 条；交易单位待核验/异常 '+SECURITY_AUDIT.invalidOrUnverifiedLotCount+' 条。'+SECURITY_AUDIT.statusCoverageWarning;
     const validationNote=quoteStatus.validation?.valid===false?' 快照校验提示：'+(quoteStatus.validation.errors||[]).slice(0,3).join('；'):'';
     if(quoteStatus.mode==='snapshot')return '证券目录日期：'+(quoteStatus.masterUpdatedAt||'未知')+'；使用本地行情快照；交易所行情日期：'+(quoteStatus.marketDate||'未标注')+'；本次采集更新时间：'+quoteTimeLabel(quoteStatus.updatedAt)+'；来源：'+(quoteStatus.source||'未注明')+'。'+coverage+validationNote;
     return '证券目录日期：'+(quoteStatus.masterUpdatedAt||'未知')+'；证券主数据库已载入，但尚无有效人工行情快照。未取得有效报价的证券不会显示虚构价格，也不能模拟成交。'+coverage+validationNote;
