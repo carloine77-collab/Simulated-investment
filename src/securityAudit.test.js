@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import { SECURITY_MASTER } from './marketData.js';
 import { auditSecurityMaster } from './securityAudit.js';
 
-test('security master audit reports all 15,540 records and unique exchange-qualified IDs', () => {
+test('security master audit reports all 15,541 records and unique exchange-qualified IDs', () => {
   const report = auditSecurityMaster();
-  assert.equal(report.total, 15540);
-  assert.equal(report.uniqueSecurityIds, 15540);
+  assert.equal(report.total, 15541);
+  assert.equal(report.uniqueSecurityIds, 15541);
   assert.equal(report.duplicateIdGroups.length, 0);
   assert.equal(report.duplicateExchangeSymbolGroups.length, 0);
-  assert.deepEqual(report.marketCounts, { 'A股': 4962, '港股': 3211, '美股': 7367 });
+  assert.deepEqual(report.marketCounts, { 'A股': 4963, '港股': 3211, '美股': 7367 });
+  assert.equal(report.ipoStatusUnverifiedCount, 4960);
+  assert.equal(report.statusCounts.UPCOMING, 1);
   assert.equal(report.exchangeMismatchCount, 0);
-  assert.ok(report.statusCoverageWarning.length > 0);
+  assert.equal(report.statusCoverageWarning, '');
 });
 
 test('security master contains a unique ID for every row', () => {
