@@ -171,7 +171,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
   const pending=[...account.orders].sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
   for(const order of pending){
     const quote=quotesById.get(order.securityId);
-    if(!quote||quote.quoteMode!=='snapshot'||!quote.quoteSource||!getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh)continue;
+    if(!quote||quote.quoteMode!=='snapshot'||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time)||!getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh)continue;
     const price=Number(quote.price);
     const triggered=order.side==='买入'?price<=Number(order.limitPrice):price>=Number(order.limitPrice);
     if(!triggered)continue;
