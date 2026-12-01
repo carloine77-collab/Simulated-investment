@@ -235,7 +235,7 @@ export function getDailyPriceLimitPct(stock={}) {
   if (Number.isFinite(Number(stock.priceLimitPct)) && stock.priceLimitPct > 0) return Number(stock.priceLimitPct);
   const code=String(stock.displaySymbol||stock.symbol||'').replace(/^\D+/,'');
   const name=String(stock.name||'');
-  if (/^(\\*?ST|ST\\s)/i.test(name)) return 5;
+  if (/^(\*?ST|ST\s)/i.test(name)) return 5;
   if (stock.exchangeCode==='BSE' || /^(4|8|92)/.test(code)) return 30;
   if (/^(300|301|688|689)/.test(code)) return 20;
   if (['EQUITY','B_SHARE'].includes(normalizeType(stock.securityType))) return 10;
