@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SECURITY_MASTER, SECURITY_MASTER_META, MARKET_SNAPSHOT, getInitialStocks, getSnapshotStatus,
-  searchMarketStocks, hasUsableSnapshotQuote, validateMarketSnapshot
+  searchMarketStocks, hasUsableSnapshotQuote, validateMarketSnapshot, getQuoteFreshness
 } from './marketData.js';
 
 test('security master covers the three markets and keeps exchange-qualified identifiers', () => {
@@ -58,7 +58,7 @@ test('snapshot validation rejects duplicate identifiers and invalid prices', () 
 
 test('snapshot validation accepts a known security with a positive quote', () => {
   const result = validateMarketSnapshot({ quotes: [
-    { id: 'SSE:600519', symbol: '600519', market: 'A股', currency: 'CNY', price: 1500, changePercent: 1.2, volume: 1000, marketDate: '2026-11-27', source: '公开收盘行情' }
+    { id: 'SSE:600519', symbol: '600519', market: 'A股', currency: 'CNY', price: 1500, changePercent: 1.2, volume: 1000, marketDate: '2026-12-01', retrievedAt: '2026-12-01T00:00:00.000Z', source: '公开收盘行情' }
   ] });
   assert.equal(result.valid, true);
   assert.equal(result.quoteCount, 1);
@@ -66,10 +66,10 @@ test('snapshot validation accepts a known security with a positive quote', () =>
 
 test('a provenance-complete local snapshot quote is usable for simulation', () => {
   assert.equal(hasUsableSnapshotQuote({
-    quoteMode: 'snapshot', price: 1500, quoteMarketDate: '2026-11-27', quoteSource: '公开收盘行情'
+    id: 'SSE:600519', market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSource: '公开收盘行情'
   }), true);
   assert.equal(hasUsableSnapshotQuote({
-    quoteMode: 'snapshot', price: 1500, quoteMarketDate: '2026-11-27', quoteSource: ''
+    market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSource: ''
   }), false);
 });
 
@@ -79,4 +79,21 @@ test('snapshot validation rejects mismatched security identity', () => {
   ] });
   assert.equal(result.valid, false);
   assert.ok(result.errors.some(error => error.includes('证券代码与主数据库不一致')));
+});
+
+test('freshness gate rejects expired, future-dated and timestamp-less quotes', () => {
+  const now = new Date('2026-12-01T12:00:00.000Z');
+  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-12-01', retrievedAt: '2026-12-01T11:00:00.000Z' }, now).fresh, true);
+  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-11-25', retrievedAt: '2026-11-25T11:00:00.000Z' }, now).fresh, false);
+  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-12-01' }, now).fresh, false);
+  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-12-01', retrievedAt: '2026-12-02T11:00:00.000Z' }, now).fresh, false);
+});
+
+test('market snapshot requires per-security source, market, currency and retrieval time', () => {
+  const result = validateMarketSnapshot({ quotes: [
+    { id: 'SSE:600519', symbol: '600519', price: 1500, marketDate: '2026-12-01', source: 'source' }
+  ] });
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.includes('市场或计价货币')));
+  assert.ok(result.errors.some(error => error.includes('采集时间')));
 });
