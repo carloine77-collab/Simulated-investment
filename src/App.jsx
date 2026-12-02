@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getInitialStocks, getSnapshotStatus, searchMarketStocks, hasUsableSnapshotQuote, getQuoteFreshness } from './marketData.js';
 import { auditSecurityMaster } from './securityAudit.js';
-import { executeSimulationTrade, matchPendingLimitOrders, expirePendingOrders } from './tradingEngine.js';
+import { executeSimulationTrade, matchPendingLimitOrders, expirePendingOrders, cancelPendingOrder } from './tradingEngine.js';
 import { starter, loadAccount, loadFxData, saveAccount, getAccountRecoverySnapshot, clearAccountRecoverySnapshot, createAccountBackup, restoreAccountBackup, FALLBACK_FX } from './accountStore.js';
 import { classifySecurity, getSellableQuantity, getMarketSession } from './marketRules.js';
 import { DEFAULT_FEE_SETTINGS, calculateTradeFees, releaseMaturedSettlements, getPositionUnrealizedPnlCNY, reconcileAccountLedger, auditAccountLedger } from './tradingLedger.js';
@@ -466,7 +466,7 @@ function App(){
     setModal('');
     flash(result.message);
   }
-  function cancelOrder(id){setAccount(a=>{const order=(a.orders||[]).find(o=>o.id===id);if(!order)return a;const currency=order.currency||'CNY';const reservedCash={CNY:0,HKD:0,USD:0,...(a.reservedCash||{})};reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||Number(order.qty)*Number(order.limitPrice)||0));return {...a,orders:a.orders.filter(o=>o.id!==id),reservedCash,orderHistory:[{...order,status:'已撤销',cancelledAt:new Date().toISOString()},...(a.orderHistory||[])]};});flash('委托已撤销，冻结资金已释放。');}
+  function cancelOrder(id){setAccount(a=>{const result=cancelPendingOrder(a,id,new Date());if(!result.ok){flash(result.reason);return a;}flash('委托已撤销；剩余冻结资金已释放。');return result.account;});}
   function exportUnparsedAccount(){
     const raw=getAccountRecoverySnapshot()?.raw;
     if(raw==null){flash('浏览器未能读取原始存档内容。');return;}
