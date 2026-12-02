@@ -41,7 +41,7 @@ function App(){
   const [account,setAccountState]=useState(()=>loadAccount());
   const setAccount=updater=>setAccountState(current=>{
     const next=typeof updater==='function'?updater(current):updater;
-    return next===current?current:reconcileAccountLedger(next);
+    return !next||next===current?current:reconcileAccountLedger(next);
   });
   const [fxData,setFxData]=useState(loadFxData);
   const [tab,setTab]=useState('总览');
