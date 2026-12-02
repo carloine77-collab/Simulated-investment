@@ -37,7 +37,7 @@ def parse_listing_date(value):
             return None
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
         try:
-            return datetime.strptime(raw, "%Y-%m-%d").date().isoformat()
+            return datetime.strptime(raw[:10], "%Y-%m-%d").date().isoformat()
         except ValueError:
             return None
     return None
