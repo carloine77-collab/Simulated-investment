@@ -105,6 +105,7 @@ test('parses five-level public depth and normalizes mainland lots to shares', ()
   assert.equal(quote.orderBook.asks.length,5);
   assert.equal(quote.orderBook.bids[0].quantity,1000);
   assert.equal(quote.orderBook.asks[4].quantity,2400);
+  assert.equal(quote.orderBook.depthComplete,true);
   assert.equal(quote.orderBook.rawQuantityUnit,'手（已换算为股）');
 });
 
@@ -175,4 +176,14 @@ test('parses daily OHLCV bars and timezone-aware intraday trends', () => {
   assert.equal(trends.length,1);
   assert.equal(trends[0].price,100);
   assert.equal(trends[0].time,'2026-12-02T14:30:00.000Z');
+});
+
+
+test('pending-order targets refresh trade prints even when the quote itself is recent',()=>{
+ const now=new Date('2026-12-02T15:00:00Z');
+ const stock={id:'NASDAQ:AAPL',symbol:'AAPL',exchangeCode:'NASDAQ',quoteMode:'live',quoteRetrievedAt:new Date(now-10_000).toISOString()};
+ const pending=[{securityId:'NASDAQ:AAPL'}];
+ assert.equal(getPriorityQuoteTargets({stocks:[stock],pendingOrders:pending,max:1,now}).length,1);
+ const withRecentTape={...stock,orderBook:{tradesRetrievedAt:new Date(now-10_000).toISOString(),trades:[]}};
+ assert.equal(getPriorityQuoteTargets({stocks:[withRecentTape],pendingOrders:pending,max:1,now}).length,0);
 });
