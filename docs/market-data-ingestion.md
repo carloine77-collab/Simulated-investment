@@ -6,11 +6,11 @@ The site is still a static GitHub Pages app. A scheduled GitHub Actions job coll
 
 The watchlist focuses on liquid, widely followed A-share, Hong Kong, and US securities. It is deliberately not the entire 15,000+ security master. Search can still find the full security master, but a security without a valid quote remains unavailable for price-based simulation.
 
-The collector queries Eastmoney's public quote-list endpoint in batches and maps the returned rows to the existing security-master IDs. It requires the source quote timestamp (\`f86\`); it will not invent a market date or timestamp when the source omits it. If too few valid rows are returned, the run fails without replacing the snapshot.
+The collector queries Eastmoney's public quote endpoint for each selected security with bounded concurrency, then maps returned rows to existing security-master IDs. It requires the source quote timestamp (\`f86\`); it will not invent a market date or timestamp when the source omits it. If too few valid rows are returned, the run fails without replacing the snapshot.
 
 ## Refresh schedule
 
-GitHub Actions runs every 30 minutes and can also be started manually from the repository's Actions tab. A successful snapshot commit triggers the existing GitHub Pages deployment.
+GitHub Actions runs every 30 minutes and can also be started manually from the repository's Actions tab. A successful snapshot commit triggers the Pages deployment workflow.
 
 Scheduled Actions are not a guaranteed real-time streaming service. Runs may be delayed or skipped by GitHub, and the upstream source can throttle, change fields, or become unavailable.
 
@@ -25,6 +25,6 @@ Scheduled Actions are not a guaranteed real-time streaming service. Runs may be 
 
 ## Upstream endpoint
 
-- \`https://push2.eastmoney.com/api/qt/ulist.np/get\`
+- \`https://push2.eastmoney.com/api/qt/stock/get\`
 
 This is an undocumented public website endpoint, not a licensed or guaranteed API. It may be rate-limited or changed without notice. Use is limited to this personal simulation project; no redistribution or commercial use is implied.

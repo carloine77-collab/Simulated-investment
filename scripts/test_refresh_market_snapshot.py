@@ -1,5 +1,4 @@
 import unittest
-from datetime import timezone
 from refresh_market_snapshot import build_quote, source_datetime
 
 class ScraperTests(unittest.TestCase):
@@ -14,13 +13,13 @@ class ScraperTests(unittest.TestCase):
         self.assertIsNotNone(value.tzinfo)
 
     def test_quote_requires_source_timestamp(self):
-        quote = build_quote("SSE", "600519", {"f2":"1500","f3":"1.0","f18":"1485"}, "2026-12-02T00:00:00.000Z")
+        quote = build_quote("SSE", "600519", {"f43":"1500","f170":"1.0","f60":"1485"}, "2026-12-02T00:00:00.000Z")
         self.assertIsNone(quote)
 
     def test_quote_maps_fields_and_verifies_previous_close(self):
         quote = build_quote("SSE", "600519", {
-            "f2":"1500","f3":"1.01","f18":"1485","f17":"1490",
-            "f15":"1510","f16":"1480","f5":"12345","f6":"1234567",
+            "f43":"1500","f170":"1.01","f60":"1485","f46":"1490",
+            "f44":"1510","f45":"1480","f47":"12345","f48":"1234567",
             "f86":"20261202150000"
         }, "2026-12-02T07:00:00.000Z")
         self.assertEqual(quote["id"], "SSE:600519")

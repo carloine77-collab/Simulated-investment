@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh a curated public quote snapshot from Eastmoney's unauthenticated quote endpoint.
+"""Refresh a curated public quote snapshot from Eastmoney's public quote endpoint.
 
 This is a public-web quote collector, not an exchange-authorized real-time feed.
 It deliberately does not fabricate order books, prints, VCM, or LULD states.
@@ -7,9 +7,8 @@ It deliberately does not fabricate order books, prints, VCM, or LULD states.
 from __future__ import annotations
 
 import json
-import os
-import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -20,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "src" / "data"
 SNAPSHOT_PATH = DATA_DIR / "market-snapshot.json"
 WATCHLIST_PATH = ROOT / "scripts" / "market-watchlist.json"
-ENDPOINT = "https://push2.eastmoney.com/api/qt/ulist.np/get"
-FIELDS = "f2,f3,f4,f5,f6,f12,f13,f14,f15,f16,f17,f18,f86"
+ENDPOINT = "https://push2.eastmoney.com/api/qt/stock/get"
+FIELDS = "f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170"
 SOURCE = "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）"
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -60,11 +59,11 @@ def source_datetime(value, timezone_name):
         return datetime.fromtimestamp(stamp, timezone.utc).astimezone(tz)
     return None
 
-def fetch_group(group, symbols):
+def fetch_one(group, symbol):
     cfg = GROUPS[group]
-    secids = ",".join(f"{cfg['secid_prefix']}.{symbol}" for symbol in symbols)
+    secid = f"{cfg['secid_prefix']}.{symbol}"
     params = urlencode({
-        "secids": secids,
+        "secid": secid,
         "fields": FIELDS,
         "fltt": "2",
         "invt": "2",
@@ -79,29 +78,26 @@ def fetch_group(group, symbols):
             "Accept": "application/json,text/plain,*/*",
         },
     )
-    with urlopen(request, timeout=20) as response:
+    with urlopen(request, timeout=15) as response:
         payload = json.loads(response.read().decode("utf-8"))
-    data = payload.get("data") or {}
-    rows = data.get("diff") or []
-    if isinstance(rows, dict):
-        rows = list(rows.values())
-    by_symbol = {}
-    for row in rows:
-        symbol = str(row.get("f12") or "").strip().upper()
-        if symbol:
-            by_symbol[symbol] = row
-    return by_symbol
+    row = payload.get("data")
+    if not isinstance(row, dict) or not row:
+        return group, symbol, None, "empty quote response"
+    returned_symbol = str(row.get("f57") or "").strip().upper()
+    if returned_symbol != symbol.upper():
+        return group, symbol, None, f"symbol mismatch: {returned_symbol or 'missing'}"
+    return group, symbol, row, None
 
 def build_quote(group, symbol, row, retrieved_at):
     cfg = GROUPS[group]
-    price = number(row.get("f2"))
+    price = number(row.get("f43"))
     if price is None or price <= 0:
         return None
     quote_time = source_datetime(row.get("f86"), cfg["tz"])
     if quote_time is None:
         return None
-    prev_close = number(row.get("f18"))
-    change_pct = number(row.get("f3"))
+    prev_close = number(row.get("f60"))
+    change_pct = number(row.get("f170"))
     if change_pct is None and prev_close and prev_close > 0:
         change_pct = (price / prev_close - 1) * 100
     if change_pct is None:
@@ -111,12 +107,8 @@ def build_quote(group, symbol, row, retrieved_at):
         if abs(implied - change_pct) > 2:
             return None
 
-    prefix = {
-        "SSE": "SSE", "SZSE": "SZSE", "HKEX": "HKEX",
-        "NASDAQ": "NASDAQ", "NYSE": "NYSE",
-    }[group]
     quote = {
-        "id": f"{prefix}:{symbol}",
+        "id": f"{group}:{symbol}",
         "symbol": symbol,
         "market": cfg["market"],
         "currency": cfg["currency"],
@@ -129,15 +121,15 @@ def build_quote(group, symbol, row, retrieved_at):
         "sourceUrl": cfg["page"].format(symbol=symbol),
     }
     for source_field, target_field in (
-        ("f18", "prevClose"), ("f17", "open"), ("f15", "high"),
-        ("f16", "low"), ("f5", "volume"), ("f6", "turnover"),
+        ("f60", "prevClose"), ("f46", "open"), ("f44", "high"),
+        ("f45", "low"), ("f47", "volume"), ("f48", "turnover"),
     ):
         value = number(row.get(source_field))
         if value is not None and (target_field not in {"volume", "turnover"} or value >= 0):
             quote[target_field] = value
     if quote.get("prevClose", 0) > 0:
         quote["prevCloseVerified"] = True
-        quote["prevCloseMethod"] = "东方财富公开行情快照字段 f18（昨收）"
+        quote["prevCloseMethod"] = "东方财富公开行情快照字段 f60（昨收）"
     return quote
 
 def main():
@@ -150,40 +142,42 @@ def main():
         if path.exists():
             master_ids.update(item["id"] for item in json.loads(path.read_text(encoding="utf-8")))
 
+    jobs = [
+        (group, symbol)
+        for group, symbols in watchlist.items()
+        if group in GROUPS
+        for symbol in symbols
+        if f"{group}:{symbol}" in master_ids
+    ]
     retrieved_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     existing = {item["id"]: item for item in snapshot.get("quotes", []) if item.get("id")}
     updated = []
-    attempted = 0
     errors = []
 
-    for group, symbols in watchlist.items():
-        if group not in GROUPS:
-            continue
-        try:
-            rows = fetch_group(group, symbols)
-        except Exception as exc:
-            errors.append(f"{group}: {type(exc).__name__}: {exc}")
-            continue
-        for symbol in symbols:
-            attempted += 1
-            security_id = f"{group}:{symbol}"
-            if security_id not in master_ids:
-                continue
-            row = rows.get(symbol.upper())
-            if not row:
-                continue
-            quote = build_quote(group, symbol, row, retrieved_at)
-            if not quote:
-                continue
-            old = existing.get(security_id, {})
-            if isinstance(old.get("history"), list):
-                quote["history"] = old["history"]
-            existing[security_id] = quote
-            updated.append(quote)
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = {pool.submit(fetch_one, group, symbol): (group, symbol) for group, symbol in jobs}
+        for future in as_completed(futures):
+            group, symbol = futures[future]
+            try:
+                result_group, result_symbol, row, error = future.result()
+                if error:
+                    errors.append(f"{group}:{symbol}: {error}")
+                    continue
+                quote = build_quote(result_group, result_symbol, row, retrieved_at)
+                if not quote:
+                    errors.append(f"{group}:{symbol}: invalid price, change, or source timestamp")
+                    continue
+                old = existing.get(quote["id"], {})
+                if isinstance(old.get("history"), list):
+                    quote["history"] = old["history"]
+                existing[quote["id"]] = quote
+                updated.append(quote)
+            except Exception as exc:
+                errors.append(f"{group}:{symbol}: {type(exc).__name__}: {exc}")
 
     if len(updated) < 20:
-        details = "; ".join(errors) if errors else "source returned too few valid rows"
-        raise SystemExit(f"Refusing to replace snapshot: only {len(updated)} valid quotes from {attempted} watchlist entries. {details}")
+        details = "; ".join(errors[:12]) if errors else "source returned too few valid rows"
+        raise SystemExit(f"Refusing to replace snapshot: only {len(updated)} valid quotes from {len(jobs)} securities. {details}")
 
     quotes = list(existing.values())
     quotes.sort(key=lambda item: item.get("id", ""))
@@ -201,21 +195,21 @@ def main():
     snapshot["updatedAt"] = retrieved_at
     snapshot["marketDate"] = max((q["marketDate"] for q in updated), default=snapshot.get("marketDate"))
     snapshot["snapshotId"] = "public-scrape-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    snapshot["source"] = "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）"
+    snapshot["source"] = SOURCE
     snapshot["sourceNote"] = (
         "自动抓取精选证券的公开行情快照。来源未提供交易所授权实时行情证明，"
         "因此页面不得将其标记为实时行情；报价可能延迟。未生成盘口、逐笔成交、VCM 或 LULD 数据。"
         f" 本轮有效更新 {len(updated)} 条；按市场统计："
         + json.dumps(coverage["scrapedByMarket"], ensure_ascii=False)
-        + (f"；采集异常：{' | '.join(errors)}" if errors else "")
+        + (f"；未成功证券 {len(errors)} 条，示例：{' | '.join(errors[:8])}" if errors else "")
     )
     SNAPSHOT_PATH.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "updatedQuotes": len(updated),
-        "attempted": attempted,
+        "attempted": len(jobs),
         "coverage": coverage,
         "retrievedAt": retrieved_at,
-        "errors": errors,
+        "errors": errors[:20],
     }, ensure_ascii=False, indent=2))
 
 if __name__ == "__main__":
