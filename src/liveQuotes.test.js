@@ -114,7 +114,7 @@ test('Hong Kong and US public depth quantities remain in shares', () => {
     {id:'NASDAQ:AAPL',symbol:'AAPL',market:'美股',exchangeCode:'NASDAQ'}
   ]) {
     const now = new Date('2026-12-02T07:00:10.000Z');
-    const row = {f43:'100',f57:stock.symbol,f60:'99',f86:'20261202150000',f170:'1.01'};
+    const row = {f43:'100',f57:stock.symbol,f60:'99',f86:stock.market==='美股'?'20261202020000':'20261202150000',f170:'1.01'};
     for (const [index,[bidPrice,bidQty,askPrice,askQty]] of [
       [0,['f19','f20','f39','f40']],
       [1,['f17','f18','f37','f38']],
