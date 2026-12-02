@@ -6,7 +6,6 @@ export const EASTMONEY_UT = 'fa5fd1943c7b386f172d6893dbf1b0c';
 const MARKET = {
   SSE: { secid: '1', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/sh' + code + '.html' },
   SZSE: { secid: '0', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/sz' + code + '.html' },
-  BSE: { secid: '0', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/bj' + code + '.html' },
   HKEX: { secid: '116', timezone: 'Asia/Hong_Kong', market: '港股', page: code => 'https://quote.eastmoney.com/hk/' + code.padStart(5, '0') + '.html' },
   NASDAQ: { secid: '105', timezone: 'America/New_York', market: '美股', page: code => 'https://quote.eastmoney.com/us/' + code + '.html' },
   NYSE: { secid: '106', timezone: 'America/New_York', market: '美股', page: code => 'https://quote.eastmoney.com/us/' + code + '.html' },
@@ -17,6 +16,7 @@ let callbackSequence = 0;
 export function resolveEastmoneySecid(stock = {}) {
   const exchange = String(stock.exchangeCode || '').toUpperCase();
   const symbol = String(stock.symbol || stock.displaySymbol || '').trim().toUpperCase();
+  if (exchange === 'BSE' || exchange === 'AMEX') return null;
   const config = MARKET[exchange];
   if (!config || !symbol) return null;
   const code = exchange === 'HKEX' ? symbol.padStart(5, '0') : symbol;
