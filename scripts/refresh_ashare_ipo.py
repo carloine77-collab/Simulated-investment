@@ -128,7 +128,6 @@ def is_exchange_primary_source(source):
 def build_overlay(rows, master_by_symbol, previous, updated_at, minimum_matched=4500):
     existing = {item["id"]: item for item in previous.get("securities", []) if item.get("id")}
     next_records = {}
-    source_dates = {}
     matched = 0
     dated = 0
     unmatched = 0
@@ -150,7 +149,6 @@ def build_overlay(rows, master_by_symbol, previous, updated_at, minimum_matched=
             raise RuntimeError(f"Ambiguous A-share code in security master: {symbol}")
         security = candidates[0]
         security_id = security["id"]
-        source_dates[security_id] = listing_date
         prior = existing.get(security_id, {})
         prior_date = parse_listing_date(prior.get("listingDate"))
         if prior_date and is_exchange_primary_source(prior.get("ipoSource")) and prior_date != listing_date:
@@ -174,10 +172,9 @@ def build_overlay(rows, master_by_symbol, previous, updated_at, minimum_matched=
             }
         next_records[security_id] = record
 
-    # Preserve manually verified official records for upcoming or newly added listings
-    # that are not yet present in the public market-wide list.
+    # Preserve prior verified records when the provider omits a row or listing date.
     for security_id, prior in existing.items():
-        if security_id not in next_records and is_exchange_primary_source(prior.get("ipoSource")):
+        if security_id not in next_records:
             next_records[security_id] = prior
 
     if matched < minimum_matched:
