@@ -36,5 +36,6 @@ jobs:
             echo "No quote changes to commit."
           else
             git commit -m "chore: refresh public market quotes"
+            git pushgit pull --rebase origin main
             git push
           fi
