@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { executeSimulationTrade, matchPendingLimitOrders } from './tradingEngine.js';
+import { executeSimulationTrade, matchPendingLimitOrders, expirePendingOrders } from './tradingEngine.js';
 
 const now = new Date('2026-11-30T02:00:00.000Z'); // Monday, 10:00 Shanghai
 const stock = {
@@ -300,4 +300,22 @@ test('limit orders submitted without depth join the visible queue once a valid b
  assert.equal(filled.filled,1);
  assert.equal(filled.account.orders.length,0);
  assert.equal(filled.account.positions[0].qty,100);
+});
+
+
+test('DAY orders expire on the next market date and release frozen cash',()=>{
+ const pending=executeSimulationTrade({account:account(),stock,side:'买入',quantity:100,orderType:'限价单',limitPrice:90,now:new Date('2026-11-30T02:00:00.000Z')});
+ assert.equal(pending.ok,true);
+ assert.ok(pending.account.reservedCash.CNY>0);
+ const expired=expirePendingOrders(pending.account,new Date('2026-12-01T02:00:00.000Z'));
+ assert.equal(expired.orders.length,0);
+ assert.equal(expired.reservedCash.CNY,0);
+ assert.equal(expired.orderHistory[0].status,'已过期');
+});
+
+test('GTC orders do not expire automatically',()=>{
+ const pending=executeSimulationTrade({account:account(),stock,side:'买入',quantity:100,orderType:'限价单',limitPrice:90,now:new Date('2026-11-30T02:00:00.000Z')});
+ const gtc={...pending.account,orders:pending.account.orders.map(order=>({...order,timeInForce:'GTC'}))};
+ const result=expirePendingOrders(gtc,new Date('2026-12-10T02:00:00.000Z'));
+ assert.equal(result.orders.length,1);
 });
