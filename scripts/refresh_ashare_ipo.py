@@ -14,7 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "src" / "data"
 OVERLAY_PATH = DATA / "ipo-status-overrides.json"
 MASTER_FILES = ("sse.json", "szse.json", "bse.json")
-ENDPOINT = "https://push2.eastmoney.com/api/qt/clist/get"
+ENDPOINTS = (
+    "https://82.push2.eastmoney.com/api/qt/clist/get",
+    "https://1.push2.eastmoney.com/api/qt/clist/get",
+    "https://7.push2.eastmoney.com/api/qt/clist/get",
+    "https://push2.eastmoney.com/api/qt/clist/get",
+    "https://push2delay.eastmoney.com/api/qt/clist/get",
+)
 SOURCE_NAME = "东方财富公开证券列表字段 f26（上市日期）"
 SOURCE_PAGE = "https://quote.eastmoney.com/center/gridlist.html#hs_a_board"
 UT = "fa5fd1943c7b386f172d6893dbbd1d0c"
@@ -57,29 +63,37 @@ def fetch_page(page, page_size=PAGE_SIZE):
         "fields": FIELDS,
         "_": str(int(time.time() * 1000)),
     }
-    request = Request(
-        ENDPOINT + "?" + urlencode(params),
-        headers={
-            "User-Agent": USER_AGENT,
-            "Referer": "https://quote.eastmoney.com/",
-            "Accept": "application/json,text/plain,*/*",
-        },
-    )
-    with urlopen(request, timeout=30) as response:
-        if response.status != 200:
-            raise RuntimeError(f"Eastmoney HTTP {response.status}")
-        payload = json.loads(response.read().decode("utf-8"))
-    data = payload.get("data")
-    if not isinstance(data, dict):
-        raise RuntimeError("Eastmoney returned no data object")
-    diff = data.get("diff") or []
-    if isinstance(diff, dict):
-        diff = list(diff.values())
-    if not isinstance(diff, list):
-        raise RuntimeError("Eastmoney returned an unsupported diff structure")
-    total = int(data.get("total") or 0)
-    return total, diff
-
+    query = urlencode(params)
+    last_error = None
+    for endpoint in ENDPOINTS:
+        for attempt in range(2):
+            request = Request(
+                endpoint + "?" + query,
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Referer": "https://quote.eastmoney.com/",
+                    "Accept": "application/json,text/plain,*/*",
+                },
+            )
+            try:
+                with urlopen(request, timeout=30) as response:
+                    if response.status != 200:
+                        raise RuntimeError(f"Eastmoney HTTP {response.status}")
+                    payload = json.loads(response.read().decode("utf-8"))
+                data = payload.get("data")
+                if not isinstance(data, dict):
+                    raise RuntimeError("Eastmoney returned no data object")
+                diff = data.get("diff") or []
+                if isinstance(diff, dict):
+                    diff = list(diff.values())
+                if not isinstance(diff, list):
+                    raise RuntimeError("Eastmoney returned an unsupported diff structure")
+                total = int(data.get("total") or 0)
+                return total, diff
+            except Exception as exc:
+                last_error = exc
+                time.sleep(0.4 * (attempt + 1))
+    raise RuntimeError(f"All Eastmoney quote-list mirrors failed for page {page}: {last_error}")
 
 def collect_all_rows(fetcher=fetch_page, page_size=PAGE_SIZE):
     total, first = fetcher(1, page_size)
