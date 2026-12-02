@@ -31,3 +31,17 @@ export async function fetchReferenceRates(fetcher = fetch) {
     base: 'CNY'
   };
 }
+
+
+export function isUsableReferenceFx(fxData, currency, now = new Date(), maxAgeDays = 7) {
+  if (currency === 'CNY') return true;
+  if (!['HKD','USD'].includes(currency) || fxData?.status !== 'reference' || fxData?.rateConvention !== 'CNY_PER_UNIT') return false;
+  const rate = Number(fxData?.rates?.[currency]);
+  const date = String(fxData?.rateDates?.[currency] || '');
+  if (!Number.isFinite(rate) || rate <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+  const observed = Date.parse(date + 'T00:00:00Z');
+  const current = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  if (!Number.isFinite(observed) || !Number.isFinite(current)) return false;
+  const age = current - observed;
+  return age >= -86_400_000 && age <= maxAgeDays * 86_400_000;
+}
