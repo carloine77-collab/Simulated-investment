@@ -100,7 +100,7 @@ def fetch_one(group, symbol, endpoint=None):
     for endpoint_index, candidate_endpoint in enumerate(candidates):
         request = Request(f"{candidate_endpoint}?{params}", headers=headers)
         try:
-            with open_with_retries(request, attempts=2 if endpoint_index == 0 else 1, timeout=8) as response:
+            with open_with_retries(request, attempts=1, timeout=5) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             if not isinstance(payload, dict) or payload.get("rc") != 0:
                 failures.append(f"{candidate_endpoint.split('/')[2]}: provider rc={payload.get('rc') if isinstance(payload, dict) else 'invalid JSON'}")
@@ -169,6 +169,7 @@ def build_quote(group, symbol, row, retrieved_at):
         "changePercent": change_pct,
         "marketDate": quote_time.strftime("%Y-%m-%d"),
         "marketTime": quote_time.strftime("%H:%M:%S %Z"),
+        "sourceTimestamp": quote_time.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "retrievedAt": retrieved_at,
         "source": SOURCE,
         "sourceUrl": cfg["page"].format(symbol=symbol),
@@ -237,7 +238,7 @@ def main():
         updated.append((probe_group, probe_symbol, row))
         jobs.extend((group, symbol, selected_endpoint) for symbol in symbols[1:])
 
-    fetched_rows, fetch_errors = fetch_jobs(jobs, max_workers=2)
+    fetched_rows, fetch_errors = fetch_jobs(jobs, max_workers=4)
     errors.extend(fetch_errors)
     updated.extend(fetched_rows)
 
@@ -269,6 +270,22 @@ def main():
         market: sum(1 for q in updated if q.get("market") == market)
         for market in ("A股", "港股", "美股")
     }
+    coverage["scrapedByExchange"] = {}
+    for group, symbols in jobs_by_group.items():
+        group_quotes = [q for q in updated if q.get("id", "").startswith(group + ":")]
+        group_times = [q.get("sourceTimestamp") for q in group_quotes if q.get("sourceTimestamp")]
+        group_retrievals = [q.get("retrievedAt") for q in group_quotes if q.get("retrievedAt")]
+        success_count = len(group_quotes)
+        attempted_count = len(symbols)
+        coverage["scrapedByExchange"][group] = {
+            "attempted": attempted_count,
+            "success": success_count,
+            "failed": max(0, attempted_count - success_count),
+            "successRate": round(success_count / attempted_count, 4) if attempted_count else 0,
+            "latestSourceTimestamp": max(group_times) if group_times else None,
+            "latestRetrievedAt": max(group_retrievals) if group_retrievals else None,
+            "probeStatus": probe_results.get(group, {}).get("status", "not-run")
+        }
     coverage["total"] = len(master_ids)
     valid_ids = {q["id"] for q in quotes if q.get("id") in master_ids and number(q.get("price")) and number(q.get("price")) > 0 and q.get("source") and q.get("market") and q.get("currency") and q.get("marketDate") and q.get("retrievedAt")}
     id_counts = {}
@@ -290,6 +307,8 @@ def main():
     snapshot["marketDate"] = max((q["marketDate"] for q in updated), default=snapshot.get("marketDate"))
     snapshot["snapshotId"] = "public-scrape-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     snapshot["source"] = SOURCE
+    snapshot["selectedHosts"] = selected_hosts
+    snapshot["probeResults"] = probe_results
     error_counts_by_group = {}
     for error in errors:
         group = error.split(":", 1)[0]
@@ -300,6 +319,7 @@ def main():
         f" 本轮有效更新 {len(updated)} 条；按市场统计："
         + json.dumps(coverage["scrapedByMarket"], ensure_ascii=False)
         + f"；失败分组：{json.dumps(error_counts_by_group, ensure_ascii=False)}"
+        + f"；分交易所成功率：{json.dumps(coverage['scrapedByExchange'], ensure_ascii=False)}"
         + f"；行情源探测：{json.dumps(probe_results, ensure_ascii=False)}"
         + (f"；失败示例：{' | '.join(errors[:8])}" if errors else "")
     )
