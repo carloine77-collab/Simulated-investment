@@ -130,3 +130,20 @@ test('Hong Kong and US public depth quantities remain in shares', () => {
     assert.equal(quote.orderBook.asks[0].quantity,30);
   }
 });
+
+
+test('rejects crossed or unordered public depth rather than labeling it verified', () => {
+  const stock={id:'NASDAQ:AAPL',symbol:'AAPL',market:'美股',exchangeCode:'NASDAQ'};
+  const now=new Date('2026-12-02T07:00:10.000Z');
+  const row={f43:'100',f57:'AAPL',f60:'99',f86:'20261202020000',f170:'1.01'};
+  for(const [index,pair] of [['f19','f20'],['f17','f18'],['f15','f16'],['f13','f14'],['f11','f12']].entries()){
+    row[pair[0]]=String(99.99-index*0.01);row[pair[1]]='10';
+  }
+  for(const [index,pair] of [['f39','f40'],['f37','f38'],['f35','f36'],['f33','f34'],['f31','f32']].entries()){
+    row[pair[0]]=String(100.01+index*0.01);row[pair[1]]='10';
+  }
+  row.f19='100.02';
+  const quote=parseEastmoneyQuote(stock,row,now);
+  assert.equal(quote.orderBook,null);
+  assert.equal(quote.orderBookStatus.valid,false);
+});
