@@ -111,16 +111,29 @@ test('sell limit orders reserve available quantity against duplicate sell orders
   assert.match(second.reason,/占用可卖数量/);
 });
 
-test('new quote automatically triggers a limit order and records the actual fill price', () => {
+test('a last-trade price alone cannot fill a resting limit order without verified depth', () => {
   const pending=executeSimulationTrade({account:account(),stock,side:'买入',quantity:100,orderType:'限价单',limitPrice:99,now});
   const lowerQuote={...stock,price:98,quoteRetrievedAt:'2026-11-30T02:01:00.000Z'};
   const matched=matchPendingLimitOrders({account:pending.account,stocks:[lowerQuote],now:new Date('2026-11-30T02:02:00.000Z')});
+  assert.equal(matched.filled,0);
+  assert.equal(matched.account.orders.length,1);
+  assert.equal(matched.account.trades.length,0);
+  assert.ok(matched.account.reservedCash.CNY>0);
+});
+
+test('resting limit orders fill against verified opposing depth and preserve ledger balances', () => {
+  const pending=executeSimulationTrade({account:account(),stock,side:'买入',quantity:100,orderType:'限价单',limitPrice:99,now});
+  const quoteTime='2026-11-30T02:01:00.000Z';
+  const depthQuote={...stock,price:99,quoteRetrievedAt:quoteTime,orderBook:{
+    verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test depth',sourceUrl:'https://example.com/depth',retrievedAt:quoteTime,
+    bids:[{price:98.97,quantity:500}],asks:[{price:98.99,quantity:100}]
+  }};
+  const matched=matchPendingLimitOrders({account:pending.account,stocks:[depthQuote],now:new Date('2026-11-30T02:02:00.000Z')});
   assert.equal(matched.filled,1);
   assert.equal(matched.account.orders.length,0);
-  assert.equal(matched.account.trades[0].price,98);
-  assert.equal(matched.account.trades[0].orderType,'限价单');
-  assert.equal(matched.account.trades[0].limitPrice,99);
-  assert.equal(matched.account.orderHistory[0].status,'已成交');
+  assert.equal(matched.account.positions[0].qty,100);
+  assert.equal(matched.account.trades[0].price,98.99);
+  assert.equal(matched.account.trades[0].executionMode,'真实公开五档盘口逐档撮合');
   assert.equal(matched.account.reservedCash.CNY,0);
 });
 
