@@ -33,4 +33,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/data/vcm-security-list.json
           git commit -m "data: refresh official HKEX VCM eligibility"
+          git pushgit pull --rebase origin main
           git push
