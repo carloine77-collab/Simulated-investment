@@ -279,3 +279,25 @@ test('partial limit fills charge the brokerage minimum once across the order lif
  assert.equal(brokerage,5.05);
  assert.equal(matched.account.reservedCash.CNY,0);
 });
+
+
+test('limit orders submitted without depth join the visible queue once a valid book arrives',()=>{
+ const pending=executeSimulationTrade({account:account(),stock,side:'买入',quantity:100,orderType:'限价单',limitPrice:99,now});
+ assert.equal(pending.ok,true);
+ const firstQuote={...stock,price:100,quoteRetrievedAt:'2026-11-30T02:01:00.000Z',orderBook:{
+  verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:01:00.000Z',
+  bids:[{price:99,quantity:500}],asks:[{price:100,quantity:500}],trades:[]
+ }};
+ const queued=matchPendingLimitOrders({account:pending.account,stocks:[firstQuote],now:new Date('2026-11-30T02:01:10.000Z')});
+ assert.equal(queued.filled,0);
+ assert.equal(queued.account.orders[0].executionMode,'公开逐笔成交队列估算');
+ assert.equal(queued.account.orders[0].queueAhead,500);
+ const nextQuote={...firstQuote,quoteRetrievedAt:'2026-11-30T02:02:00.000Z',orderBook:{
+  ...firstQuote.orderBook,retrievedAt:'2026-11-30T02:02:00.000Z',
+  trades:[{id:'queue-trade-1',time:'2026-11-30T02:01:30.000Z',price:99,quantity:600,aggressorSide:'卖方主动'}]
+ }};
+ const filled=matchPendingLimitOrders({account:queued.account,stocks:[nextQuote],now:new Date('2026-11-30T02:02:10.000Z')});
+ assert.equal(filled.filled,1);
+ assert.equal(filled.account.orders.length,0);
+ assert.equal(filled.account.positions[0].qty,100);
+});
