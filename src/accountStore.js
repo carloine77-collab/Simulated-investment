@@ -13,7 +13,7 @@ export const starter = {
 export function normalizeAccount(value){
   if(!value||typeof value!=='object'||!value.cash||typeof value.cash!=='object')throw new Error('账户备份缺少现金账本');
   const cash={};
-  for(const currency of ['CNY','HKD','USD']){const amount=Number(value.cash[currency]??0);if(!Number.isFinite(amount))throw new Error('现金余额不是有效数字：'+currency);cash[currency]=amount;}
+  for(const currency of ['CNY','HKD','USD']){const amount=Number(value.cash[currency]??0);if(!Number.isFinite(amount)||amount< -0.01)throw new Error('现金余额不是有效的非负数字：'+currency);cash[currency]=amount;}
   const positions=Array.isArray(value.positions)?value.positions.filter(p=>p&&typeof p.symbol==='string'&&Number.isFinite(Number(p.qty))&&Number(p.qty)>0&&Number.isFinite(Number(p.avg))&&Number(p.avg)>0&&Number.isFinite(Number(p.last))&&Number(p.last)>0).map(p=>({...p,securityId:resolveId(p.securityId||p.id||p.symbol,p),qty:Number(p.qty),avg:Number(p.avg),last:Number(p.last),costBasisCNY:p.costBasisCNY!=null&&Number.isFinite(Number(p.costBasisCNY))&&Number(p.costBasisCNY)>=0?Number(p.costBasisCNY):null,lots:Array.isArray(p.lots)?p.lots:[],legacyUntrackedQty:Number.isFinite(Number(p.legacyUntrackedQty))?Math.max(0,Number(p.legacyUntrackedQty)):(Array.isArray(p.lots)?0:Number(p.qty))})):[];
   const trades=Array.isArray(value.trades)?value.trades.filter(t=>t&&typeof t.symbol==='string'&&Number.isFinite(Number(t.qty))&&Number.isFinite(Number(t.price))).map(t=>({...t,securityId:resolveId(t.securityId||t.idSecurity||t.symbol,t)})):[];
   const orders=Array.isArray(value.orders)?value.orders.filter(o=>o&&typeof o.symbol==='string'&&Number.isFinite(Number(o.qty))&&Number.isFinite(Number(o.limitPrice))).map(o=>({...o,securityId:resolveId(o.securityId||o.symbol,o)})):[];
@@ -24,12 +24,14 @@ export function normalizeAccount(value){
   if(!Number.isFinite(initialBase)||initialBase<=0)throw new Error('初始本金必须是大于零的有效数字');
   const pendingSettlements=Array.isArray(value.pendingSettlements)?value.pendingSettlements.filter(x=>x&&typeof x.id!=='undefined'&&['CNY','HKD','USD'].includes(x.currency)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>=0&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.settlementDate||''))).map(x=>({...x,amount:Number(x.amount)})):[];
   const settlementHistory=Array.isArray(value.settlementHistory)?value.settlementHistory.filter(x=>x&&typeof x.id!=='undefined'&&Number.isFinite(Number(x.amount))):[];
+  const externalCashFlows=Array.isArray(value.externalCashFlows)?value.externalCashFlows.filter(x=>x&&x.id&&['入金','出金'].includes(x.type)&&['CNY','HKD','USD'].includes(x.currency)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>0&&Number.isFinite(Number(x.amountCNY))&&Number(x.amountCNY)>0&&Number.isFinite(Date.parse(x.time))):[];
+  const corporateActionHistory=Array.isArray(value.corporateActionHistory)?value.corporateActionHistory.filter(x=>x&&x.id&&x.securityId&&x.verified===true&&/^https:\/\//i.test(String(x.sourceUrl||''))):[];
   const feeSettings={...DEFAULT_FEE_SETTINGS,...(value.feeSettings||{})};
   for(const currency of ['CNY','HKD','USD']){
     const candidate=value.feeSettings?.[currency]||{};
     feeSettings[currency]={...DEFAULT_FEE_SETTINGS[currency],rate:Number.isFinite(Number(candidate.rate))&&Number(candidate.rate)>=0?Number(candidate.rate):DEFAULT_FEE_SETTINGS[currency].rate,min:Number.isFinite(Number(candidate.min))&&Number(candidate.min)>=0?Number(candidate.min):DEFAULT_FEE_SETTINGS[currency].min};
   }
-  return {...starter,...value,cash,positions,trades,orders,orderHistory,reservedCash,pendingSettlements,settlementHistory,feeSettings,storageRecoveryRequired:false,watchlist:Array.isArray(value.watchlist)?[...new Set(value.watchlist.filter(x=>typeof x==='string').map(value=>resolveId(value)))]:[...starter.watchlist],initialBase};
+  return {...starter,...value,cash,positions,trades,orders,orderHistory,reservedCash,pendingSettlements,settlementHistory,externalCashFlows,corporateActionHistory,feeSettings,storageRecoveryRequired:false,watchlist:Array.isArray(value.watchlist)?[...new Set(value.watchlist.filter(x=>typeof x==='string').map(value=>resolveId(value)))]:[...starter.watchlist],initialBase};
 }
 let accountRecoverySnapshot = null;
 export function loadAccount(){
