@@ -26,7 +26,7 @@ export function getVcmEligibility(securityId,now=new Date(),dataset=vcmEligibili
   const age=now.getTime()-updated;
   const verified=Number.isFinite(updated)&&age>=0&&age<=VCM_ELIGIBILITY_MAX_AGE_MS&&/^\d{4}-\d{2}-\d{2}$/.test(String(effective||''))&&effective<=marketDate(now,'港股')&&Number(dataset?.count)>0&&Array.isArray(dataset?.securities);
   if(!verified)return {verified:false,applicable:null,thresholdPct:null,reason:'HKEX VCM官方适用名单缺失、尚未生效或已过期'};
-  const record=(dataset.securities||[]).find(item=>item.id===securityId);
+  const record=dataset===vcmEligibility?VCM_BY_ID.get(securityId):(dataset.securities||[]).find(item=>item.id===securityId);
   return {verified:true,applicable:Boolean(record),thresholdPct:record?.thresholdPct??null,source:dataset.source||'HKEX'};
 }
 const BASE_SECURITY_MASTER=[...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
