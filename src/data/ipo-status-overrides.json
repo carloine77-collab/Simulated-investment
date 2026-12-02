@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-02T16:52:19Z",
+  "updatedAt": "2026-12-02T17:04:56Z",
   "sourceName": "东方财富 F10 发行上市资料表 LISTING_DATE",
   "sourceUrl": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_PCF10_ORG_ISSUEINFO",
   "coverage": {
@@ -8083,7 +8083,8 @@
       "listingDate": "2001-08-27",
       "ipoRuleVerified": true,
       "ipoSource": "上海证券交易所公司概况",
-      "ipoSourceUrl": "https://www.sse.com.cn/assortment/stock/list/info/company/index.shtml?COMPANY_CODE=600519"
+      "ipoSourceUrl": "https://www.sse.com.cn/assortment/stock/list/info/company/index.shtml?COMPANY_CODE=600519",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SSE:600520",
@@ -22661,7 +22662,8 @@
       "industry": "未分类",
       "sector": "未分类",
       "stampDutyEligible": true,
-      "source": "SSE official IPO listing notice"
+      "source": "SSE official IPO listing notice",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SSE:688820",
@@ -22686,7 +22688,8 @@
       "industry": "未分类",
       "sector": "未分类",
       "stampDutyEligible": true,
-      "source": "SSE official IPO listing notice"
+      "source": "SSE official IPO listing notice",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SSE:688826",
@@ -22711,7 +22714,8 @@
       "industry": "未分类",
       "sector": "未分类",
       "stampDutyEligible": true,
-      "source": "SSE official IPO listing notice"
+      "source": "SSE official IPO listing notice",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SSE:688827",
@@ -22736,7 +22740,8 @@
       "industry": "未分类",
       "sector": "未分类",
       "stampDutyEligible": true,
-      "source": "SSE official IPO listing notice"
+      "source": "SSE official IPO listing notice",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SSE:688845",
@@ -22761,7 +22766,8 @@
       "industry": "未分类",
       "sector": "未分类",
       "stampDutyEligible": true,
-      "source": "SSE IPO official listing schedule"
+      "source": "SSE IPO official listing schedule",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SZSE:000001",
@@ -26236,7 +26242,8 @@
       "listingDate": "1998-04-27",
       "ipoRuleVerified": true,
       "ipoSource": "巨潮资讯公司资料",
-      "ipoSourceUrl": "https://www.cninfo.com.cn/new/snapshot/companyDetailCn?code=000858"
+      "ipoSourceUrl": "https://www.cninfo.com.cn/new/snapshot/companyDetailCn?code=000858",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SZSE:000859",
@@ -34749,7 +34756,8 @@
       "listingDate": "2011-06-30",
       "ipoRuleVerified": true,
       "ipoSource": "巨潮资讯公司资料",
-      "ipoSourceUrl": "https://www.cninfo.com.cn/new/snapshot/companyDetailCn?code=002594"
+      "ipoSourceUrl": "https://www.cninfo.com.cn/new/snapshot/companyDetailCn?code=002594",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SZSE:002595",
@@ -46870,7 +46878,8 @@
       "listingDate": "2018-06-11",
       "ipoRuleVerified": true,
       "ipoSource": "深圳证券交易所上市公告",
-      "ipoSourceUrl": "https://www.szse.cn/disclosure/notice/company/t20180607_539221.html"
+      "ipoSourceUrl": "https://www.szse.cn/disclosure/notice/company/t20180607_539221.html",
+      "ipoSourceType": "exchange-primary"
     },
     {
       "id": "SZSE:300751",
