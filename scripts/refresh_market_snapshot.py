@@ -142,6 +142,27 @@ def fetch_jobs(jobs, max_workers=2):
     return results, errors
 
 
+
+def classify_failure_types(message):
+    text = str(message).lower()
+    labels = []
+    if "http error 502" in text or "http 502" in text:
+        labels.append("http_502")
+    if "remotedisconnected" in text or "remote end closed" in text:
+        labels.append("remote_disconnected")
+    if "timed out" in text or "timeoutexception" in text or "timeout" in text:
+        labels.append("timeout")
+    if "symbol mismatch" in text:
+        labels.append("symbol_mismatch")
+    if "empty quote response" in text:
+        labels.append("empty_response")
+    if "provider rc=" in text:
+        labels.append("provider_error")
+    if "invalid price" in text or "invalid source timestamp" in text:
+        labels.append("invalid_fields")
+    return labels or ["other"]
+
+
 def build_quote(group, symbol, row, retrieved_at):
     cfg = GROUPS[group]
     price = number(row.get("f43"))
@@ -284,6 +305,13 @@ def main():
         for market in ("A股", "港股", "美股")
     }
     coverage["scrapedByExchange"] = {}
+    failure_types_by_group = {}
+    for error in errors:
+        group = error.split(":", 1)[0]
+        bucket = failure_types_by_group.setdefault(group, {})
+        for failure_type in classify_failure_types(error):
+            bucket[failure_type] = bucket.get(failure_type, 0) + 1
+    coverage["failureTypesByExchange"] = failure_types_by_group
     for group, symbols in jobs_by_group.items():
         group_quotes = [q for q in updated if q.get("id", "").startswith(group + ":")]
         group_times = [q.get("sourceTimestamp") for q in group_quotes if q.get("sourceTimestamp")]
@@ -336,6 +364,7 @@ def main():
         + json.dumps(coverage["scrapedByMarket"], ensure_ascii=False)
         + f"；失败分组：{json.dumps(error_counts_by_group, ensure_ascii=False)}"
         + f"；分交易所成功率：{json.dumps(coverage['scrapedByExchange'], ensure_ascii=False)}"
+        + f"；分交易所失败类型：{json.dumps(failure_types_by_group, ensure_ascii=False)}"
         + f"；行情源探测：{json.dumps(probe_results, ensure_ascii=False)}"
         + (f"；失败示例：{' | '.join(errors[:8])}" if errors else "")
     )
