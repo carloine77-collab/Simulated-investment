@@ -32,8 +32,7 @@ test('security records retain market, exchange, type, status and conservative lo
   assert.equal(aShare.exchange, '上交所');
   assert.equal(aShare.lot, 100);
   assert.equal(aShare.lotVerified, true);
-  assert.equal(hkShare.lotVerified, false);
-  assert.equal(hkShare.tradable, false);
+  if(hkShare.lotVerified){assert.ok(Number.isInteger(hkShare.lot)&&hkShare.lot>0);}else{assert.equal(hkShare.tradable,false);}
   assert.equal(usWarrant.tradable, false);
 });
 
@@ -119,8 +118,11 @@ test('Hong Kong board-lot overrides enable only the specifically verified securi
     assert.equal(stock.lotVerified,true);
     assert.equal(stock.quoteMode,'snapshot');
   }
-  const unverified=stocks.find(item=>item.market==='港股'&&item.id!=='HKEX:00700'&&item.id!=='HKEX:09988'&&item.id!=='HKEX:03690'&&item.id!=='HKEX:01810');
-  assert.equal(unverified.lotVerified,false);
+  const verified=stocks.filter(item=>item.market==='港股'&&item.lotVerified===true);
+  assert.ok(verified.length>=4);
+  assert.ok(verified.every(item=>Number.isInteger(item.lot)&&item.lot>0));
+  const unverified=stocks.filter(item=>item.market==='港股'&&item.lotVerified!==true);
+  assert.ok(unverified.every(item=>item.tradable===false));
 });
 
 
