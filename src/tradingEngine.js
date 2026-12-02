@@ -2,7 +2,7 @@ import {
   settlementDateFor, validateOrder, consumeSellableLots, marketDate
 } from './marketRules.js';
 import {
-  calculateTradeFees, addPositionCostBasisCNY, reducePositionCostBasisCNY
+  calculateTradeFees, addPositionCostBasisCNY, reducePositionCostBasisCNY, reconcileAccountLedger
 } from './tradingLedger.js';
 import { getQuoteFreshness } from './marketData.js';
 import { hasUsableLiveQuote } from './liveQuotes.js';
@@ -68,7 +68,7 @@ function executeDepthSimulationTrade({ account, stock, side, quantity, orderType
     if (side==='买入' && reserve>available+1e-8) {
       orderHistory=[{id:nextOrderId,securityId,side,qty:remaining,limitPrice:requestedPrice,currency,time:now.toISOString(),status:'余量撤销（可用资金不足）',reason:'部分成交后剩余委托资金不足',executionMode:'五档盘口撮合'},...orderHistory];
     } else {
-      pendingOrder={id:nextOrderId,securityId,side,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty:remaining,remainingQty:remaining,limitPrice:requestedPrice,currency,reservedAmount:reserve,filledNotional:priorNotional,commissionPaid:priorCommission,queueAhead:estimateQueueAhead(stock.orderBook,side,requestedPrice),processedTradeIds:(stock.orderBook.trades||[]).map(t=>t.id),time:now.toISOString(),status:bookFill.quantity>0?'部分成交，等待排队':'等待排队',executionMode:'公开逐笔成交队列估算',settlementCycle:validation.profile.settlementLabel};
+      pendingOrder={id:nextOrderId,securityId,side,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty:remaining,remainingQty:remaining,limitPrice:requestedPrice,currency,reservedAmount:reserve,filledNotional:priorNotional,commissionPaid:priorCommission,queueAhead:estimateQueueAhead(stock.orderBook,side,requestedPrice),processedTradeIds:(stock.orderBook.trades||[]).map(t=>t.id),time:now.toISOString(),timeInForce:'DAY',expireDate:marketDate(now,stock.market),status:bookFill.quantity>0?'部分成交，等待排队':'等待排队',executionMode:'公开逐笔成交队列估算',settlementCycle:validation.profile.settlementLabel};
       const reservedCash={CNY:0,HKD:0,USD:0,...(nextAccount.reservedCash||{})};
       reservedCash[currency]=(Number(reservedCash[currency])||0)+reserve;
       nextAccount={...nextAccount,reservedCash,orders:[pendingOrder,...(nextAccount.orders||[])]};
@@ -134,7 +134,7 @@ export function executeSimulationTrade({
       displaySymbol: stock.displaySymbol || stock.symbol, name: stock.name,
       market: stock.market, securityType: validation.profile.instrumentType,
       qty, limitPrice: requestedPrice, currency, reservedAmount,
-      time: now.toISOString(), status: '等待触发',
+      time: now.toISOString(), timeInForce:'DAY', expireDate:marketDate(now,stock.market), status: '等待触发',
       settlementCycle: validation.profile.settlementLabel,
       executionMode: '参考价触发（无五档盘口）', queueModel: '未模拟'
     };
@@ -249,10 +249,27 @@ export function executeSimulationTrade({
 }
 
 
+export function expirePendingOrders(account,now=new Date()){
+  if(!account||!Array.isArray(account.orders)||!account.orders.length)return account;
+  const expired=[];
+  const active=[];
+  for(const order of account.orders){
+    const orderDate=order.expireDate||marketDate(new Date(order.time||now),order.market);
+    const today=marketDate(now,order.market);
+    if(order.timeInForce!=='GTC'&&today>orderDate)expired.push({...order,status:'已过期',expiredAt:now.toISOString(),reason:'当日有效委托跨交易日未成交'});
+    else active.push(order);
+  }
+  if(!expired.length)return account;
+  const next={...account,orders:active,orderHistory:[...expired,...(account.orderHistory||[])]};
+  return reconcileAccountLedger(next);
+}
+
 export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new Date()}) {
-  if(!account||!Array.isArray(account.orders)||!account.orders.length)return {account,filled:0};
+  if(!account)return {account,filled:0};
+  const currentAccount=expirePendingOrders(account,now);
+  if(!Array.isArray(currentAccount.orders)||!currentAccount.orders.length)return {account:currentAccount,filled:0};
   const quotesById=new Map((stocks||[]).map(stock=>[stock.id,stock]));
-  let next=account;
+  let next=currentAccount;
   let filled=0;
   const pending=[...account.orders].sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
   for(const order of pending){
