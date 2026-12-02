@@ -148,7 +148,7 @@ export function executeSimulationTrade({
   const notional = qty * price;
   const feeBreakdown = calculateTradeFees({
     stock: { ...stock, securityType: validation.profile.instrumentType, feeShareQuantity: qty },
-    side, notional, settings: account.feeSettings, tradeDate: tradeNow
+    side, notional, settings: feeSettingsOverride||account.feeSettings, tradeDate: tradeNow
   });
   const fee = feeBreakdown.total;
   const currency = stock.currency || (stock.market === 'A股' ? 'CNY' : stock.market === '港股' ? 'HKD' : 'USD');
