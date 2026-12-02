@@ -190,8 +190,14 @@ export function getInitialStocks(now = new Date()) {
       priceLimitPct: quote?.priceLimitPct ?? security.priceLimitPct ?? null,
       priceLimitExempt: quote?.priceLimitExempt === true,
       quoteError: quote?.validationError || '',
-      orderBook: quote?.orderBook && Date.parse(quote.orderBook.retrievedAt)<=Date.parse(quote.retrievedAt)+5_000 && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate}).valid ? quote.orderBook : null,
-      orderBookStatus: quote?.orderBook ? (Date.parse(quote.orderBook.retrievedAt)>Date.parse(quote.retrievedAt)+5_000 ? {valid:false,errors:['盘口采集时间晚于证券行情快照']} : validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate})) : { valid:false, errors:['尚无真实盘口快照'] },
+      orderBook: quote?.orderBook?.depthComplete === true && quote.orderBook.levelCount?.bids === 5 && quote.orderBook.levelCount?.asks === 5 && Date.parse(quote.orderBook.retrievedAt)<=Date.parse(quote.retrievedAt)+5_000 && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate}).valid ? quote.orderBook : null,
+      orderBookStatus: quote?.orderBook ? (
+        quote.orderBook.depthComplete !== true || quote.orderBook.levelCount?.bids !== 5 || quote.orderBook.levelCount?.asks !== 5
+          ? {valid:false,errors:['盘口未通过完整五档验收']}
+          : Date.parse(quote.orderBook.retrievedAt)>Date.parse(quote.retrievedAt)+5_000
+            ? {valid:false,errors:['盘口采集时间晚于证券行情快照']}
+            : validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate})
+      ) : { valid:false, errors:['尚无真实盘口快照'] },
       requireMarketControlVerification: currentSecurity.market==='美股'||(currentSecurity.market==='港股'&&(!vcmEligibility.verified||vcmEligibility.applicable===true)),
       vcmEligibilityVerified:vcmEligibility.verified,
       vcmApplicable:vcmEligibility.applicable,
