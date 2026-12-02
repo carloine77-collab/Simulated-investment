@@ -58,3 +58,11 @@ test('account normalization preserves valid cash flow and corporate action ledge
 test('negative cash balances are rejected during account restoration',()=>{
  assert.throws(()=>normalizeAccount({...base,cash:{CNY:-1,HKD:0,USD:0}}),/非负数字/);
 });
+
+
+test('legacy positions reconstruct untracked quantity from missing or partial lot history',()=>{
+ const noLots=normalizeAccount({...base,positions:[{symbol:'600519',market:'A股',currency:'CNY',qty:100,avg:10,last:11}]});
+ assert.equal(noLots.positions[0].legacyUntrackedQty,100);
+ const partialLots=normalizeAccount({...base,positions:[{symbol:'600519',market:'A股',currency:'CNY',qty:100,avg:10,last:11,lots:[{qty:40}]}]});
+ assert.equal(partialLots.positions[0].legacyUntrackedQty,60);
+});
