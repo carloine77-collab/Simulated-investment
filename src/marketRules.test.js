@@ -271,3 +271,30 @@ test('unknown A-share IPO dates block orders regardless of whether price is insi
   assert.equal(outside.valid,false);
   assert.match(inside.reason,/IPO首五个交易日/);
 });
+
+
+test('2027 official A-share and Hong Kong holidays block trading', () => {
+  const cn = getMarketSession(shStock,new Date('2027-02-08T02:00:00.000Z'));
+  const hk = getMarketSession({symbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true},new Date('2027-03-26T02:00:00.000Z'));
+  assert.equal(cn.isOpen,false);
+  assert.equal(cn.label,'节假日休市');
+  assert.equal(hk.isOpen,false);
+  assert.equal(hk.label,'节假日休市');
+});
+
+test('2027 US holidays and early closes are respected', () => {
+  const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1};
+  const holiday=getMarketSession(us,new Date('2027-01-18T16:00:00.000Z'));
+  const earlyBefore=getMarketSession(us,new Date('2027-11-26T17:00:00.000Z'));
+  const earlyAfter=getMarketSession(us,new Date('2027-11-26T18:30:00.000Z'));
+  assert.equal(holiday.isOpen,false);
+  assert.equal(earlyBefore.isOpen,true);
+  assert.equal(earlyAfter.isOpen,false);
+});
+
+test('calendar fails closed outside the published market-specific year range', () => {
+  const hk={symbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true};
+  const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1};
+  assert.equal(getMarketSession(hk,new Date('2028-01-03T02:00:00.000Z')).label,'交易日历未覆盖');
+  assert.notEqual(getMarketSession(us,new Date('2028-01-03T16:00:00.000Z')).label,'交易日历未覆盖');
+});
