@@ -298,3 +298,17 @@ test('calendar fails closed outside the published market-specific year range', (
   assert.equal(getMarketSession(hk,new Date('2028-01-03T02:00:00.000Z')).label,'交易日历未覆盖');
   assert.notEqual(getMarketSession(us,new Date('2028-01-03T16:00:00.000Z')).label,'交易日历未覆盖');
 });
+
+
+test('HKEX 2027 half-days and NYSE 2028 early closes use exchange-published times',()=>{
+ const hk={symbol:'00700',market:'港股',exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true};
+ const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1};
+ const hkBefore=getMarketSession(hk,new Date('2027-02-05T03:30:00Z'));
+ const hkAfter=getMarketSession(hk,new Date('2027-02-05T04:30:00Z'));
+ const usBefore=getMarketSession(us,new Date('2028-07-03T16:30:00Z'));
+ const usAfter=getMarketSession(us,new Date('2028-07-03T18:00:00Z'));
+ assert.equal(hkBefore.isOpen,true);
+ assert.equal(hkAfter.isOpen,false);
+ assert.equal(usBefore.isOpen,true);
+ assert.equal(usAfter.isOpen,false);
+});
