@@ -199,7 +199,7 @@ test('resting limit order fills only after public prints consume estimated queue
   const time=new Date('2026-11-30T15:00:00.000Z');
   const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:20}]}};
   const before=account();before.cash.USD=100000;
-  const pending=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:99.99,now:time});
+  const pending=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:99.99,fxData:validFxData,now:time});
   assert.equal(pending.ok,true);
   assert.equal(pending.account.orders[0].queueAhead,10);
   const nextQuote={...depthStock,price:100,quoteRetrievedAt:'2026-11-30T15:00:10.000Z',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T15:00:10.000Z',sourceTimestamp:'2026-11-30T15:00:10.000Z',bids:[{price:99.99,quantity:5}],asks:[{price:100.01,quantity:20}],trades:[{id:'t1',time:'2026-11-30T15:00:05.000Z',price:99.99,quantity:15,aggressorSide:'卖方主动'}]}};
@@ -230,7 +230,7 @@ test('depth partial limit execution calculates fees using the trade timestamp',(
   const time=new Date('2026-11-30T15:00:00.000Z');
   const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:3},{price:100.02,quantity:2}]}};
   const before=account();before.cash.USD=100000;
-  const result=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:100.02,now:time});
+  const result=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:100.02,fxData:validFxData,now:time});
   assert.equal(result.ok,true);
   assert.equal(result.filledQuantity,5);
   assert.equal(result.remainingQuantity,5);
@@ -326,7 +326,7 @@ test('B-share sale proceeds remain pending through the modeled T+3 settlement',(
   const before=account();
   before.cash.USD=1000;
   before.positions=[{securityId:'SSE:900901',symbol:'900901',qty:100,avg:9,last:10,costBasisCNY:6400,lots:[{qty:100,acquiredAt:'2026-11-25T02:00:00.000Z',settlementDate:'2026-11-30'}],legacyUntrackedQty:0}];
-  const result=executeSimulationTrade({account:before,stock:bShare,side:'卖出',quantity:100,fxRates:{CNY:1,HKD:0.91,USD:7.12},fxData:{},now});
+  const result=executeSimulationTrade({account:before,stock:bShare,side:'卖出',quantity:100,fxRates:{CNY:1,HKD:0.91,USD:7.12},fxData:validFxData,now});
   assert.equal(result.ok,true);
   assert.equal(result.account.pendingSettlements[0].cashCredited,false);
   assert.equal(result.account.cash.USD,1000);
