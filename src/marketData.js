@@ -11,11 +11,24 @@ import masterManifest from './data/security-master-manifest.json' with { type: '
 import archiveManifest from './data/snapshot-archive-manifest.json' with { type: 'json' };
 import hkLotOverrides from './data/hk-board-lot-overrides.json' with { type: 'json' };
 import ipoOverrides from './data/ipo-status-overrides.json' with { type: 'json' };
+import vcmEligibility from './data/vcm-security-list.json' with { type: 'json' };
 import { isAshareIpoPriceLimitExempt, marketDate } from './marketRules.js';
 
 const LOT_OVERRIDES=hkLotOverrides.overrides||{};
 const IPO_SECURITIES=ipoOverrides.securities||[];
 const IPO_BY_ID=Object.fromEntries(IPO_SECURITIES.map(item=>[item.id,item]));
+const VCM_BY_ID=new Map((vcmEligibility.securities||[]).map(item=>[item.id,item]));
+const VCM_ELIGIBILITY_MAX_AGE_MS=45*24*60*60*1000;
+
+export function getVcmEligibility(securityId,now=new Date(),dataset=vcmEligibility){
+  const updated=Date.parse(dataset?.updatedAt);
+  const effective=dataset?.effectiveDate;
+  const age=now.getTime()-updated;
+  const verified=Number.isFinite(updated)&&age>=0&&age<=VCM_ELIGIBILITY_MAX_AGE_MS&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(effective||''))&&effective<=marketDate(now,'港股')&&Number(dataset?.count)>0&&Array.isArray(dataset?.securities);
+  if(!verified)return {verified:false,applicable:null,thresholdPct:null,reason:'HKEX VCM官方适用名单缺失、尚未生效或已过期'};
+  const record=(dataset.securities||[]).find(item=>item.id===securityId);
+  return {verified:true,applicable:Boolean(record),thresholdPct:record?.thresholdPct??null,source:dataset.source||'HKEX'};
+}
 const BASE_SECURITY_MASTER=[...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse, ...amex];
 const BASE_SECURITY_IDS=new Set(BASE_SECURITY_MASTER.map(item=>item.id));
 export const SECURITY_MASTER = [...BASE_SECURITY_MASTER,...IPO_SECURITIES.filter(item=>!BASE_SECURITY_IDS.has(item.id))]
@@ -80,6 +93,7 @@ export function getInitialStocks(now = new Date()) {
     const currentMarketDate=marketDate(now,'A股');
     const ipoListed=Boolean(ipo?.listingDate && currentMarketDate>=ipo.listingDate);
     const currentSecurity=ipo?{...security,listingStatus:ipoListed?'LISTED':'UPCOMING',tradable:ipoListed,ipoListingDate:ipo.listingDate,ipoRuleVerified:ipo.ipoRuleVerified===true,ipoSource:ipo.ipoSource,ipoSourceUrl:ipo.ipoSourceUrl,ipoFirstFiveTradingDays:isAshareIpoPriceLimitExempt({...security,...ipo,ipoListingDate:ipo.listingDate},now)}:security;
+    const vcmEligibility=currentSecurity.market==='港股'?getVcmEligibility(currentSecurity.id,now):{verified:false,applicable:null,thresholdPct:null};
     const quote = quoteById.get(security.id);
     const validPrice = Number.isFinite(Number(quote?.price)) && Number(quote.price) > 0;
     const freshness = getQuoteFreshness(quote, now);
@@ -109,7 +123,11 @@ export function getInitialStocks(now = new Date()) {
       quoteError: quote?.validationError || '',
       orderBook: quote?.orderBook && Date.parse(quote.orderBook.retrievedAt)<=Date.parse(quote.retrievedAt)+5_000 && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate}).valid ? quote.orderBook : null,
       orderBookStatus: quote?.orderBook ? (Date.parse(quote.orderBook.retrievedAt)>Date.parse(quote.retrievedAt)+5_000 ? {valid:false,errors:['盘口采集时间晚于证券行情快照']} : validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate})) : { valid:false, errors:['尚无真实盘口快照'] },
-      requireMarketControlVerification: ['港股','美股'].includes(currentSecurity.market),
+      requireMarketControlVerification: currentSecurity.market==='美股'||(currentSecurity.market==='港股'&&(!vcmEligibility.verified||vcmEligibility.applicable===true)),
+      vcmEligibilityVerified:vcmEligibility.verified,
+      vcmApplicable:vcmEligibility.applicable,
+      vcmThresholdPct:vcmEligibility.thresholdPct,
+      vcmEligibilitySource:vcmEligibility.source||null,
       requireVerifiedPreviousClose: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
       requireVerifiedIpoStatus: currentSecurity.market==='A股' && ['EQUITY','B_SHARE'].includes(String(currentSecurity.securityType||'').toUpperCase()),
       prevCloseVerified: quote?.prevCloseVerified === true || currentSecurity.prevCloseVerified === true,
@@ -138,6 +156,11 @@ export function getSnapshotStatus(now = new Date()) {
   const luldVerifiedCount=valid.filter(q=>q.market==='美股'&&isVerifiedLuldSnapshot(q.luld,now,q.id,q.marketDate)).length;
   const ipoVerifiedCount=IPO_SECURITIES.filter(s=>s.market==='A股'&&s.ipoRuleVerified===true&&s.listingDate).length;
   const vcmTotalCount=SECURITY_MASTER.filter(s=>s.market==='港股').length;
+  const vcmEligibilityRows=SECURITY_MASTER.filter(s=>s.market==='港股').map(s=>getVcmEligibility(s.id,now));
+  const vcmEligibilityKnownCount=vcmEligibilityRows.filter(item=>item.verified).length;
+  const vcmApplicableCount=vcmEligibilityRows.filter(item=>item.verified&&item.applicable).length;
+  const vcmNotApplicableCount=vcmEligibilityRows.filter(item=>item.verified&&!item.applicable).length;
+  const vcmEligibilityUnknownCount=vcmTotalCount-vcmEligibilityKnownCount;
   const luldTotalCount=SECURITY_MASTER.filter(s=>s.market==='美股').length;
   const ipoTotalCount=SECURITY_MASTER.filter(s=>s.market==='A股').length;
 
@@ -145,7 +168,7 @@ export function getSnapshotStatus(now = new Date()) {
     mode: freshQuotes.length ? 'snapshot' : 'missing',
     freshQuoteCount: freshQuotes.length,
     depthCount, vcmVerifiedCount, luldVerifiedCount, vcmTotalCount, luldTotalCount, ipoTotalCount,
-    vcmMissingCount: Math.max(0,vcmTotalCount-vcmVerifiedCount), luldMissingCount: Math.max(0,luldTotalCount-luldVerifiedCount), ipoMissingCount: Math.max(0,ipoTotalCount-ipoVerifiedCount),
+    vcmMissingCount: vcmEligibilityUnknownCount+Math.max(0,vcmApplicableCount-vcmVerifiedCount), vcmEligibilityKnownCount,vcmApplicableCount,vcmNotApplicableCount,vcmEligibilityUnknownCount, luldMissingCount: Math.max(0,luldTotalCount-luldVerifiedCount), ipoMissingCount: Math.max(0,ipoTotalCount-ipoVerifiedCount),
     ipoStatusUnverifiedCount: SECURITY_MASTER.filter(s=>s.market==='A股'&&!IPO_BY_ID[s.id]&&s.ipoRuleVerified!==true&&!s.listingDate).length, ipoVerifiedCount,
     staleQuoteCount: staleQuotes.length,
     missingQuoteCount: Math.max(0, SECURITY_MASTER.length - valid.length),
@@ -228,7 +251,7 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
       if (Number.isFinite(Date.parse(row.retrievedAt)) && Date.parse(row.orderBook.retrievedAt)>Date.parse(row.retrievedAt)+5_000) depthWarnings.push({id,errors:['盘口采集时间晚于该证券行情快照']});
       if (!depth.valid) depthWarnings.push({id,errors:depth.errors});
     }
-    if (row.market==='港股' && !isVerifiedVcmSnapshot(row.vcm,new Date(),row.id,row.marketDate)) depthWarnings.push({id,errors:['VCM证券适用状态/实时监控数据未提供、无效或已过期']});
+    if (row.market==='港股') { const eligibility=getVcmEligibility(row.id,new Date()); if (!eligibility.verified || eligibility.applicable===true) { if (!isVerifiedVcmSnapshot(row.vcm,new Date(),row.id,row.marketDate)) depthWarnings.push({id,errors:[eligibility.verified?'适用VCM证券的实时监控数据未提供、无效或已过期':'HKEX VCM适用名单未核验，不能推断该证券不适用']}); } }
     if (row.market==='美股' && !isVerifiedLuldSnapshot(row.luld,new Date(),row.id,row.marketDate)) depthWarnings.push({id,errors:['LULD实时状态未提供、无效或已过期']});
   }
   return { valid: errors.length === 0, errors, depthWarnings, quoteCount: rows.length };
