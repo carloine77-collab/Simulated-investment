@@ -203,26 +203,33 @@ export function parseEastmoneyTrades(stock, rows, marketDate, retrievedAt = new 
   if(!resolved||!Array.isArray(rows))return [];
   const multiplier=stock.market==='A股'?100:1;
   const received=retrievedAt instanceof Date?retrievedAt:new Date(retrievedAt);
-  const unique=new Map();
+  const occurrences=new Map();
+  const parsed=[];
   for(const raw of rows){
     const columns=String(raw||'').split(',');
     if(columns.length<5)continue;
-    const [clock,rawPrice,rawQuantity,,rawSide]=columns;
+    const [clock,rawPrice,rawQuantity,rawAmount,rawSide]=columns;
     const price=finiteNumber(rawPrice);
     const quantity=finiteNumber(rawQuantity);
+    const amount=finiteNumber(rawAmount);
     const side=String(rawSide||'').trim();
     if(!(price>0)||!(quantity>0)||!['1','2'].includes(side))continue;
-    const digits=String(clock||'').replace(/\D/g,'');
-    if(!/^\d{6}$/.test(digits))continue;
+    const digits=String(clock||'').replace(/\\D/g,'');
+    if(!/^\\d{6}$/.test(digits))continue;
     const timestamp=parseLocalTimestamp(String(marketDate).replaceAll('-','')+digits,resolved.config.timezone);
     if(!timestamp||timestamp.getTime()>received.getTime()+5_000)continue;
     const shares=quantity*multiplier;
     if(!Number.isSafeInteger(shares)||shares<=0)continue;
     const time=timestamp.toISOString();
-    const id=[stock.id,time,price,shares,side].join(':');
-    unique.set(id,{id,time,price,quantity:shares,aggressorSide:side==='1'?'买方主动':'卖方主动'});
+    // The public endpoint has no exchange execution ID. Preserve repeated
+    // identical prints with a stable per-signature occurrence ordinal.
+    const signature=[stock.id,time,price,shares,amount??'',side].join(':');
+    const ordinal=occurrences.get(signature)||0;
+    occurrences.set(signature,ordinal+1);
+    const id=signature+':'+ordinal;
+    parsed.push({id,time,price,quantity:shares,aggressorSide:side==='1'?'买方主动':'卖方主动',sourceOrdinal:ordinal});
   }
-  return [...unique.values()].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+  return parsed.sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)||a.sourceOrdinal-b.sourceOrdinal);
 }
 
 export async function fetchLiveTrades(stock, marketDate) {
