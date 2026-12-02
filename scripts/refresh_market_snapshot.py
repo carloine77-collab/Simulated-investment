@@ -11,6 +11,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
@@ -61,6 +62,20 @@ def source_datetime(value, timezone_name):
         return datetime.fromtimestamp(stamp, timezone.utc).astimezone(tz)
     return None
 
+def open_with_retries(request, attempts=3):
+    """Retry transient public-feed failures without masking permanent HTTP errors."""
+    for attempt in range(attempts):
+        try:
+            return urlopen(request, timeout=15)
+        except HTTPError as exc:
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == attempts - 1:
+                raise
+        except (URLError, TimeoutError):
+            if attempt == attempts - 1:
+                raise
+        time.sleep(0.5 * (2 ** attempt))
+    raise RuntimeError("quote request retry loop exhausted")
+
 def fetch_one(group, symbol):
     cfg = GROUPS[group]
     secid = f"{cfg['secid_prefix']}.{symbol}"
@@ -80,7 +95,7 @@ def fetch_one(group, symbol):
             "Accept": "application/json,text/plain,*/*",
         },
     )
-    with urlopen(request, timeout=15) as response:
+    with open_with_retries(request) as response:
         payload = json.loads(response.read().decode("utf-8"))
     row = payload.get("data")
     if not isinstance(row, dict) or not row:
@@ -171,7 +186,7 @@ def main():
     updated = []
     errors = []
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {pool.submit(fetch_one, group, symbol): (group, symbol) for group, symbol in jobs}
         for future in as_completed(futures):
             group, symbol = futures[future]
@@ -228,12 +243,17 @@ def main():
     snapshot["marketDate"] = max((q["marketDate"] for q in updated), default=snapshot.get("marketDate"))
     snapshot["snapshotId"] = "public-scrape-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     snapshot["source"] = SOURCE
+    error_counts_by_group = {}
+    for error in errors:
+        group = error.split(":", 1)[0]
+        error_counts_by_group[group] = error_counts_by_group.get(group, 0) + 1
     snapshot["sourceNote"] = (
         "自动抓取精选证券的公开行情快照。来源未提供交易所授权实时行情证明，"
         "因此页面不得将其标记为实时行情；报价可能延迟。未生成盘口、逐笔成交、VCM 或 LULD 数据。"
         f" 本轮有效更新 {len(updated)} 条；按市场统计："
         + json.dumps(coverage["scrapedByMarket"], ensure_ascii=False)
-        + (f"；未成功证券 {len(errors)} 条，示例：{' | '.join(errors[:8])}" if errors else "")
+        + f"；失败分组：{json.dumps(error_counts_by_group, ensure_ascii=False)}"
+        + (f"；失败示例：{' | '.join(errors[:8])}" if errors else "")
     )
     SNAPSHOT_PATH.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
