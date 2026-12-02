@@ -57,6 +57,7 @@ class AShareIpoRefreshTests(unittest.TestCase):
         self.assertEqual(by_id["SZSE:000001"]["listingDate"], "1991-04-03")
         self.assertEqual(by_id["SZSE:000001"]["ipoSourceType"], "secondary-public-market-data")
         self.assertEqual(by_id["SSE:600000"]["ipoSource"], "上海证券交易所上市公告")
+        self.assertEqual(by_id["SSE:600000"]["ipoSourceType"], "exchange-primary")
         self.assertEqual(result["coverage"]["matchedAshareEquities"], 2)
 
     def test_overlay_fails_on_conflict_with_official_listing_date(self):
