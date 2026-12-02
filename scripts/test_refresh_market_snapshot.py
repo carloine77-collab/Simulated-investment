@@ -64,21 +64,15 @@ class ScraperTests(unittest.TestCase):
             self.assertEqual(quote["currency"], currency)
 
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_quote_host_fallbacks_are_configured(self):
+        from refresh_market_snapshot import ENDPOINTS
+        self.assertGreaterEqual(len(ENDPOINTS), 2)
+        self.assertTrue(ENDPOINTS[0].startswith("https://push2.eastmoney.com/"))
+        self.assertTrue(any("push2delay.eastmoney.com" in host for host in ENDPOINTS))
 
-
-def test_quote_host_fallbacks_are_configured():
-    from scripts.refresh_market_snapshot import ENDPOINTS
-    assert len(ENDPOINTS) >= 2
-    assert ENDPOINTS[0].startswith("https://push2.eastmoney.com/")
-    assert any("push2delay.eastmoney.com" in host for host in ENDPOINTS)
-
-
-def test_eastmoney_uses_the_public_web_quote_token():
-    from scripts.refresh_market_snapshot import EASTMONEY_UT
-    assert EASTMONEY_UT == "fa5fd1943c7b386f172d6893dbf1b0c"
-
+    def test_eastmoney_uses_the_public_web_quote_token(self):
+        from refresh_market_snapshot import EASTMONEY_UT
+        self.assertEqual(EASTMONEY_UT, "fa5fd1943c7b386f172d6893dbf1b0c")
 
     def test_fetch_one_returns_the_endpoint_that_actually_responded(self):
         from refresh_market_snapshot import fetch_one
@@ -94,3 +88,7 @@ def test_eastmoney_uses_the_public_web_quote_token():
         self.assertIsNone(error)
         self.assertEqual(row["f57"], "600519")
         self.assertEqual(selected, endpoint)
+
+
+if __name__ == "__main__":
+    unittest.main()
