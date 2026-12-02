@@ -11,6 +11,7 @@ class AShareIpoRefreshTests(unittest.TestCase):
     def test_listing_date_parser_accepts_compact_and_iso_dates(self):
         self.assertEqual(parse_listing_date("19910403"), "1991-04-03")
         self.assertEqual(parse_listing_date("2026-12-02"), "2026-12-02")
+        self.assertEqual(parse_listing_date("2026-12-02 00:00:00"), "2026-12-02")
         self.assertIsNone(parse_listing_date("0"))
         self.assertIsNone(parse_listing_date("20260230"))
 
