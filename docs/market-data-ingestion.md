@@ -1,113 +1,30 @@
-# Market data ingestion and simulated execution
+# Public market quote collection
 
-This project uses manually curated local snapshots. It does not invent live prices, order books, VCM states, or LULD bands.
+The site is still a static GitHub Pages app. A scheduled GitHub Actions job collects a curated watchlist and updates \`src/data/market-snapshot.json\`; no browser-side secret, broker account, or paid API key is required.
 
-## Quote record
+## Scope
 
-Each entry in `src/data/market-snapshot.json` must include:
+The watchlist focuses on liquid, widely followed A-share, Hong Kong, and US securities. It is deliberately not the entire 15,000+ security master. Search can still find the full security master, but a security without a valid quote remains unavailable for price-based simulation.
 
-- `id`: exact security-master ID, including exchange prefix
-- `symbol`, `market`, `currency`
-- `price`, `changePercent`
-- `marketDate`: exchange-local trading date, `YYYY-MM-DD`
-- `marketTime`: exchange-local quote time and timezone
-- `retrievedAt`: ISO-8601 timestamp when this data was collected
-- `source` and an HTTPS `sourceUrl`
+The collector queries Eastmoney's public quote-list endpoint in batches and maps the returned rows to the existing security-master IDs. It requires the source quote timestamp (\`f86\`); it will not invent a market date or timestamp when the source omits it. If too few valid rows are returned, the run fails without replacing the snapshot.
 
-A quote is not treated as current merely because it exists in the JSON file. Its market date and collection timestamp are checked separately.
+## Refresh schedule
 
-## Market-specific execution controls
+GitHub Actions runs every 30 minutes and can also be started manually from the repository's Actions tab. A successful snapshot commit triggers the existing GitHub Pages deployment.
 
-### A shares
+Scheduled Actions are not a guaranteed real-time streaming service. Runs may be delayed or skipped by GitHub, and the upstream source can throttle, change fields, or become unavailable.
 
-For an ordinary A-share equity, execution requires:
+## Data quality and execution limits
 
-- a source-verified previous close (`prevClose`, `prevCloseVerified: true`)
-- a per-security verified first-listing date (`ipoListingDate`, `ipoRuleVerified: true`)
-- a valid trading-day calendar and the applicable board/ST price-limit rule
+- Source quotes are labelled as public scraped quotes with real-time/delay status unverified. Do not present them as exchange-authorized real-time prices.
+- Each quote carries its source market timestamp and the actual collection timestamp.
+- Previous close is marked source-verified only when the source provides a positive previous-close field.
+- The collector does not create bid/ask depth, trade prints, partial-fill queues, HKEX VCM states, or US LULD bands.
+- Existing trading-engine controls remain in force. Missing IPO verification, board-lot data, market-control state, or order-book data must not be guessed.
+- Failed runs preserve the last successfully collected snapshot. The app's quote freshness checks still determine whether an old quote can be used.
 
-If the listing date is unknown, the app blocks the trade rather than guessing whether the security is in its IPO first-five-trading-day exemption period.
+## Upstream endpoint
 
-### Hong Kong shares
+- \`https://push2.eastmoney.com/api/qt/ulist.np/get\`
 
-Execution requires a verified board lot and a fresh VCM state:
-
-```json
-{
-  "ruleVerified": true,
-  "applicable": true,
-  "monitoring": true,
-  "referencePrice5mAgo": 100.0,
-  "thresholdPct": 10,
-  "coolingOffUntil": null,
-  "retrievedAt": "2026-12-01T02:00:00.000Z"
-}
-```
-
-When VCM is not applicable, `applicable: false` must still be explicitly verified. A missing state is not treated as “not applicable”. Monitoring data older than 30 seconds is rejected.
-
-### US shares
-
-Execution requires a fresh, verified LULD state:
-
-```json
-{
-  "ruleVerified": true,
-  "status": "banded",
-  "lowerBand": 95.0,
-  "upperBand": 105.0,
-  "retrievedAt": "2026-12-01T15:00:00.000Z"
-}
-```
-
-Allowed statuses are `normal`, `banded`, and `paused`. A banded state must include valid lower and upper bands. Monitoring data older than 30 seconds is rejected.
-
-## Five-level order book and trade prints
-
-An order-book record must be tied to the exact quote and security:
-
-```json
-{
-  "verified": true,
-  "securityId": "NASDAQ:AAPL",
-  "market": "美股",
-  "marketDate": "2026-12-01",
-  "source": "licensed exchange/broker feed",
-  "sourceUrl": "https://example.com/market-data-documentation",
-  "retrievedAt": "2026-12-01T15:00:00.000Z",
-  "bids": [
-    { "price": 99.99, "quantity": 100 },
-    { "price": 99.98, "quantity": 200 }
-  ],
-  "asks": [
-    { "price": 100.01, "quantity": 80 },
-    { "price": 100.02, "quantity": 120 }
-  ],
-  "trades": [
-    {
-      "id": "exchange-print-id",
-      "time": "2026-12-01T14:59:59.500Z",
-      "price": 100.01,
-      "quantity": 20,
-      "aggressorSide": "买方主动"
-    }
-  ]
-}
-```
-
-The example is a schema illustration, not a real quote. Quantities are shares, not lots. Level prices and sizes must come from the same source snapshot. Trade IDs must be unique; prints must include timestamp, price, quantity, and aggressor side.
-
-A book is accepted only when its security ID, market, market date, source URL, and timestamp match the quote; it must be no more than 30 seconds old at execution time.
-
-## Execution behavior
-
-- Market orders consume visible asks (buy) or bids (sell), level by level.
-- The recorded execution price is the filled VWAP. Slippage is measured against the book midpoint.
-- A market order's unfilled remainder is cancelled (IOC-style).
-- A limit order first consumes marketable visible depth. Any remainder stays pending and reserves only the remaining buy cash or sell quantity.
-- Queue position is an estimate: the engine starts with displayed same-price size ahead and advances only on later public prints at that price with the opposite aggressor. It does not model order-level FIFO, cancellations, hidden liquidity, broker queues, or other venues.
-- Without a valid book, execution is explicitly marked as reference-price simulation. It has no depth-based slippage, partial fills, or queue model and is allowed only on the quote's own trading date.
-
-## Data limitations
-
-A public delayed/closing quote is not a substitute for an exchange depth feed. HKEX L2, Nasdaq TotalView, and NYSE proprietary depth feeds are licensed market-data products. Do not fill missing fields with synthetic prices or generated order-book levels. If a valid feed is unavailable, leave the fields absent and let the app block the corresponding execution path.
+This is an undocumented public website endpoint, not a licensed or guaranteed API. It may be rate-limited or changed without notice. Use is limited to this personal simulation project; no redistribution or commercial use is implied.
