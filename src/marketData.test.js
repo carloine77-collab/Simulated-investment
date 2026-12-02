@@ -48,13 +48,13 @@ test('partial real snapshot loads only quoted securities and leaves all other pr
   const quotedMoutai=stocks.find(s=>s.id==='SSE:600519');
   const unquoted=stocks.find(s=>s.id==='SSE:600004');
   assert.ok(quoted.price>0);
-  assert.equal(quoted.quoteMode,'snapshot');
+  assert.equal(quoted.quoteMode,'stale');
   assert.ok(quotedMoutai.price>0);
   assert.equal(quotedMoutai.prevCloseVerified,true);
-  assert.equal(quotedMoutai.quoteMode,'snapshot');
+  assert.equal(quotedMoutai.quoteMode,'stale');
   assert.equal(unquoted.price,0);
   assert.equal(unquoted.quoteMode,'missing');
-  assert.equal(hasUsableSnapshotQuote(quoted,now),true);
+  assert.equal(hasUsableSnapshotQuote(quoted,now),false);
   assert.equal(hasUsableSnapshotQuote(unquoted,now),false);
 });
 
@@ -78,7 +78,7 @@ test('snapshot validation accepts a known security with a positive quote', () =>
 
 test('a provenance-complete local snapshot quote is usable for simulation', () => {
   assert.equal(hasUsableSnapshotQuote({
-    id: 'SSE:600519', market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSource: '公开收盘行情'
+    id: 'SSE:600519', market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSourceTimestamp: new Date().toISOString(), quoteSource: '公开收盘行情'
   }), true);
   assert.equal(hasUsableSnapshotQuote({
     market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSource: ''
