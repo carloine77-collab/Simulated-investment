@@ -1,0 +1,51 @@
+name: Refresh HKEX board-lot reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/refresh_hk_board_lots.py"
+      - "scripts/test_refresh_hk_board_lots.py"
+      - ".github/workflows/refresh-hk-board-lots.yml"
+      - "src/marketData.test.js"
+  schedule:
+    - cron: "20 20 * * 1-5"
+permissions:
+  contents: write
+concurrency:
+  group: refresh-hk-board-lots
+  cancel-in-progress: true
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install workbook parser
+        run: pip install openpyxl==3.1.5
+      - name: Download and validate HKEX board lots
+        run: python scripts/refresh_hk_board_lots.py
+      - name: Run Python data-ingestion tests
+        run: python -m unittest discover -s scripts -p 'test_*.py'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install application dependencies
+        run: npm install
+      - name: Run application tests
+        run: npm test
+      - name: Verify production build
+        run: npm run build
+      - name: Commit updated HKEX lot sizes
+        run: |
+          if git diff --quiet -- src/data/hk-board-lot-overrides.json; then
+            echo "HKEX board-lot overrides unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/hk-board-lot-overrides.json
+          git commit -m "data: refresh official HKEX board-lot sizes"
+          git push
