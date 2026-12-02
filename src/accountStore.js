@@ -14,18 +14,49 @@ export function normalizeAccount(value){
   if(!value||typeof value!=='object'||!value.cash||typeof value.cash!=='object')throw new Error('账户备份缺少现金账本');
   const cash={};
   for(const currency of ['CNY','HKD','USD']){const amount=Number(value.cash[currency]??0);if(!Number.isFinite(amount)||amount< -0.01)throw new Error('现金余额不是有效的非负数字：'+currency);cash[currency]=amount;}
-  const positions=Array.isArray(value.positions)?value.positions.filter(p=>p&&typeof p.symbol==='string'&&Number.isFinite(Number(p.qty))&&Number(p.qty)>0&&Number.isFinite(Number(p.avg))&&Number(p.avg)>0&&Number.isFinite(Number(p.last))&&Number(p.last)>0).map(p=>({...p,securityId:resolveId(p.securityId||p.id||p.symbol,p),qty:Number(p.qty),avg:Number(p.avg),last:Number(p.last),costBasisCNY:p.costBasisCNY!=null&&Number.isFinite(Number(p.costBasisCNY))&&Number(p.costBasisCNY)>=0?Number(p.costBasisCNY):null,lots:Array.isArray(p.lots)?p.lots:[],legacyUntrackedQty:(Number.isFinite(Number(p.legacyUntrackedQty))&&!(Number(p.legacyUntrackedQty)===0&&(Array.isArray(p.lots)?p.lots.reduce((sum,lot)=>sum+Math.max(0,Number(lot.qty)||0),0):0)<Number(p.qty)))?Math.max(0,Number(p.legacyUntrackedQty)):Math.max(0,Number(p.qty)-(Array.isArray(p.lots)?p.lots.reduce((sum,lot)=>sum+Math.max(0,Number(lot.qty)||0),0):0))})):[];
-  const trades=Array.isArray(value.trades)?value.trades.filter(t=>t&&typeof t.symbol==='string'&&Number.isFinite(Number(t.qty))&&Number.isFinite(Number(t.price))).map(t=>({...t,securityId:resolveId(t.securityId||t.idSecurity||t.symbol,t)})):[];
-  const orders=Array.isArray(value.orders)?value.orders.filter(o=>o&&typeof o.symbol==='string'&&Number.isFinite(Number(o.qty))&&Number.isFinite(Number(o.limitPrice))).map(o=>({...o,securityId:resolveId(o.securityId||o.symbol,o)})):[];
-  const orderHistory=Array.isArray(value.orderHistory)?value.orderHistory.filter(x=>x&&typeof x==='object'):[];
+  const requireRows=(field)=>{
+    const rows=value[field]??[];
+    if(!Array.isArray(rows))throw new Error('账户账本字段格式无效：'+field+' 必须是数组');
+    if(rows.some(row=>!row||typeof row!=='object'||Array.isArray(row)))throw new Error('账户账本包含无效记录：'+field+'；为避免静默丢账，已停止恢复');
+    return rows;
+  };
+  const positions=requireRows('positions').map((p,index)=>{
+    if(typeof p.symbol!=='string'||!p.symbol.trim()||!Number.isFinite(Number(p.qty))||Number(p.qty)<=0||!Number.isFinite(Number(p.avg))||Number(p.avg)<=0||!Number.isFinite(Number(p.last))||Number(p.last)<=0)throw new Error('持仓记录 '+(index+1)+' 字段无效；为避免静默丢账，已停止恢复');
+    if(p.costBasisCNY!=null&&(!Number.isFinite(Number(p.costBasisCNY))||Number(p.costBasisCNY)<0))throw new Error('持仓人民币成本基础无效：'+p.symbol);
+    if(p.lots!=null&&!Array.isArray(p.lots))throw new Error('持仓批次账本格式无效：'+p.symbol);
+    const lotQty=(Array.isArray(p.lots)?p.lots:[]).reduce((sum,lot)=>sum+Math.max(0,Number(lot?.qty)||0),0);
+    const legacy=Number(p.legacyUntrackedQty);
+    return {...p,securityId:resolveId(p.securityId||p.id||p.symbol,p),qty:Number(p.qty),avg:Number(p.avg),last:Number(p.last),costBasisCNY:p.costBasisCNY!=null?Number(p.costBasisCNY):null,lots:Array.isArray(p.lots)?p.lots:[],legacyUntrackedQty:Number.isFinite(legacy)&&!(legacy===0&&lotQty<Number(p.qty))?Math.max(0,legacy):Math.max(0,Number(p.qty)-lotQty)};
+  });
+  const trades=requireRows('trades').map((t,index)=>{
+    if(typeof t.symbol!=='string'||!t.symbol.trim()||!Number.isFinite(Number(t.qty))||Number(t.qty)<=0||!Number.isFinite(Number(t.price))||Number(t.price)<=0)throw new Error('成交记录 '+(index+1)+' 字段无效；为避免静默丢账，已停止恢复');
+    return {...t,securityId:resolveId(t.securityId||t.idSecurity||t.symbol,t)};
+  });
+  const orders=requireRows('orders').map((o,index)=>{
+    if(typeof o.symbol!=='string'||!o.symbol.trim()||!['买入','卖出'].includes(o.side)||!Number.isFinite(Number(o.qty))||Number(o.qty)<=0||!Number.isFinite(Number(o.limitPrice))||Number(o.limitPrice)<=0)throw new Error('未成交委托 '+(index+1)+' 字段无效；为避免静默丢账，已停止恢复');
+    return {...o,securityId:resolveId(o.securityId||o.symbol,o)};
+  });
+  const orderHistory=requireRows('orderHistory');
   const reservedCash={CNY:0,HKD:0,USD:0};
   for(const order of orders){if(order.side==='买入'){const currency=order.currency||'CNY';if(reservedCash[currency]!==undefined)reservedCash[currency]+=Math.max(0,Number(order.reservedAmount)||Number(order.qty)*Number(order.limitPrice)||0);}}
   const initialBase=Number(value.initialBase??starter.initialBase);
   if(!Number.isFinite(initialBase)||initialBase<=0)throw new Error('初始本金必须是大于零的有效数字');
-  const pendingSettlements=Array.isArray(value.pendingSettlements)?value.pendingSettlements.filter(x=>x&&typeof x.id!=='undefined'&&['CNY','HKD','USD'].includes(x.currency)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>=0&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.settlementDate||''))).map(x=>({...x,amount:Number(x.amount)})):[];
-  const settlementHistory=Array.isArray(value.settlementHistory)?value.settlementHistory.filter(x=>x&&typeof x.id!=='undefined'&&Number.isFinite(Number(x.amount))):[];
-  const externalCashFlows=Array.isArray(value.externalCashFlows)?value.externalCashFlows.filter(x=>x&&x.id&&['入金','出金'].includes(x.type)&&['CNY','HKD','USD'].includes(x.currency)&&Number.isFinite(Number(x.amount))&&Number(x.amount)>0&&Number.isFinite(Number(x.amountCNY))&&Number(x.amountCNY)>0&&Number.isFinite(Date.parse(x.time))):[];
-  const corporateActionHistory=Array.isArray(value.corporateActionHistory)?value.corporateActionHistory.filter(x=>x&&x.id&&x.securityId&&x.verified===true&&/^https:\/\//i.test(String(x.sourceUrl||''))):[];
+  const pendingSettlements=requireRows('pendingSettlements').map((x,index)=>{
+    if(x.id==null||!['CNY','HKD','USD'].includes(x.currency)||!Number.isFinite(Number(x.amount))||Number(x.amount)<0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.settlementDate||'')))throw new Error('待交收记录 '+(index+1)+' 字段无效；为避免静默丢账，已停止恢复');
+    return {...x,amount:Number(x.amount)};
+  });
+  const settlementHistory=requireRows('settlementHistory').map((x,index)=>{
+    if(x.id==null||!['CNY','HKD','USD'].includes(x.currency)||!Number.isFinite(Number(x.amount)))throw new Error('已交收记录 '+(index+1)+' 字段无效；为避免静默丢账，已停止恢复');
+    return {...x,amount:Number(x.amount)};
+  });
+  const externalCashFlows=requireRows('externalCashFlows').map((x,index)=>{
+    if(!x.id||!['入金','出金'].includes(x.type)||!['CNY','HKD','USD'].includes(x.currency)||!Number.isFinite(Number(x.amount))||Number(x.amount)<=0||!Number.isFinite(Number(x.amountCNY))||Number(x.amountCNY)<=0||!Number.isFinite(Date.parse(x.time)))throw new Error('外部资金流水 '+(index+1)+' 字段无效；为避免静默丢账，已停止恢复');
+    return x;
+  });
+  const corporateActionHistory=requireRows('corporateActionHistory').map((x,index)=>{
+    if(!x.id||!x.securityId||x.verified!==true||!/^https:\\/\\//i.test(String(x.sourceUrl||'')))throw new Error('公司行动记录 '+(index+1)+' 缺少核验信息；为避免静默丢账，已停止恢复');
+    return x;
+  });
   const feeSettings={...DEFAULT_FEE_SETTINGS,...(value.feeSettings||{})};
   for(const currency of ['CNY','HKD','USD']){
     const candidate=value.feeSettings?.[currency]||{};
