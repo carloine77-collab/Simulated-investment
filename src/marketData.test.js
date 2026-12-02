@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SECURITY_MASTER, SECURITY_MASTER_META, MARKET_SNAPSHOT, getInitialStocks, getSnapshotStatus,
-  searchMarketStocks, hasUsableSnapshotQuote, validateMarketSnapshot, getQuoteFreshness
+  searchMarketStocks, hasUsableSnapshotQuote, validateMarketSnapshot, getQuoteFreshness, getVcmEligibility
 } from './marketData.js';
 
 test('security master covers the three markets and keeps exchange-qualified identifiers', () => {
@@ -189,4 +189,23 @@ test('four newly added SSE securities have official listing dates and remain sub
     assert.equal(stock.ipoFirstFiveTradingDays,false);
     assert.equal(stock.prevCloseVerified,false);
   }
+});
+
+
+test('HKEX VCM eligibility distinguishes verified non-applicable securities from unknown status',()=>{
+  const now=new Date('2026-12-02T04:00:00.000Z');
+  const dataset={
+    source:'HKEX VCM Securities List',
+    effectiveDate:'2026-12-01',
+    updatedAt:'2026-12-01T02:00:00.000Z',
+    count:1,
+    securities:[{id:'HKEX:00700',stockCode:'00700',thresholdPct:10}]
+  };
+  assert.deepEqual(getVcmEligibility('HKEX:00700',now,dataset),{
+    verified:true,applicable:true,thresholdPct:10,source:'HKEX VCM Securities List'
+  });
+  assert.deepEqual(getVcmEligibility('HKEX:00001',now,dataset),{
+    verified:true,applicable:false,thresholdPct:null,source:'HKEX VCM Securities List'
+  });
+  assert.equal(getVcmEligibility('HKEX:00001',new Date('2027-02-01T04:00:00.000Z'),dataset).verified,false);
 });
