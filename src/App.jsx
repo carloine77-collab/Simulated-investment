@@ -71,6 +71,13 @@ function App(){
   const tradePosition=account.positions.find(p=>(p.securityId||p.id)===stock.id);
   const tradeSellableQty=getSellableQuantity(tradePosition,stock,new Date());
   const tradeSession=getMarketSession(stock,new Date());
+  const portfolioQuoteTargetKey=[...new Set([
+    ...account.orders.map(order=>order.securityId),
+    ...account.positions.map(position=>position.securityId||position.id||position.symbol),
+    ...account.watchlist
+  ].filter(Boolean))].join('|');
+  const portfolioRefreshStateRef=useRef(null);
+  portfolioRefreshStateRef.current={stocks,positions:account.positions,orders:account.orders,watchlist:account.watchlist,selected};
   useEffect(()=>{if(account.storageRecoveryRequired)return;if(!saveAccount(account))setNotice('浏览器无法保存本地账户数据；请立即导出备份。');},[account]);
     useEffect(()=>{setStocks(current=>{const missing=account.positions.filter(p=>!current.some(s=>s.id===(p.securityId||p.symbol)||s.symbol===p.symbol)).map(p=>({...p,id:p.securityId||'LOCAL:'+p.symbol,name:p.name||p.symbol,price:0,change:null,quoteMode:'missing',quoteSource:'本地持仓记录',securityType:'UNKNOWN',tradable:false,lotVerified:false,industry:'未分类',sector:'未分类',desc:'从本地账户恢复的持仓证券；请在证券主数据库中核对其上市状态。'}));return missing.length?[...current,...missing]:current;});},[account.positions]);
   useEffect(()=>{try{localStorage.setItem('papertrade-learned-v1',JSON.stringify(learned));}catch{}},[learned]);
@@ -151,15 +158,19 @@ function App(){
       if(busy||document.visibilityState==='hidden')return;
       busy=true;
       try{
+        const state=portfolioRefreshStateRef.current;
+        if(!state)return;
         const targets=getPriorityQuoteTargets({
-          stocks,
-          positions:account.positions,
-          watchlist:account.watchlist,
-          selectedId:selected,
+          stocks:state.stocks,
+          positions:state.positions,
+          pendingOrders:state.orders,
+          watchlist:state.watchlist,
+          selectedId:state.selected,
           max:3,
           offset:rotationOffset
         });
-        rotationOffset+=Math.max(1,targets.length);
+        rotationOffset=(rotationOffset+Math.max(1,targets.length))%Math.max(1,
+          state.orders.length+state.positions.length+state.watchlist.length);
         for(const target of targets){
           if(!active)break;
           if(!getMarketSession(target,new Date()).isOpen)continue;
@@ -174,17 +185,18 @@ function App(){
         busy=false;
       }
     };
-    const timer=window.setInterval(refreshPortfolioQuotes,60_000);
+    const timer=window.setInterval(refreshPortfolioQuotes,30_000);
     const onVisibilityChange=()=>{
       if(document.visibilityState==='visible')refreshPortfolioQuotes();
     };
     document.addEventListener('visibilitychange',onVisibilityChange);
+    refreshPortfolioQuotes();
     return ()=>{
       active=false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange',onVisibilityChange);
     };
-  },[portfolioQuoteTargetKey,selected]);
+  },[portfolioQuoteTargetKey]);
   useEffect(()=>{
     if(account.storageRecoveryRequired)return;
     let changed=false;
@@ -215,7 +227,7 @@ function App(){
   const pageStocks=filtered.slice((safePage-1)*pageSize,safePage*pageSize);
   const selectedSeries=useMemo(()=>Array.isArray(stock.history)?stock.history.map(item=>({t:item.date,v:Number(item.close)})).filter(item=>Number.isFinite(item.v)):[],[stock.symbol,stock.price]);
   const watchStocks=stocks.filter(s=>account.watchlist.includes(s.id));
-  const portfolioQuoteTargetKey=[...new Set([...account.positions.map(position=>position.securityId||position.id||position.symbol),...account.watchlist].filter(Boolean))].join('|');
+
   const freshQuoteCount=stocks.filter(s=>(s.quoteMode==='snapshot'&&s.quoteFresh)||hasUsableLiveQuote(s)).length;
   const staleQuoteCount=stocks.filter(s=>s.quoteMode==='stale'||(s.quoteMode==='live'&&!hasUsableLiveQuote(s))).length;
   const missingQuoteCount=Math.max(0,stocks.length-freshQuoteCount-staleQuoteCount);
