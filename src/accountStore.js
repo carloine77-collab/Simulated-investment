@@ -42,7 +42,7 @@ export function normalizeAccount(value){
   const initialBase=Number(value.initialBase??starter.initialBase);
   if(!Number.isFinite(initialBase)||initialBase<=0)throw new Error('初始本金必须是大于零的有效数字');
   const pendingSettlements=requireRows('pendingSettlements').map((x,index)=>{
-    if(x.id==null||!['CNY','HKD','USD'].includes(x.currency)||!Number.isFinite(Number(x.amount))||Number(x.amount)<0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.settlementDate||'')))throw new Error('待交收记录 '+(index+1)+' 字段无效；为避免静默丢账，已停止恢复');
+    if(x.id==null||!['CNY','HKD','USD'].includes(x.currency)||!Number.isFinite(Number(x.amount))||Number(x.amount)<0||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.settlementDate||'')))throw new Error('待交收记录 '+(index+1)+' 字段无效；为避免静默丢账，已停止恢复');
     return {...x,amount:Number(x.amount)};
   });
   const settlementHistory=requireRows('settlementHistory').map((x,index)=>{
@@ -54,7 +54,7 @@ export function normalizeAccount(value){
     return x;
   });
   const corporateActionHistory=requireRows('corporateActionHistory').map((x,index)=>{
-    if(!x.id||!x.securityId||x.verified!==true||!/^https:\\/\\//i.test(String(x.sourceUrl||'')))throw new Error('公司行动记录 '+(index+1)+' 缺少核验信息；为避免静默丢账，已停止恢复');
+    if(!x.id||!x.securityId||x.verified!==true||!/^https:\/\/\//i.test(String(x.sourceUrl||'')))throw new Error('公司行动记录 '+(index+1)+' 缺少核验信息；为避免静默丢账，已停止恢复');
     return x;
   });
   const feeSettings={...DEFAULT_FEE_SETTINGS,...(value.feeSettings||{})};
