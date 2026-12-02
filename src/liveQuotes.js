@@ -178,3 +178,49 @@ export async function fetchLiveQuote(stock) {
   if (payload?.rc !== 0 || !payload?.data) throw new Error('行情源未返回该证券报价（可能不在该数据源覆盖范围内）。');
   return parseEastmoneyQuote(stock, payload.data, new Date());
 }
+
+export function getPriorityQuoteTargets({ stocks = [], positions = [], watchlist = [], selectedId = '', max = 3, offset = 0, now = new Date() } = {}) {
+  const byId = new Map(stocks.map(stock => [stock.id, stock]));
+  const bySymbol = new Map();
+  for (const stock of stocks) {
+    const key = String(stock.symbol || '').toUpperCase();
+    if (!key) continue;
+    const matches = bySymbol.get(key) || [];
+    matches.push(stock);
+    bySymbol.set(key, matches);
+  }
+
+  const identifiers = [
+    ...positions.map(position => position.securityId || position.id || position.symbol),
+    ...watchlist
+  ].filter(Boolean);
+  const seen = new Set();
+  const ordered = [];
+  for (const identifier of identifiers) {
+    let stock = byId.get(identifier);
+    if (!stock) {
+      const matches = bySymbol.get(String(identifier).split(':').at(-1).toUpperCase()) || [];
+      if (matches.length === 1) stock = matches[0];
+    }
+    if (!stock || stock.id === selectedId || seen.has(stock.id) || !resolveEastmoneySecid(stock)) continue;
+    seen.add(stock.id);
+    ordered.push(stock);
+  }
+
+  if (!ordered.length) return [];
+  const start = Math.abs(Number(offset) || 0) % ordered.length;
+  const rotated = [...ordered.slice(start), ...ordered.slice(0, start)];
+  const current = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const limit = Math.max(0, Math.floor(Number(max) || 0));
+  const targets = [];
+  for (const stock of rotated) {
+    if (stock.quoteMode === 'live') {
+      const retrieved = Date.parse(stock.quoteRetrievedAt);
+      const age = current - retrieved;
+      if (Number.isFinite(age) && age >= -5_000 && age < 45_000) continue;
+    }
+    targets.push(stock);
+    if (targets.length >= limit) break;
+  }
+  return targets;
+}
