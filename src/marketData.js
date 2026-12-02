@@ -253,6 +253,8 @@ export function getSnapshotStatus(now = new Date()) {
     masterUpdatedAt: masterManifest.updatedAt,
     masterSource: masterManifest.sourceName,
     coverage: snapshot.coverage || {},
+    sourceNote: snapshot.sourceNote || '',
+    collectionDiagnostics: snapshot.collectionDiagnostics || null,
     validation: { ...(snapshot.validation || {}), ...validateMarketSnapshot(snapshot) }
   };
 }
