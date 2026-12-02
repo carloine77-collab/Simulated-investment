@@ -33,6 +33,7 @@ const BASE_SECURITY_MASTER=[...sse, ...szse, ...bse, ...hkex, ...nasdaq, ...nyse
 const BASE_SECURITY_IDS=new Set(BASE_SECURITY_MASTER.map(item=>item.id));
 export const SECURITY_MASTER = [...BASE_SECURITY_MASTER,...IPO_SECURITIES.filter(item=>!BASE_SECURITY_IDS.has(item.id))]
   .map(security=>({...security,...(LOT_OVERRIDES[security.id]||{}),...(IPO_BY_ID[security.id]?{listingDate:IPO_BY_ID[security.id].listingDate,ipoRuleVerified:IPO_BY_ID[security.id].ipoRuleVerified===true,ipoSource:IPO_BY_ID[security.id].ipoSource,ipoSourceUrl:IPO_BY_ID[security.id].ipoSourceUrl}:{})}));
+const SECURITY_MASTER_ID_SET = new Set(SECURITY_MASTER.map(item => item.id));
 export const MARKET_SNAPSHOT = snapshot;
 export const SECURITY_MASTER_META = masterManifest;
 export const SNAPSHOT_ARCHIVE = archiveManifest;
@@ -90,6 +91,7 @@ function isVerifiedLuldSnapshot(control, now = new Date(), securityId = null, da
 
 export function getSecurityState(stock, now = new Date()) {
   const profile = classifySecurity(stock);
+  const inDirectory = Boolean(stock?.id && SECURITY_MASTER_ID_SET.has(stock.id));
   const listingStatus = String(stock?.listingStatus || "UNKNOWN").toUpperCase();
   const listed = listingStatus === "LISTED";
   const quoteAvailable = Number(stock?.price) > 0 && ["snapshot", "live", "stale"].includes(stock?.quoteMode) && Boolean(stock?.quoteSource);
@@ -111,6 +113,7 @@ export function getSecurityState(stock, now = new Date()) {
     if (!controlReady) controlReason = "缺少有效的 CTA/UTP SIP LULD 动态状态";
   }
   const reasons = [];
+  if (!inDirectory) reasons.push("证券不在证券主目录");
   if (!listed) reasons.push(listingStatus === "UPCOMING" ? "证券尚未上市" : "上市状态未核实");
   if (!profile.isTradable) reasons.push("证券类别或交易单位未满足交易规则");
   if (!quoteAvailable) reasons.push("没有有效证券报价");
@@ -124,7 +127,7 @@ export function getSecurityState(stock, now = new Date()) {
   if (!bookValid) executionReasons.push("没有有效真实盘口");
   else if (!fiveLevelBook) executionReasons.push("盘口未通过完整五档验收");
   return {
-    inDirectory: true,
+    inDirectory,
     listing: { status: listingStatus, isListed: listed },
     quote: {
       available: quoteAvailable, fresh: quoteFresh,
