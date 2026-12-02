@@ -4,16 +4,21 @@ Last checked: 2026-12-03
 
 ## Collection result
 
-The GitHub Actions collector tested one representative security for each exchange group against the four configured Eastmoney public endpoints. All seven groups failed:
+The first probe pass failed across all seven exchange groups, with HTTP 502 responses from the primary/delay hosts and remote disconnects from the 82/91 hosts. A subsequent bounded run (5-second request timeout, four workers, one selected endpoint per group) found the primary `push2.eastmoney.com` endpoint available for five groups:
 
-- SSE, SZSE, HKEX, NASDAQ, NYSE, BSE, AMEX
-- Primary and delay hosts returned HTTP 502.
-- The 82/91 hosts closed connections without a response.
-- No new quote was accepted; the previous snapshot was preserved.
+| Exchange | Watchlist success | Source timestamp (UTC) | Result |
+|---|---:|---|---|
+| SSE | 19/19 (100%) | 2026-12-02 08:11:55 | available |
+| SZSE | 28/28 (100%) | 2026-12-02 07:34:57 | available |
+| HKEX | 13/33 (39.39%) | 2026-12-02 08:08:07 | available; 20 HTTP 502 failures |
+| NASDAQ | 1/50 (2.00%) | 2026-12-02 08:38:23 | available; 49 failures |
+| NYSE | 1/42 (2.38%) | 2026-12-02 08:38:25 | available; 41 failures |
+| BSE | disabled | — | independent provider required |
+| AMEX | disabled | — | independent provider required |
 
-This is a GitHub-hosted runner connectivity result, not proof that every endpoint is unreachable from every user's browser or network. Do not treat the previous snapshot as newly refreshed.
+The 62 accepted rows were retrieved at 2026-12-02 18:38:15 UTC, but the snapshot commit failed because the job tried to rebase a stale copy over a concurrent update to `market-snapshot.json`. They are not in the committed snapshot. The committed snapshot still has 298 older quote rows. The source timestamps above are many hours older than retrieval, so they are not fresh prices; the new 60-minute source-time gate marks them stale.
 
-BSE and AMEX have been disabled in the Eastmoney browser resolver and scheduled collector. Do not add more Eastmoney hosts for these groups.
+This is a GitHub-hosted runner result, not proof that every endpoint is unreachable from every user's browser or network. BSE and AMEX are now disabled in both the Eastmoney browser resolver and collector. Do not add more Eastmoney hosts for these groups.
 
 ## Candidate providers
 
