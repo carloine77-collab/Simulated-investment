@@ -145,6 +145,15 @@ export function auditAccountLedger(account, tolerance = 0.01) {
     if (!Number.isFinite(reserved) || reserved < -tolerance) errors.push(currency + '冻结资金无效或为负数');
     if (Number.isFinite(cash) && Number.isFinite(reserved) && reserved > cash + tolerance) errors.push(currency + '冻结资金超过现金余额');
   }
+  const tradeIds = new Set();
+  for (const trade of Array.isArray(account.trades) ? account.trades : []) {
+    const id = trade?.id;
+    if (id != null && tradeIds.has(id)) errors.push('重复成交编号：' + id);
+    if (id != null) tradeIds.add(id);
+    if (!trade || typeof trade.symbol !== 'string' || !Number.isFinite(Number(trade.qty)) || Number(trade.qty) <= 0 || !Number.isFinite(Number(trade.price)) || Number(trade.price) <= 0) errors.push('成交记录字段无效：' + String(id ?? trade?.symbol ?? '未知记录'));
+    if (trade?.currency && !currencies.includes(trade.currency)) errors.push('成交记录币种无效：' + String(id ?? trade.symbol));
+    if (trade?.fee != null && (!Number.isFinite(Number(trade.fee)) || Number(trade.fee) < 0)) errors.push('成交费用无效：' + String(id ?? trade.symbol));
+  }
   const positionIds = new Set();
   for (const position of Array.isArray(account.positions) ? account.positions : []) {
     const id = position.securityId || position.id || position.symbol;
