@@ -99,6 +99,23 @@ export function marketDate(date = new Date(), market = 'A股') {
   return p.year + '-' + p.month + '-' + p.day;
 }
 
+export function isDayOrderExpired(market, orderDate, now = new Date()) {
+  if (!MARKET_TIMEZONES[market] || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(orderDate || ''))) return true;
+  const today = marketDate(now, market);
+  if (today > orderDate) return true;
+  if (today < orderDate) return false;
+  const zone = MARKET_TIMEZONES[market];
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
+  const minutes = Number(values.hour) * 60 + Number(values.minute);
+  const closeMinute = market === 'A股' ? 15 * 60
+    : market === '港股' ? (MARKET_HALF_DAYS['港股'].has(today) ? 12 * 60 : 16 * 60)
+    : (MARKET_HALF_DAYS['美股'].has(today) ? 13 * 60 : 16 * 60);
+  return minutes >= closeMinute;
+}
+
 const MARKET_HOLIDAYS = {
   'A股': new Set([
     '2026-01-01','2026-01-02','2026-02-16','2026-02-17','2026-02-18','2026-02-19','2026-02-20','2026-02-23','2026-04-06','2026-05-01','2026-05-04','2026-05-05','2026-06-19','2026-09-25','2026-10-01','2026-10-02','2026-10-05','2026-10-06','2026-10-07',
