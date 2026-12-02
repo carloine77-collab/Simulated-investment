@@ -179,7 +179,7 @@ export async function fetchLiveQuote(stock) {
   return parseEastmoneyQuote(stock, payload.data, new Date());
 }
 
-export function getPriorityQuoteTargets({ stocks = [], positions = [], watchlist = [], selectedId = '', max = 3, offset = 0, now = new Date() } = {}) {
+export function getPriorityQuoteTargets({ stocks = [], positions = [], pendingOrders = [], watchlist = [], selectedId = '', max = 3, offset = 0, now = new Date() } = {}) {
   const byId = new Map(stocks.map(stock => [stock.id, stock]));
   const bySymbol = new Map();
   for (const stock of stocks) {
@@ -191,6 +191,7 @@ export function getPriorityQuoteTargets({ stocks = [], positions = [], watchlist
   }
 
   const identifiers = [
+    ...pendingOrders.map(order => order.securityId),
     ...positions.map(position => position.securityId || position.id || position.symbol),
     ...watchlist
   ].filter(Boolean);
@@ -213,6 +214,7 @@ export function getPriorityQuoteTargets({ stocks = [], positions = [], watchlist
   const current = now instanceof Date ? now.getTime() : new Date(now).getTime();
   const limit = Math.max(0, Math.floor(Number(max) || 0));
   const targets = [];
+  if (limit <= 0) return targets;
   for (const stock of rotated) {
     if (stock.quoteMode === 'live') {
       const retrieved = Date.parse(stock.quoteRetrievedAt);
