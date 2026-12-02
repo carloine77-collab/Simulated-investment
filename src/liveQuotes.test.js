@@ -72,3 +72,19 @@ test('priority quote refresh rotates through a long portfolio and skips recently
   const afterFetch = getPriorityQuoteTargets({stocks:cooled,watchlist:cooled.map(stock=>stock.id),max:2,offset:0,now});
   assert.deepEqual(afterFetch.map(stock=>stock.symbol),['MSFT','AMZN']);
 });
+
+
+test('pending orders are first-class quote targets and zero batch size performs no work', () => {
+  const stocks = ['AAPL','NVDA','MSFT'].map(symbol=>({
+    id:'NASDAQ:'+symbol,symbol,exchangeCode:'NASDAQ'
+  }));
+  const targets = getPriorityQuoteTargets({
+    stocks,
+    pendingOrders:[{securityId:'NASDAQ:NVDA'}],
+    positions:[{securityId:'NASDAQ:MSFT'}],
+    watchlist:['NASDAQ:AAPL'],
+    max:2
+  });
+  assert.deepEqual(targets.map(stock=>stock.symbol),['NVDA','MSFT']);
+  assert.deepEqual(getPriorityQuoteTargets({stocks,watchlist:['NASDAQ:AAPL'],max:0}),[]);
+});
