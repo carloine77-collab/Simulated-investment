@@ -78,6 +78,7 @@ def open_with_retries(request, attempts=3):
     raise RuntimeError("quote request retry loop exhausted")
 
 def fetch_one(group, symbol):
+    time.sleep(0.2)  # Respect the public endpoint rate limit; avoid concurrent bursts.
     cfg = GROUPS[group]
     secid = f"{cfg['secid_prefix']}.{symbol}"
     params = urlencode({
@@ -95,10 +96,10 @@ def fetch_one(group, symbol):
     }
     payload = None
     failures = []
-    for endpoint in ENDPOINTS:
+    for endpoint_index, endpoint in enumerate(ENDPOINTS):
         request = Request(f"{endpoint}?{params}", headers=headers)
         try:
-            with open_with_retries(request) as response:
+            with open_with_retries(request, attempts=2 if endpoint_index == 0 else 1) as response:
                 candidate = json.loads(response.read().decode("utf-8"))
             if isinstance(candidate, dict) and candidate.get("rc") == 0:
                 payload = candidate
@@ -197,7 +198,7 @@ def main():
     updated = []
     errors = []
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=1) as pool:
         futures = {pool.submit(fetch_one, group, symbol): (group, symbol) for group, symbol in jobs}
         for future in as_completed(futures):
             group, symbol = futures[future]
