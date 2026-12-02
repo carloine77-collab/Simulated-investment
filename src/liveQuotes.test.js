@@ -39,3 +39,36 @@ test('rejects a mismatched security and an invalid or stale source timestamp', (
   assert.equal(hasUsableLiveQuote(stale,now),false);
   assert.throws(() => parseEastmoneyQuote(stock,{f43:'100',f57:'NVDA',f60:'99',f170:'1'},now),/更新时间/);
 });
+
+test('prioritizes held and watched securities without duplicating, refreshing the selected quote, or over-polling', () => {
+  const now = new Date('2026-12-02T15:00:00.000Z');
+  const stocks = [
+    {id:'NASDAQ:AAPL',symbol:'AAPL',exchangeCode:'NASDAQ',quoteMode:'live',quoteRetrievedAt:new Date(now-20_000).toISOString()},
+    {id:'NASDAQ:NVDA',symbol:'NVDA',exchangeCode:'NASDAQ'},
+    {id:'SSE:600519',symbol:'600519',exchangeCode:'SSE'},
+    {id:'HKEX:00700',symbol:'00700',exchangeCode:'HKEX'}
+  ];
+  const targets = getPriorityQuoteTargets({
+    stocks,
+    positions:[{securityId:'NASDAQ:AAPL'},{securityId:'NASDAQ:NVDA'}],
+    watchlist:['NASDAQ:NVDA','SSE:600519','HKEX:00700'],
+    selectedId:'HKEX:00700',
+    max:3,
+    now
+  });
+  assert.deepEqual(targets.map(stock=>stock.id),['NASDAQ:NVDA','SSE:600519']);
+});
+
+test('priority quote refresh rotates through a long portfolio and skips recently fetched quotes', () => {
+  const now = new Date('2026-12-02T15:00:00.000Z');
+  const stocks = ['AAPL','NVDA','MSFT','AMZN','META'].map(symbol=>({
+    id:'NASDAQ:'+symbol,symbol,exchangeCode:'NASDAQ'
+  }));
+  const first = getPriorityQuoteTargets({stocks,watchlist:stocks.map(stock=>stock.id),max:2,offset:0,now});
+  const second = getPriorityQuoteTargets({stocks,watchlist:stocks.map(stock=>stock.id),max:2,offset:2,now});
+  assert.deepEqual(first.map(stock=>stock.symbol),['AAPL','NVDA']);
+  assert.deepEqual(second.map(stock=>stock.symbol),['MSFT','AMZN']);
+  const cooled = stocks.map((stock,index)=>index<2?{...stock,quoteMode:'live',quoteRetrievedAt:new Date(now-20_000).toISOString()}:stock);
+  const afterFetch = getPriorityQuoteTargets({stocks:cooled,watchlist:cooled.map(stock=>stock.id),max:2,offset:0,now});
+  assert.deepEqual(afterFetch.map(stock=>stock.symbol),['MSFT','AMZN']);
+});
