@@ -22,6 +22,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+      - name: Sync main before collection
+        run: git pull --rebase origin main
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -37,6 +39,5 @@ jobs:
             echo "No quote changes to commit."
           else
             git commit -m "chore: refresh public market quotes"
-            git pull --rebase origin main
             git push
           fi
