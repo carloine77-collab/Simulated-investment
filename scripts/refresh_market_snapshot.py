@@ -63,11 +63,11 @@ def source_datetime(value, timezone_name):
         return datetime.fromtimestamp(stamp, timezone.utc).astimezone(tz)
     return None
 
-def open_with_retries(request, attempts=3):
-    """Retry transient public-feed failures without masking permanent HTTP errors."""
+def open_with_retries(request, attempts=3, timeout=15):
+    """Retry transient public-feed failures with a bounded timeout."""
     for attempt in range(attempts):
         try:
-            return urlopen(request, timeout=15)
+            return urlopen(request, timeout=timeout)
         except HTTPError as exc:
             if exc.code not in {429, 500, 502, 503, 504} or attempt == attempts - 1:
                 raise
@@ -77,8 +77,9 @@ def open_with_retries(request, attempts=3):
         time.sleep(0.5 * (2 ** attempt))
     raise RuntimeError("quote request retry loop exhausted")
 
-def fetch_one(group, symbol):
-    time.sleep(0.2)  # Respect the public endpoint rate limit; avoid concurrent bursts.
+
+def fetch_one(group, symbol, endpoint=None):
+    time.sleep(0.15)
     cfg = GROUPS[group]
     secid = f"{cfg['secid_prefix']}.{symbol}"
     params = urlencode({
@@ -94,28 +95,28 @@ def fetch_one(group, symbol):
         "Referer": "https://quote.eastmoney.com/",
         "Accept": "application/json,text/plain,*/*",
     }
-    payload = None
+    candidates = (endpoint,) if endpoint else ENDPOINTS
     failures = []
-    for endpoint_index, endpoint in enumerate(ENDPOINTS):
-        request = Request(f"{endpoint}?{params}", headers=headers)
+    for endpoint_index, candidate_endpoint in enumerate(candidates):
+        request = Request(f"{candidate_endpoint}?{params}", headers=headers)
         try:
-            with open_with_retries(request, attempts=2 if endpoint_index == 0 else 1) as response:
-                candidate = json.loads(response.read().decode("utf-8"))
-            if isinstance(candidate, dict) and candidate.get("rc") == 0:
-                payload = candidate
-                break
-            failures.append(f"{endpoint.split('/')[2]}: provider rc={candidate.get('rc') if isinstance(candidate, dict) else 'invalid JSON'}")
+            with open_with_retries(request, attempts=2 if endpoint_index == 0 else 1, timeout=8) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            if not isinstance(payload, dict) or payload.get("rc") != 0:
+                failures.append(f"{candidate_endpoint.split('/')[2]}: provider rc={payload.get('rc') if isinstance(payload, dict) else 'invalid JSON'}")
+                continue
+            row = payload.get("data")
+            if not isinstance(row, dict) or not row:
+                failures.append(f"{candidate_endpoint.split('/')[2]}: empty quote response")
+                continue
+            returned_symbol = str(row.get("f57") or "").strip().upper()
+            if returned_symbol != symbol.upper():
+                failures.append(f"{candidate_endpoint.split('/')[2]}: symbol mismatch {returned_symbol or 'missing'}")
+                continue
+            return group, symbol, row, None, candidate_endpoint
         except Exception as exc:
-            failures.append(f"{endpoint.split('/')[2]}: {type(exc).__name__}: {exc}")
-    if payload is None:
-        return group, symbol, None, "all quote hosts failed: " + " | ".join(failures)
-    row = payload.get("data")
-    if not isinstance(row, dict) or not row:
-        return group, symbol, None, "empty quote response"
-    returned_symbol = str(row.get("f57") or "").strip().upper()
-    if returned_symbol != symbol.upper():
-        return group, symbol, None, f"symbol mismatch: {returned_symbol or 'missing'}"
-    return group, symbol, row, None
+            failures.append(f"{candidate_endpoint.split('/')[2]}: {type(exc).__name__}: {exc}")
+    return group, symbol, None, "all candidate quote hosts failed: " + " | ".join(failures), None
 
 def build_quote(group, symbol, row, retrieved_at):
     cfg = GROUPS[group]
@@ -186,13 +187,62 @@ def main():
                 if item["id"] not in base_master_ids and item.get("market") in master_counts:
                     master_counts[item["market"]] += 1
 
-    jobs = [
-        (group, symbol)
+    jobs_by_group = {
+        group: [symbol for symbol in symbols if f"{group}:{symbol}" in master_ids]
         for group, symbols in watchlist.items()
         if group in GROUPS
-        for symbol in symbols
-        if f"{group}:{symbol}" in master_ids
-    ]
+    }
+    retrieved_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    existing = {item["id"]: item for item in snapshot.get("quotes", []) if item.get("id") in master_ids}
+    updated = []
+    errors = []
+    selected_hosts = {}
+    probe_results = {}
+
+    # Probe once per exchange group; avoid four-host failover for every symbol.
+    jobs = []
+    for group, symbols in jobs_by_group.items():
+        if not symbols:
+            continue
+        probe_group, probe_symbol, row, error, selected_endpoint = fetch_one(group, symbols[0])
+        if error:
+            probe_results[group] = {"status": "unavailable", "detail": error}
+            errors.append(f"{group}:{probe_symbol}: endpoint probe failed: {error}")
+            continue
+        selected_hosts[group] = selected_endpoint
+        probe_results[group] = {"status": "available", "host": selected_endpoint.split("/")[2]}
+        updated.append((probe_group, probe_symbol, row))
+        jobs.extend((group, symbol, selected_endpoint) for symbol in symbols[1:])
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = {
+            pool.submit(fetch_one, group, symbol, endpoint): (group, symbol)
+            for group, symbol, endpoint in jobs
+        }
+        for future in as_completed(futures):
+            group, symbol = futures[future]
+            try:
+                result_group, result_symbol, row, error, _ = future.result()
+                if error:
+                    errors.append(f"{group}:{symbol}: {error}")
+                    continue
+                updated.append((result_group, result_symbol, row))
+            except Exception as exc:
+                errors.append(f"{group}:{symbol}: {type(exc).__name__}: {exc}")
+
+    valid_updates = []
+    for result_group, result_symbol, row in updated:
+        quote = build_quote(result_group, result_symbol, row, retrieved_at)
+        if not quote:
+            errors.append(f"{result_group}:{result_symbol}: invalid price, change, or source timestamp")
+            continue
+        old = existing.get(quote["id"], {})
+        if isinstance(old.get("history"), list):
+            quote["history"] = old["history"]
+        existing[quote["id"]] = quote
+        valid_updates.append(quote)
+    updated = valid_updates
+
     retrieved_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     existing = {item["id"]: item for item in snapshot.get("quotes", []) if item.get("id") in master_ids}
     updated = []
@@ -265,12 +315,15 @@ def main():
         f" 本轮有效更新 {len(updated)} 条；按市场统计："
         + json.dumps(coverage["scrapedByMarket"], ensure_ascii=False)
         + f"；失败分组：{json.dumps(error_counts_by_group, ensure_ascii=False)}"
+        + f"；行情源探测：{json.dumps(probe_results, ensure_ascii=False)}"
         + (f"；失败示例：{' | '.join(errors[:8])}" if errors else "")
     )
     SNAPSHOT_PATH.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "updatedQuotes": len(updated),
-        "attempted": len(jobs),
+        "attempted": sum(len(items) for items in jobs_by_group.values()),
+        "selectedHosts": selected_hosts,
+        "probeResults": probe_results,
         "coverage": coverage,
         "retrievedAt": retrieved_at,
         "errors": errors[:20],
