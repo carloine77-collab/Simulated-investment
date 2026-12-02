@@ -14,13 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "src" / "data"
 OVERLAY_PATH = DATA / "ipo-status-overrides.json"
 MASTER_FILES = ("sse.json", "szse.json", "bse.json")
-ENDPOINTS = (
-    "https://82.push2.eastmoney.com/api/qt/clist/get",
-    "https://1.push2.eastmoney.com/api/qt/clist/get",
-    "https://7.push2.eastmoney.com/api/qt/clist/get",
-    "https://push2.eastmoney.com/api/qt/clist/get",
-    "https://push2delay.eastmoney.com/api/qt/clist/get",
-)
+ENDPOINT = "https://datacenter-web.eastmoney.com/api/data/v1/get"
 SOURCE_NAME = "东方财富 F10 发行上市资料表 LISTING_DATE"
 SOURCE_PAGE = "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_PCF10_ORG_ISSUEINFO"
 UT = "bd1d9ddb04089700cf9c27f6f7426281"
