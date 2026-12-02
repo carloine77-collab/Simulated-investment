@@ -18,5 +18,8 @@
   "devDependencies": {
     "vite": "^6.0.5",
     "@vitejs/plugin-react": "^4.3.4"
+  },
+  "overrides": {
+    "@babel/code-frame": "7.29.7"
   }
 }
