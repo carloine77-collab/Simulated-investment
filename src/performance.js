@@ -20,7 +20,7 @@ export function calculateMoneyWeightedReturn({initialBase,createdAt,externalCash
   for(const flow of externalCashFlows||[]){
     const time=Date.parse(flow.time||'');
     const amount=Number(flow.amountCNY);
-    if(!Number.isFinite(time)||!Number.isFinite(amount)||amount<=0)return null;
+    if(!Number.isFinite(time)||time<start||time>end||!Number.isFinite(amount)||amount<=0)return null;
     flows.push({time,amount:flow.type==='入金'?-amount:amount});
   }
   flows.push({time:end,amount:value});
