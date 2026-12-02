@@ -214,8 +214,8 @@ export function parseEastmoneyTrades(stock, rows, marketDate, retrievedAt = new 
     const amount=finiteNumber(rawAmount);
     const side=String(rawSide||'').trim();
     if(!(price>0)||!(quantity>0)||!['1','2'].includes(side))continue;
-    const digits=String(clock||'').replace(/\\D/g,'');
-    if(!/^\\d{6}$/.test(digits))continue;
+    const digits=String(clock||'').replace(/\D/g,'');
+    if(!/^\d{6}$/.test(digits))continue;
     const timestamp=parseLocalTimestamp(String(marketDate).replaceAll('-','')+digits,resolved.config.timezone);
     if(!timestamp||timestamp.getTime()>received.getTime()+5_000)continue;
     const shares=quantity*multiplier;
