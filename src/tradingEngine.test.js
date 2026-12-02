@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { executeSimulationTrade, matchPendingLimitOrders, expirePendingOrders } from './tradingEngine.js';
+import { executeSimulationTrade, matchPendingLimitOrders, expirePendingOrders, cancelPendingOrder } from './tradingEngine.js';
 
 const now = new Date('2026-11-30T02:00:00.000Z'); // Monday, 10:00 Shanghai
 const stock = {
@@ -370,4 +370,30 @@ test('foreign-currency trades require verified FX in the engine and use the reco
  assert.equal(executed.ok,true);
  assert.equal(executed.account.positions[0].costBasisCNY,750);
  assert.equal(executed.account.trades[0].fxRateToCNY,7.5);
+});
+
+
+test('cancelling a partially filled buy order releases only the remaining reservation',()=>{
+ const initial=executeSimulationTrade({
+  account:account(),stock:{...stock,price:100.99,orderBook:{
+   verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:00:00.000Z',sourceTimestamp:'2026-11-30T02:00:00.000Z',
+   bids:[{price:100.98,quantity:500}],asks:[{price:100.99,quantity:100}]
+  }},
+  side:'买入',quantity:200,orderType:'限价单',limitPrice:101,now
+ });
+ assert.equal(initial.ok,true);
+ assert.equal(initial.filledQuantity,100);
+ assert.equal(initial.account.orders[0].remainingQty,100);
+ const cashAfterFill=initial.account.cash.CNY;
+ const reservedBefore=initial.account.reservedCash.CNY;
+ assert.ok(reservedBefore>0);
+ const cancelled=cancelPendingOrder(initial.account,initial.account.orders[0].id,new Date(now.getTime()+1000));
+ assert.equal(cancelled.ok,true);
+ assert.equal(cancelled.account.orders.length,0);
+ assert.equal(cancelled.account.reservedCash.CNY,0);
+ assert.equal(cancelled.account.cash.CNY,cashAfterFill);
+ assert.equal(cancelled.account.positions[0].qty,100);
+ assert.equal(cancelled.account.trades.length,1);
+ assert.equal(cancelled.account.orderHistory[0].status,'已撤销');
+ assert.equal(cancelled.account.orderHistory[0].remainingQty,100);
 });
