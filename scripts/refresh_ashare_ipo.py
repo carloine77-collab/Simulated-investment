@@ -26,7 +26,8 @@ SOURCE_PAGE = "https://quote.eastmoney.com/center/gridlist.html#hs_a_board"
 UT = "fa5fd1943c7b386f172d6893dbbd1d0c"
 FS = "m:0+t:6,m:0+t:7,m:0+t:80,m:1+t:2,m:1+t:3,m:1+t:23,m:0+t:81+s:2048"
 FIELDS = "f12,f13,f14,f26"
-PAGE_SIZE = 500
+PAGE_SIZE = 5000
+PAGE_SIZE_FALLBACKS = (5000, 1000, 500, 100)
 MIN_SOURCE_ROWS = 4500
 MIN_DATE_COVERAGE = 0.90
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36"
@@ -95,24 +96,31 @@ def fetch_page(page, page_size=PAGE_SIZE):
                 time.sleep(0.4 * (attempt + 1))
     raise RuntimeError(f"All Eastmoney quote-list mirrors failed for page {page}: {last_error}")
 
-def collect_all_rows(fetcher=fetch_page, page_size=PAGE_SIZE):
-    total, first = fetcher(1, page_size)
-    if total < MIN_SOURCE_ROWS:
-        raise RuntimeError(f"Refusing incomplete A-share universe: source total={total}")
-    rows = list(first)
-    pages = (total + page_size - 1) // page_size
-    for page in range(2, pages + 1):
-        page_total, batch = fetcher(page, page_size)
-        if page_total != total:
-            raise RuntimeError(f"Eastmoney universe changed during pagination: {total} -> {page_total}")
-        if not batch:
-            raise RuntimeError(f"Eastmoney page {page} is unexpectedly empty")
-        rows.extend(batch)
-        time.sleep(0.15)
-    if len(rows) < total:
-        raise RuntimeError(f"Only collected {len(rows)} of {total} source rows")
-    return rows[:total]
-
+def collect_all_rows(fetcher=fetch_page, page_size=None):
+    sizes = (page_size,) if page_size else PAGE_SIZE_FALLBACKS
+    errors = []
+    for size in sizes:
+        try:
+            total, first = fetcher(1, size)
+            if total < MIN_SOURCE_ROWS:
+                raise RuntimeError(f"Refusing incomplete A-share universe: source total={total}")
+            rows = list(first)
+            pages = (total + size - 1) // size
+            for page in range(2, pages + 1):
+                page_total, batch = fetcher(page, size)
+                if page_total != total:
+                    raise RuntimeError(f"Eastmoney universe changed during pagination: {total} -> {page_total}")
+                if not batch:
+                    raise RuntimeError(f"Eastmoney page {page} is unexpectedly empty")
+                rows.extend(batch)
+                time.sleep(0.5)
+            if len(rows) < total:
+                raise RuntimeError(f"Only collected {len(rows)} of {total} source rows")
+            return rows[:total]
+        except Exception as exc:
+            errors.append(f"pz={size}: {exc}")
+            time.sleep(1.5)
+    raise RuntimeError("All A-share list page-size strategies failed: " + " | ".join(errors))
 
 def load_master(previous_overlay=None):
     by_symbol = {}
