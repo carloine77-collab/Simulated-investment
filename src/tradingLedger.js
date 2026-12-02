@@ -124,7 +124,7 @@ export function reconcileAccountLedger(account) {
     if (!(currency in reservedCash)) continue;
     const remaining = Math.max(0, Number(order.remainingQty ?? order.qty) || 0);
     const limitPrice = Math.max(0, Number(order.limitPrice) || 0);
-    const reserve = Number.isFinite(Number(order.reservedAmount)) && Number(order.reservedAmount) >= 0
+    const reserve = Number.isFinite(Number(order.reservedAmount)) && Number(order.reservedAmount) > 0
       ? Number(order.reservedAmount)
       : remaining * limitPrice;
     reservedCash[currency] += reserve;
@@ -168,7 +168,7 @@ export function auditAccountLedger(account, tolerance = 0.01) {
     if (order.side === '买入') {
       const currency = order.currency || 'CNY';
       if (!(currency in expectedReserved)) errors.push('委托币种不受支持：' + currency);
-      else expectedReserved[currency] += Number.isFinite(Number(order.reservedAmount)) && Number(order.reservedAmount) >= 0
+      else expectedReserved[currency] += Number.isFinite(Number(order.reservedAmount)) && Number(order.reservedAmount) > 0
         ? Number(order.reservedAmount) : Math.max(0, quantity) * Math.max(0, price);
     }
   }
