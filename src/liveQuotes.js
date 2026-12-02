@@ -237,7 +237,7 @@ export async function fetchLiveTrades(stock, marketDate) {
   if(!resolved)throw new Error('无法识别逐笔成交对应的证券市场代码。');
   const params=new URLSearchParams({
     secid:resolved.secid,fields1:'f1',fields2:'f51,f52,f53,f54,f55',
-    pos:'0',lmt:'500',ut:'fa5fd1943c7b386f172d6893dbf1b0c',_:String(Date.now())
+    pos:'0',lmt:'500',ut:'fa5fd1943c7b386f172d6893dbbd1d0c',_:String(Date.now())
   });
   const payload=await requestJsonp('https://push2.eastmoney.com/api/qt/stock/details/get?'+params.toString());
   if(payload?.rc!==0||!Array.isArray(payload?.data?.details))throw new Error('行情源未返回可解析的逐笔成交。');
@@ -285,7 +285,7 @@ export async function fetchHistoricalKlines(stock,{period='daily',limit=180,adju
     fields2:'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
     klt,fqt:adjustment==='none'?'0':adjustment==='backward'?'2':'1',
     end:'20500101',lmt:String(Math.min(500,Math.max(1,Number(limit)||180))),
-    ut:'fa5fd1943c7b386f172d6893dbf1b0c',_:String(Date.now())
+    ut:'fa5fd1943c7b386f172d6893dbbd1d0c',_:String(Date.now())
   });
   const payload=await requestJsonp(HISTORY_ENDPOINT+'?'+params.toString());
   if(payload?.rc!==0||!Array.isArray(payload?.data?.klines))throw new Error('历史行情源未返回有效K线。');
@@ -298,7 +298,7 @@ export async function fetchIntradayTrends(stock,{days=1}={}) {
   const params=new URLSearchParams({
     secid:resolved.secid,fields1:'f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11',
     fields2:'f51,f52,f53,f54,f55,f56,f57',ndays:String(days),iscr:'0',iscca:'0',
-    ut:'fa5fd1943c7b386f172d6893dbf1b0c',_:String(Date.now())
+    ut:'fa5fd1943c7b386f172d6893dbbd1d0c',_:String(Date.now())
   });
   const payload=await requestJsonp(TRENDS_ENDPOINT+'?'+params.toString());
   if(payload?.rc!==0||!Array.isArray(payload?.data?.trends))throw new Error('分时行情源未返回有效数据。');
@@ -312,7 +312,7 @@ export async function fetchLiveQuote(stock,{includeTrades=false}={}) {
     fields: FIELDS,
     fltt: '2',
     invt: '2',
-    ut: 'fa5fd1943c7b386f172d6893dbf1b0c',
+    ut: 'fa5fd1943c7b386f172d6893dbbd1d0c',
     _: String(Date.now())
   });
   let payload = null, failures = [];
