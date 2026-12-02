@@ -165,6 +165,18 @@ test('parses source-timestamped trade prints and normalizes A-share lot volume',
   assert.equal(trades[1].aggressorSide,'卖方主动');
 });
 
+test('does not collapse multiple identical public trade prints into one execution',()=>{
+  const stock={id:'NASDAQ:AAPL',symbol:'AAPL',market:'美股',exchangeCode:'NASDAQ'};
+  const rows=[
+    '09:59:59,100.02,200,20004,1',
+    '09:59:59,100.02,200,20004,1'
+  ];
+  const trades=parseEastmoneyTrades(stock,rows,'2026-12-02',new Date('2026-12-02T15:00:00Z'));
+  assert.equal(trades.length,2);
+  assert.notEqual(trades[0].id,trades[1].id);
+  assert.equal(trades[0].quantity+trades[1].quantity,400);
+});
+
 test('parses daily OHLCV bars and timezone-aware intraday trends', () => {
   const bars=parseEastmoneyKlines(['2026-12-01,100,102,103,99,123,456000,4,2,2,1']);
   assert.equal(bars.length,1);
