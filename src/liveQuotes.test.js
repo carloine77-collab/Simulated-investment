@@ -150,6 +150,33 @@ test('rejects crossed or unordered public depth rather than labeling it verified
 });
 
 
+test('rejects empty gaps inside five-level depth and unsafe quantities', () => {
+  const stock={id:'NASDAQ:AAPL',symbol:'AAPL',market:'美股',exchangeCode:'NASDAQ'};
+  const now=new Date('2026-12-02T07:00:10.000Z');
+  const makeRow=()=> {
+    const row={f43:'100',f57:'AAPL',f60:'99',f86:'20261202020000',f170:'1.01'};
+    for(const [index,pair] of [['f19','f20'],['f17','f18'],['f15','f16'],['f13','f14'],['f11','f12']].entries()){
+      row[pair[0]]=String(99.99-index*0.01);row[pair[1]]='10';
+    }
+    for(const [index,pair] of [['f39','f40'],['f37','f38'],['f35','f36'],['f33','f34'],['f31','f32']].entries()){
+      row[pair[0]]=String(100.01+index*0.01);row[pair[1]]='10';
+    }
+    return row;
+  };
+  const gapRow=makeRow();
+  gapRow.f15='';
+  const gapQuote=parseEastmoneyQuote(stock,gapRow,now);
+  assert.equal(gapQuote.orderBook,null);
+  assert.ok(gapQuote.orderBookStatus.errors.includes('盘口档位存在空档，不能视为连续五档深度'));
+
+  const unsafeRow=makeRow();
+  unsafeRow.f20='9007199254740992';
+  const unsafeQuote=parseEastmoneyQuote(stock,unsafeRow,now);
+  assert.equal(unsafeQuote.orderBook,null);
+  assert.ok(unsafeQuote.orderBookStatus.errors.includes('盘口档位存在空档，不能视为连续五档深度'));
+});
+
+
 test('parses source-timestamped trade prints and normalizes A-share lot volume', () => {
   const stock={id:'SSE:600519',symbol:'600519',market:'A股',exchangeCode:'SSE'};
   const rows=[
