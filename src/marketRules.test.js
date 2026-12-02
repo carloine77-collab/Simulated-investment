@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classifySecurity, getSellableQuantity, validateOrder, settlementDateFor, getDailyPriceLimitPct, getDailyPriceLimitBand, getPriceTick, getMarketSession
+  classifySecurity, getSellableQuantity, validateOrder, settlementDateFor, getDailyPriceLimitPct, getDailyPriceLimitBand, getPriceTick, getMarketSession, isDayOrderExpired
 } from './marketRules.js';
 
 const shStock = {symbol:'600519',market:'A股',exchange:'上交所',exchangeCode:'SSE',securityType:'EQUITY',lot:100,prevClose:100,price:100};
@@ -311,4 +311,12 @@ test('HKEX 2027 half-days and NYSE 2028 early closes use exchange-published time
  assert.equal(hkAfter.isOpen,false);
  assert.equal(usBefore.isOpen,true);
  assert.equal(usAfter.isOpen,false);
+});
+
+test('DAY orders expire at the local market close on the order date',()=>{
+  assert.equal(isDayOrderExpired('A股','2026-11-30',new Date('2026-11-30T06:59:00Z')),false);
+  assert.equal(isDayOrderExpired('A股','2026-11-30',new Date('2026-11-30T07:00:00Z')),true);
+  assert.equal(isDayOrderExpired('港股','2026-12-24',new Date('2026-12-24T04:00:00Z')),true);
+  assert.equal(isDayOrderExpired('美股','2026-11-27',new Date('2026-11-27T18:00:00Z')),true);
+  assert.equal(isDayOrderExpired('美股','2026-11-30',new Date('2026-11-30T20:00:00Z')),true);
 });
