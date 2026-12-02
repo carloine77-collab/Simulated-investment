@@ -12,7 +12,7 @@ import archiveManifest from './data/snapshot-archive-manifest.json' with { type:
 import hkLotOverrides from './data/hk-board-lot-overrides.json' with { type: 'json' };
 import ipoOverrides from './data/ipo-status-overrides.json' with { type: 'json' };
 import vcmEligibility from './data/vcm-security-list.json' with { type: 'json' };
-import { isAshareIpoPriceLimitExempt, marketDate } from './marketRules.js';
+import { classifySecurity, isAshareIpoPriceLimitExempt, marketDate } from './marketRules.js';
 
 const LOT_OVERRIDES=hkLotOverrides.overrides||{};
 const IPO_SECURITIES=ipoOverrides.securities||[];
@@ -87,6 +87,65 @@ function isVerifiedLuldSnapshot(control, now = new Date(), securityId = null, da
     (control.status!=='banded' || (Number.isFinite(Number(control.lowerBand)) && Number.isFinite(Number(control.upperBand)) && Number(control.lowerBand)>0 && Number(control.upperBand)>Number(control.lowerBand)));
 }
 
+
+export function getSecurityState(stock, now = new Date()) {
+  const profile = classifySecurity(stock);
+  const listingStatus = String(stock?.listingStatus || "UNKNOWN").toUpperCase();
+  const listed = listingStatus === "LISTED";
+  const quoteAvailable = Number(stock?.price) > 0 && ["snapshot", "live", "stale"].includes(stock?.quoteMode) && Boolean(stock?.quoteSource);
+  const quoteFresh = quoteAvailable && stock?.quoteFresh === true;
+  const bookValid = stock?.orderBookStatus?.valid === true && Boolean(stock?.orderBook);
+  const fiveLevelBook = bookValid && stock.orderBook.depthComplete === true &&
+    stock.orderBook.levelCount?.bids === 5 && stock.orderBook.levelCount?.asks === 5;
+  const controlDate = stock?.quoteMarketDate || marketDate(now, stock?.market);
+  let controlReady = true;
+  let controlReason = "";
+  if (stock?.market === "港股") {
+    controlReady = stock.vcmEligibilityVerified === true && (
+      stock.vcmApplicable === false ||
+      (stock.vcmApplicable === true && isVerifiedVcmSnapshot(stock.vcm, now, stock.id, controlDate))
+    );
+    if (!controlReady) controlReason = "VCM 适用名单或逐证券动态状态未经官方核验/已过期";
+  } else if (stock?.market === "美股") {
+    controlReady = isVerifiedLuldSnapshot(stock.luld, now, stock.id, controlDate);
+    if (!controlReady) controlReason = "缺少有效的 CTA/UTP SIP LULD 动态状态";
+  }
+  const reasons = [];
+  if (!listed) reasons.push(listingStatus === "UPCOMING" ? "证券尚未上市" : "上市状态未核实");
+  if (!profile.isTradable) reasons.push("证券类别或交易单位未满足交易规则");
+  if (!quoteAvailable) reasons.push("没有有效证券报价");
+  else if (!quoteFresh) reasons.push("证券报价已过期或未达到可用新鲜度");
+  if (!controlReady) reasons.push(controlReason);
+  if (stock?.market === "A股" && stock.requireVerifiedPreviousClose === true && stock.prevCloseVerified !== true && stock.priceLimitExempt !== true && stock.ipoFirstFiveTradingDays !== true) reasons.push("前收盘价未经核验");
+  if (stock?.market === "A股" && stock.requireVerifiedIpoStatus === true && stock.ipoRuleVerified !== true) reasons.push("IPO/上市日期状态未经逐证券核验");
+  if (!profile.lotVerified) reasons.push("交易单位未经核验");
+  const eligible = reasons.length === 0;
+  const executionReasons = [...reasons];
+  if (!bookValid) executionReasons.push("没有有效真实盘口");
+  else if (!fiveLevelBook) executionReasons.push("盘口未通过完整五档验收");
+  return {
+    inDirectory: true,
+    listing: { status: listingStatus, isListed: listed },
+    quote: {
+      available: quoteAvailable, fresh: quoteFresh,
+      source: stock?.quoteSource || null,
+      sourceTimestamp: stock?.quoteSourceTimestamp || null,
+      retrievedAt: stock?.quoteRetrievedAt || null,
+      reason: quoteAvailable ? (quoteFresh ? "" : stock?.quoteStaleReason || "报价不够新鲜") : "没有有效证券报价"
+    },
+    orderBook: {
+      valid: bookValid, fiveLevel: fiveLevelBook,
+      levelCount: stock?.orderBook?.levelCount || null,
+      sourceTimestamp: stock?.orderBook?.sourceTimestamp || null,
+      retrievedAt: stock?.orderBook?.retrievedAt || null,
+      reason: bookValid ? (fiveLevelBook ? "" : "盘口未通过完整五档验收") : (stock?.orderBookStatus?.errors?.join("；") || "没有有效真实盘口")
+    },
+    marketControl: { verified: controlReady, reason: controlReason },
+    trading: { eligible, reasons },
+    execution: { ready: eligible && fiveLevelBook, reasons: executionReasons }
+  };
+}
+
 export function getInitialStocks(now = new Date()) {
   return SECURITY_MASTER.map(security => {
     const ipo=IPO_BY_ID[security.id]||null;
@@ -99,7 +158,7 @@ export function getInitialStocks(now = new Date()) {
     const freshness = getQuoteFreshness(quote, now);
     const quoteValid = validPrice && validateMarketSnapshot({ quotes: [quote] }).valid;
     const quoteFresh = quoteValid && freshness.fresh;
-    return {
+    const stock = {
       ...currentSecurity,
       price: validPrice ? Number(quote.price) : 0,
       change: quote?.changePercent != null && Number.isFinite(Number(quote.changePercent)) ? Number(quote.changePercent) : null,
@@ -138,6 +197,7 @@ export function getInitialStocks(now = new Date()) {
       vcm: quote?.vcm || null,
       luld: quote?.luld || null
     };
+    return { ...stock, securityState: getSecurityState(stock, now) };
   });
 }
 
