@@ -254,6 +254,25 @@ export function executeSimulationTrade({
 }
 
 
+export function cancelPendingOrder(account,id,now=new Date()) {
+  if(!account||!Array.isArray(account.orders)) return {ok:false,account,reason:'账户或委托列表缺失。'};
+  const order=account.orders.find(item=>item.id===id);
+  if(!order) return {ok:false,account,reason:'未找到可撤销委托。'};
+  const currency=order.currency||'CNY';
+  const reservedCash={CNY:0,HKD:0,USD:0,...(account.reservedCash||{})};
+  if(order.side==='买入'&&currency in reservedCash) {
+    reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||0));
+  }
+  const cancelled={...order,status:'已撤销',cancelledAt:now.toISOString()};
+  const next=reconcileAccountLedger({
+    ...account,
+    orders:account.orders.filter(item=>item.id!==id),
+    reservedCash,
+    orderHistory:[cancelled,...(account.orderHistory||[])]
+  });
+  return {ok:true,account:next,order:cancelled};
+}
+
 export function expirePendingOrders(account,now=new Date()){
   if(!account||!Array.isArray(account.orders)||!account.orders.length)return account;
   const expired=[];
