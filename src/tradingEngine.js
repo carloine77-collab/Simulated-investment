@@ -69,7 +69,7 @@ function executeDepthSimulationTrade({ account, stock, side, quantity, orderType
     if (side==='买入' && reserve>available+1e-8) {
       orderHistory=[{id:nextOrderId,securityId,side,qty:remaining,limitPrice:requestedPrice,currency,time:now.toISOString(),status:'余量撤销（可用资金不足）',reason:'部分成交后剩余委托资金不足',executionMode:'五档盘口撮合'},...orderHistory];
     } else {
-      pendingOrder={id:nextOrderId,securityId,side,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty:remaining,remainingQty:remaining,limitPrice:requestedPrice,currency,reservedAmount:reserve,filledNotional:priorNotional,commissionPaid:priorCommission,queueAhead:estimateQueueAhead(stock.orderBook,side,requestedPrice),...estimateQueueAheadBreakdown(stock.orderBook,side,requestedPrice),processedTradeIds:(stock.orderBook.trades||[]).map(t=>t.id),time:now.toISOString(),timeInForce:'DAY',expireDate:marketDate(now,stock.market),status:bookFill.quantity>0?'部分成交，等待排队':'等待排队',executionMode:'公开逐笔成交队列估算',settlementCycle:validation.profile.settlementLabel};
+      pendingOrder={id:nextOrderId,securityId,side,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty:remaining,remainingQty:remaining,limitPrice:requestedPrice,currency,reservedAmount:reserve,filledNotional:priorNotional,commissionPaid:priorCommission,queueAhead:estimateQueueAhead(stock.orderBook,side,requestedPrice),queueAheadBetter:estimateQueueAheadBreakdown(stock.orderBook,side,requestedPrice).better,queueAheadSame:estimateQueueAheadBreakdown(stock.orderBook,side,requestedPrice).same,processedTradeIds:(stock.orderBook.trades||[]).map(t=>t.id),time:now.toISOString(),timeInForce:'DAY',expireDate:marketDate(now,stock.market),status:bookFill.quantity>0?'部分成交，等待排队':'等待排队',executionMode:'公开逐笔成交队列估算',settlementCycle:validation.profile.settlementLabel};
       const reservedCash={CNY:0,HKD:0,USD:0,...(nextAccount.reservedCash||{})};
       reservedCash[currency]=(Number(reservedCash[currency])||0)+reserve;
       nextAccount={...nextAccount,reservedCash,orders:[pendingOrder,...(nextAccount.orders||[])]};
@@ -303,7 +303,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
       const feeSettingsOverride=incrementalFeeSettings(next.feeSettings,currency,priorNotional,priorCommission,fillNotional);
       const result=executeSimulationTrade({account:withoutOrder,stock:{...quote,price:fillPrice,orderBook:null,partialFillExecution:true,executionTime:queue.fills.at(-1)?.time},side:order.side,quantity:queue.filledQuantity,orderType:'市价单',fxRates,fxData,now,feeSettingsOverride});
       if (!result.ok) {
-        next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,lastAttemptReason:result.reason,queueAhead:queue.queueAhead,processedTradeIds:queue.processedTradeIds}:item)};
+        next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,lastAttemptReason:result.reason,queueAhead:queue.queueAhead,queueAheadBetter:queue.queueAheadBetter,queueAheadSame:queue.queueAheadSame,processedTradeIds:queue.processedTradeIds}:item)};
         continue;
       }
       const residual=queue.remainingQuantity;
@@ -311,7 +311,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
       const newCommissionPaid=priorCommission+(Number(result.account.trades?.[0]?.feeBreakdown?.brokerage)||0);
       const residualFees=residual>0?calculateTradeFees({stock:{...quote,feeShareQuantity:residual},side:order.side,notional:residual*fillPrice,settings:incrementalFeeSettings(next.feeSettings,currency,newFilledNotional,newCommissionPaid,residual*fillPrice),tradeDate:now}).total:0;
       const remainingReserve=residual>0&&order.side==='买入'?residual*Number(order.limitPrice)+residualFees:0;
-      const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:remainingReserve,filledNotional:newFilledNotional,commissionPaid:newCommissionPaid,queueAhead:queue.queueAhead,processedTradeIds:queue.processedTradeIds,status:'部分成交，继续排队'}:null;
+      const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:remainingReserve,filledNotional:newFilledNotional,commissionPaid:newCommissionPaid,queueAhead:queue.queueAhead,queueAheadBetter:queue.queueAheadBetter,queueAheadSame:queue.queueAheadSame,processedTradeIds:queue.processedTradeIds,status:'部分成交，继续排队'}:null;
       const nextReserved={CNY:0,HKD:0,USD:0,...(result.account.reservedCash||{})};
       if(residualOrder&&order.side==='买入')nextReserved[currency]=(Number(nextReserved[currency])||0)+remainingReserve;
       const trades=[...result.account.trades];
