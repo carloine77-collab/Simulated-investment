@@ -162,3 +162,11 @@ test('ledger audit accepts a reconciled account with matched lots and reservatio
   };
   assert.equal(auditAccountLedger(account).valid,true);
 });
+
+
+test('zero legacy reserve falls back to remaining order notional',()=>{
+ const reconciled=reconcileAccountLedger({cash:{CNY:10000,HKD:0,USD:0},reservedCash:{CNY:0,HKD:0,USD:0},orders:[
+  {id:'legacy-buy',side:'买入',currency:'CNY',qty:100,remainingQty:50,limitPrice:20,reservedAmount:0}
+ ]});
+ assert.equal(reconciled.reservedCash.CNY,1000);
+});
