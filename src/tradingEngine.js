@@ -271,7 +271,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
   const quotesById=new Map((stocks||[]).map(stock=>[stock.id,stock]));
   let next=currentAccount;
   let filled=0;
-  const pending=[...account.orders].sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+  const pending=[...currentAccount.orders].sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
   for(const order of pending){
     const quote=quotesById.get(order.securityId);
     const snapshotUsable=quote?.quoteMode==='snapshot'&&Boolean(quote.quoteSource)&&getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh;
