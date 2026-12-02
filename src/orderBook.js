@@ -62,17 +62,23 @@ export function walkOrderBook({ book, side, quantity, limitPrice = null }) {
   return { quantity: filled, remaining, notional, vwap, fills, midPrice: mid, slippageBps };
 }
 
-export function estimateQueueAhead(book, side, limitPrice) {
-  if (!['买入','卖出'].includes(side)) return 0;
+export function estimateQueueAheadBreakdown(book, side, limitPrice) {
+  if (!['买入','卖出'].includes(side)) return { better: 0, same: 0, total: 0 };
   const levels = side === '买入' ? book?.bids : book?.asks;
   const limit = Number(limitPrice);
-  if (!Array.isArray(levels) || !Number.isFinite(limit) || limit <= 0) return 0;
-  // Price-time priority: better-priced displayed orders and same-price volume are ahead.
-  return levels.reduce((total, level) => {
+  if (!Array.isArray(levels) || !Number.isFinite(limit) || limit <= 0) return { better: 0, same: 0, total: 0 };
+  let better = 0, same = 0;
+  for (const level of levels) {
     const price = Number(level?.price), quantity = Number(level?.quantity);
-    const betterOrEqual = side === '买入' ? price >= limit - 1e-9 : price <= limit + 1e-9;
-    return betterOrEqual && Number.isFinite(quantity) && quantity > 0 ? total + quantity : total;
-  }, 0);
+    if (!Number.isFinite(price) || !Number.isFinite(quantity) || quantity <= 0) continue;
+    if (side === '买入' ? price > limit + 1e-9 : price < limit - 1e-9) better += quantity;
+    else if (Math.abs(price - limit) <= 1e-9) same += quantity;
+  }
+  return { better, same, total: better + same };
+}
+
+export function estimateQueueAhead(book, side, limitPrice) {
+  return estimateQueueAheadBreakdown(book, side, limitPrice).total;
 }
 
 /**
@@ -81,25 +87,51 @@ export function estimateQueueAhead(book, side, limitPrice) {
  * Hidden liquidity, order-level priority and unobserved venues are not inferred.
  */
 export function consumeTradeQueue(order, trades = []) {
-  let queueAhead = Math.max(0, Number(order?.queueAhead) || 0);
+  let betterAhead = Math.max(0, Number(order?.queueAheadBetter) || 0);
+  let sameAhead = Math.max(0, Number(order?.queueAheadSame) || 0);
+  // Legacy orders only stored one total; conservatively treat it as same-price queue.
+  if (order?.queueAheadBetter == null && order?.queueAheadSame == null) {
+    sameAhead = Math.max(0, Number(order?.queueAhead) || 0);
+  }
   let remaining = Math.max(0, Number(order?.remainingQty ?? order?.qty) || 0);
   const processed = new Set(order?.processedTradeIds || []);
   const accepted = [];
   const expectedAggressor = order?.side === '买入' ? '卖方主动' : '买方主动';
+  const limit = Number(order?.limitPrice);
   const ordered = [...trades].filter(t => t?.id && !processed.has(t.id) && Date.parse(t.time) > Date.parse(order.time || 0)).sort((a,b) => Date.parse(a.time)-Date.parse(b.time));
   for (const trade of ordered) {
     processed.add(trade.id);
-    if (trade.aggressorSide !== expectedAggressor || Math.abs(Number(trade.price) - Number(order.limitPrice)) > 1e-9) continue;
+    if (trade.aggressorSide !== expectedAggressor) continue;
+    const price = Number(trade.price);
+    const betterPrint = order.side === '买入' ? price > limit + 1e-9 : price < limit - 1e-9;
+    const atLimit = Math.abs(price - limit) <= 1e-9;
+    if (!betterPrint && !atLimit) continue;
     let volume = Number(trade.quantity);
-    const aheadConsumed = Math.min(queueAhead, volume);
-    queueAhead -= aheadConsumed;
-    volume -= aheadConsumed;
-    const fill = Math.min(remaining, volume);
-    if (fill > 0) {
-      accepted.push({ tradeId: trade.id, price: Number(trade.price), quantity: fill, time: trade.time });
-      remaining -= fill;
+    if (betterPrint) {
+      const consumed = Math.min(betterAhead, volume);
+      betterAhead -= consumed;
+      continue;
+    }
+    const consumed = Math.min(sameAhead, volume);
+    sameAhead -= consumed;
+    volume -= consumed;
+    if (betterAhead <= 0 && sameAhead <= 0 && volume > 0) {
+      const fill = Math.min(remaining, volume);
+      if (fill > 0) {
+        accepted.push({ tradeId: trade.id, price, quantity: fill, time: trade.time });
+        remaining -= fill;
+      }
     }
     if (remaining <= 0) break;
   }
-  return { filledQuantity: accepted.reduce((sum, item) => sum + item.quantity, 0), remainingQuantity: remaining, queueAhead, fills: accepted, processedTradeIds: [...processed] };
+  const queueAhead = betterAhead + sameAhead;
+  return {
+    filledQuantity: accepted.reduce((sum, item) => sum + item.quantity, 0),
+    remainingQuantity: remaining,
+    queueAhead,
+    queueAheadBetter: betterAhead,
+    queueAheadSame: sameAhead,
+    fills: accepted,
+    processedTradeIds: [...processed]
+  };
 }
