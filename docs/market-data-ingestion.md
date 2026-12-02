@@ -1,30 +1,27 @@
 # Public market quote collection
 
-The site is still a static GitHub Pages app. A scheduled GitHub Actions job collects a curated watchlist and updates \`src/data/market-snapshot.json\`; no browser-side secret, broker account, or paid API key is required.
+The project uses two separate public-web quote paths.
 
-## Scope
+## On-demand quote for the full security directory
 
-The watchlist focuses on liquid, widely followed A-share, Hong Kong, and US securities. It is deliberately not the entire 15,000+ security master. Search can still find the full security master, but a security without a valid quote remains unavailable for price-based simulation.
+The security master contains the searchable exchange listings already shipped with the app. When a user selects any security in that directory, the browser requests that single security's quote from Eastmoney's public quote page endpoint using JSONP, avoiding a browser CORS dependency. The selected security is refreshed every 15 seconds while the app is open. A manual refresh is also available.
 
-The collector queries Eastmoney's public quote endpoint for each selected security with bounded concurrency, then maps returned rows to existing security-master IDs. It requires the source quote timestamp (\`f86\`); it will not invent a market date or timestamp when the source omits it. If too few valid rows are returned, the run fails without replacing the snapshot.
+The app validates the returned symbol, positive price, previous-close/change consistency, source timestamp, and market timezone. It marks the quote as usable for simulated execution only while both the collection time and source quote timestamp are within 90 seconds. If the source is delayed, stale, mismatched, missing a timestamp, or unavailable, the app blocks simulated execution rather than silently falling back to an old price.
 
-## Refresh schedule
+This is still an undocumented public website endpoint. The real-time/delay entitlement is not verified, and the source may throttle requests or change behavior. JSONP is a browser compatibility mechanism, not a service guarantee.
 
-GitHub Actions runs every 30 minutes and can also be started manually from the repository's Actions tab. A successful snapshot commit triggers the Pages deployment workflow.
+## Background snapshot for commonly followed securities
 
-Scheduled Actions are not a guaranteed real-time streaming service. Runs may be delayed or skipped by GitHub, and the upstream source can throttle, change fields, or become unavailable.
+A GitHub Actions job refreshes a curated watchlist and updates \`src/data/market-snapshot.json\` every 30 minutes. It provides a broad fallback view for commonly followed securities. It is not a real-time feed and does not make a security eligible for simulated execution.
 
-## Data quality and execution limits
+## Coverage and execution
 
-- Source quotes are labelled as public scraped quotes with real-time/delay status unverified. Do not present them as exchange-authorized real-time prices.
-- Each quote carries its source market timestamp and the actual collection timestamp.
-- Previous close is marked source-verified only when the source provides a positive previous-close field.
-- The collector does not create bid/ask depth, trade prints, partial-fill queues, HKEX VCM states, or US LULD bands.
-- Existing trading-engine controls remain in force. Missing IPO verification, board-lot data, market-control state, or order-book data must not be guessed.
-- Failed runs preserve the last successfully collected snapshot. The app's quote freshness checks still determine whether an old quote can be used.
+The app's local security master is broader than the curated snapshot watchlist. A security can therefore be searched and selected even if it has no embedded snapshot quote; the on-demand request attempts to retrieve its quote when selected.
+
+The public quote path supplies a latest-price snapshot only. It does not fabricate bid/ask depth, trade prints, partial-fill queues, HKEX VCM states, or US LULD bands. Without a separately verified order book, simulated execution uses the latest public quote as a reference price and does not claim exchange-grade slippage or queue matching.
 
 ## Upstream endpoint
 
 - \`https://push2.eastmoney.com/api/qt/stock/get\`
 
-This is an undocumented public website endpoint, not a licensed or guaranteed API. It may be rate-limited or changed without notice. Use is limited to this personal simulation project; no redistribution or commercial use is implied.
+The endpoint is not a licensed or guaranteed market-data API. It may be rate-limited, delayed, or changed without notice. No redistribution or commercial use is implied.
