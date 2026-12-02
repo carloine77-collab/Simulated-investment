@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["Refresh public market quotes"]
+    workflows: ["Refresh public market quotes", "Build check"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
