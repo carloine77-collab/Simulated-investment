@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/refresh_ashare_ipo.py"
       - ".github/workflows/refresh-ashare-ipo.yml"
+      - "src/securityAudit.test.js"
+      - "src/marketData.test.js"
   schedule:
     - cron: "35 11 * * 1-5"
 permissions:
