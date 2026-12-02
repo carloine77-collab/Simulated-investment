@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh A-share listing dates from Eastmoney's public securities list (f26)."""
+"""Refresh A-share listing dates from Eastmoney F10 IPO records."""
 from __future__ import annotations
 
 import json
