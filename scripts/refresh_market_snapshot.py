@@ -30,9 +30,11 @@ USER_AGENT = (
 GROUPS = {
     "SSE": {"market": "A股", "currency": "CNY", "secid_prefix": "1", "tz": "Asia/Shanghai", "page": "https://quote.eastmoney.com/sh{symbol}.html"},
     "SZSE": {"market": "A股", "currency": "CNY", "secid_prefix": "0", "tz": "Asia/Shanghai", "page": "https://quote.eastmoney.com/sz{symbol}.html"},
+    "BSE": {"market": "A股", "currency": "CNY", "secid_prefix": "0", "tz": "Asia/Shanghai", "page": "https://quote.eastmoney.com/bj{symbol}.html"},
     "HKEX": {"market": "港股", "currency": "HKD", "secid_prefix": "116", "tz": "Asia/Hong_Kong", "page": "https://quote.eastmoney.com/hk/{symbol}.html"},
     "NASDAQ": {"market": "美股", "currency": "USD", "secid_prefix": "105", "tz": "America/New_York", "page": "https://quote.eastmoney.com/us/{symbol}.html"},
     "NYSE": {"market": "美股", "currency": "USD", "secid_prefix": "106", "tz": "America/New_York", "page": "https://quote.eastmoney.com/us/{symbol}.html"},
+    "AMEX": {"market": "美股", "currency": "USD", "secid_prefix": "107", "tz": "America/New_York", "page": "https://quote.eastmoney.com/us/{symbol}.html"},
 }
 
 def number(value):
