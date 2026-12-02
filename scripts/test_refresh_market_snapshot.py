@@ -1,5 +1,7 @@
 import unittest
-from refresh_market_snapshot import GROUPS, build_quote, source_datetime
+from unittest.mock import patch
+from urllib.error import HTTPError
+from refresh_market_snapshot import GROUPS, build_quote, open_with_retries, source_datetime
 
 class ScraperTests(unittest.TestCase):
     def test_parse_market_local_timestamp(self):
@@ -35,6 +37,17 @@ class ScraperTests(unittest.TestCase):
         self.assertEqual(GROUPS["AMEX"]["secid_prefix"], "107")
         self.assertEqual(GROUPS["AMEX"]["market"], "美股")
         self.assertEqual(GROUPS["AMEX"]["currency"], "USD")
+
+    def test_transient_http_errors_are_retried(self):
+        response = type("Response", (), {"__enter__": lambda self: self, "__exit__": lambda *args: None})()
+        transient = HTTPError("https://example.com", 502, "Bad Gateway", {}, None)
+        with patch("refresh_market_snapshot.urlopen", side_effect=[transient, response]) as request:
+            with patch("refresh_market_snapshot.time.sleep") as sleep:
+                result = open_with_retries(object())
+        self.assertIs(result, response)
+        self.assertEqual(request.call_count, 2)
+        sleep.assert_called_once_with(0.5)
+
 
     def test_builds_exchange_qualified_quotes_for_newly_supported_exchanges(self):
         cases = [
