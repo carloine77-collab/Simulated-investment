@@ -31,7 +31,7 @@ test('legacy symbol references migrate to exchange-qualified security IDs', () =
     ...base,
     positions:[{symbol:'600519',name:'贵州茅台',market:'A股',currency:'CNY',qty:100,avg:100,last:110}],
     trades:[{id:1,symbol:'600519',name:'贵州茅台',market:'A股',qty:100,price:100}],
-    orders:[{id:2,symbol:'600519',name:'贵州茅台',market:'A股',qty:100,limitPrice:100}]
+    orders:[{id:2,symbol:'600519',name:'贵州茅台',market:'A股',side:'买入',qty:100,limitPrice:100}]
   });
   assert.equal(legacy.positions[0].securityId,'SSE:600519');
   assert.equal(legacy.trades[0].securityId,'SSE:600519');
