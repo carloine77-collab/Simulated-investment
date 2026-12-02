@@ -92,7 +92,7 @@ export function getInitialStocks(now = new Date()) {
     const ipo=IPO_BY_ID[security.id]||null;
     const currentMarketDate=marketDate(now,'A股');
     const ipoListed=Boolean(ipo?.listingDate && currentMarketDate>=ipo.listingDate);
-    const currentSecurity=ipo?{...security,listingStatus:ipoListed?'LISTED':'UPCOMING',tradable:ipoListed,ipoListingDate:ipo.listingDate,ipoRuleVerified:ipo.ipoRuleVerified===true,ipoSource:ipo.ipoSource,ipoSourceUrl:ipo.ipoSourceUrl,ipoFirstFiveTradingDays:isAshareIpoPriceLimitExempt({...security,...ipo,ipoListingDate:ipo.listingDate},now)}:security;
+    const currentSecurity=ipo?{...security,listingStatus:ipoListed?'LISTED':'UPCOMING',tradable:ipoListed,ipoListingDate:ipo.listingDate,ipoRuleVerified:ipo.ipoRuleVerified===true,ipoSource:ipo.ipoSource,ipoSourceUrl:ipo.ipoSourceUrl,ipoSourceType:ipo.ipoSourceType||null,ipoFirstFiveTradingDays:isAshareIpoPriceLimitExempt({...security,...ipo,ipoListingDate:ipo.listingDate},now)}:security;
     const vcmEligibility=currentSecurity.market==='港股'?getVcmEligibility(currentSecurity.id,now):{verified:false,applicable:null,thresholdPct:null};
     const quote = quoteById.get(security.id);
     const validPrice = Number.isFinite(Number(quote?.price)) && Number(quote.price) > 0;
