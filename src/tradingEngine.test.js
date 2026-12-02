@@ -319,3 +319,24 @@ test('GTC orders do not expire automatically',()=>{
  const result=expirePendingOrders(gtc,new Date('2026-12-10T02:00:00.000Z'));
  assert.equal(result.orders.length,1);
 });
+
+test('B-share sale proceeds remain pending through the modeled T+3 settlement',()=>{
+  const bShare={...stock,id:'SSE:900901',symbol:'900901',displaySymbol:'900901',name:'B股测试',securityType:'B_SHARE',currency:'USD',price:10,prevClose:10,quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T01:59:00.000Z'};
+  const before=account();
+  before.cash.USD=1000;
+  before.positions=[{securityId:'SSE:900901',symbol:'900901',qty:100,avg:9,last:10,costBasisCNY:6400,lots:[{qty:100,acquiredAt:'2026-11-25T02:00:00.000Z',settlementDate:'2026-11-30'}],legacyUntrackedQty:0}];
+  const result=executeSimulationTrade({account:before,stock:bShare,side:'卖出',quantity:100,fxRates:{CNY:1,HKD:0.91,USD:7.12},fxData:{},now});
+  assert.equal(result.ok,true);
+  assert.equal(result.account.pendingSettlements[0].cashCredited,false);
+  assert.equal(result.account.cash.USD,1000);
+  assert.equal(result.account.pendingSettlements[0].settlementDate,'2026-12-03');
+});
+
+test('DAY orders expire after the same-day market close, not at midnight',()=>{
+  const pending={id:'day-order',securityId:'SSE:600519',side:'买入',symbol:'600519',qty:100,remainingQty:100,limitPrice:99,currency:'CNY',reservedAmount:9905,time:'2026-11-30T02:00:00.000Z',expireDate:'2026-11-30',timeInForce:'DAY'};
+  const active=expirePendingOrders({...account(),cash:{CNY:100000,HKD:0,USD:0},orders:[pending]},new Date('2026-11-30T06:59:00Z'));
+  assert.equal(active.orders.length,1);
+  const expired=expirePendingOrders(active,new Date('2026-11-30T07:00:00Z'));
+  assert.equal(expired.orders.length,0);
+  assert.equal(expired.orderHistory[0].status,'已过期');
+});
