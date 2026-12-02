@@ -1,5 +1,5 @@
 import {
-  settlementDateFor, validateOrder, consumeSellableLots, marketDate
+  settlementDateFor, validateOrder, consumeSellableLots, marketDate, isDayOrderExpired
 } from './marketRules.js';
 import {
   calculateTradeFees, addPositionCostBasisCNY, reducePositionCostBasisCNY, reconcileAccountLedger
@@ -218,11 +218,12 @@ export function executeSimulationTrade({
   if (saleNet < 0) {
     return { ok: false, reason: '本次费用高于卖出金额，请调整模拟佣金参数后再交易。' };
   }
+  const cashCreditedImmediately = stock.market === 'A股' && validation.profile.instrumentType !== 'B_SHARE';
   const settlement = {
     id: 'settle-' + tradeId, tradeId, securityId, symbol: stock.symbol,
     name: stock.name, market: stock.market, currency,
     amount: saleNet, tradeDate: tradeNow.toISOString(),
-    settlementDate, status: '待交收', cashCredited:stock.market==='A股'
+    settlementDate, status: '待交收', cashCredited:cashCreditedImmediately
   };
   const trade = {
     ...tradeBase,
@@ -232,7 +233,7 @@ export function executeSimulationTrade({
   };
   const next = {
     ...account,
-    cash: stock.market==='A股' ? {...account.cash,[currency]:(Number(account.cash?.[currency])||0)+saleNet} : account.cash,
+    cash: cashCreditedImmediately ? {...account.cash,[currency]:(Number(account.cash?.[currency])||0)+saleNet} : account.cash,
     pendingSettlements: [settlement, ...(account.pendingSettlements || [])],
     positions: account.positions.map(p => (p.securityId || p.id) === securityId ? {
       ...p, qty: p.qty - qty,
@@ -244,7 +245,7 @@ export function executeSimulationTrade({
   };
   return {
     ok: true, account: next, kind: 'filled',
-    message: stock.market==='A股' ? '卖出已成交；净款已即时计入可用资金，预计 '+settlementDate+' 可转出。' : '卖出已成交；净款 '+saleNet.toFixed(2)+' '+currency+' 已进入待交收资金，预计 '+settlementDate+' 可用。'
+    message: cashCreditedImmediately ? '卖出已成交；净款已即时计入可用资金，预计 '+settlementDate+' 可转出。' : '卖出已成交；净款 '+saleNet.toFixed(2)+' '+currency+' 已进入待交收资金，预计 '+settlementDate+' 可用。'
   };
 }
 
@@ -256,7 +257,7 @@ export function expirePendingOrders(account,now=new Date()){
   for(const order of account.orders){
     const orderDate=order.expireDate||marketDate(new Date(order.time||now),order.market);
     const today=marketDate(now,order.market);
-    if(order.timeInForce!=='GTC'&&today>orderDate)expired.push({...order,status:'已过期',expiredAt:now.toISOString(),reason:'当日有效委托跨交易日未成交'});
+    if(order.timeInForce!=='GTC'&&isDayOrderExpired(order.market,orderDate,now))expired.push({...order,status:'已过期',expiredAt:now.toISOString(),reason:'当日有效委托跨交易日未成交'});
     else active.push(order);
   }
   if(!expired.length)return account;
