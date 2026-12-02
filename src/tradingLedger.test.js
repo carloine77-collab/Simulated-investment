@@ -170,3 +170,16 @@ test('zero legacy reserve falls back to remaining order notional',()=>{
  ]});
  assert.equal(reconciled.reservedCash.CNY,1000);
 });
+
+
+test('ledger audit detects duplicate and malformed trade history entries',()=>{
+ const base={cash:{CNY:1000,HKD:0,USD:0},reservedCash:{CNY:0,HKD:0,USD:0},positions:[],orders:[],pendingSettlements:[],trades:[
+  {id:'trade-1',symbol:'600519',qty:100,price:10,currency:'CNY',fee:5},
+  {id:'trade-1',symbol:'00005',qty:100,price:10,currency:'HKD',fee:0}
+ ]};
+ const duplicate=auditAccountLedger(base);
+ assert.ok(duplicate.errors.some(error=>error.includes('重复成交编号')));
+ const malformed=auditAccountLedger({...base,trades:[{id:'bad',symbol:'600519',qty:0,price:10,currency:'CNY',fee:-1}]});
+ assert.ok(malformed.errors.some(error=>error.includes('成交记录字段无效')));
+ assert.ok(malformed.errors.some(error=>error.includes('成交费用无效')));
+});
