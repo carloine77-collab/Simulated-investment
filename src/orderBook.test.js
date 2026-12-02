@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateOrderBook, walkOrderBook, estimateQueueAhead, consumeTradeQueue } from './orderBook.js';
+import { validateOrderBook, walkOrderBook, estimateQueueAhead, estimateQueueAheadBreakdown, consumeTradeQueue } from './orderBook.js';
 
 const now = new Date('2026-12-01T10:00:00.000Z');
 const book = {
@@ -78,4 +78,17 @@ test('rejects order books for another security and duplicate trade identifiers',
 
 test('rejects a book whose market date differs from the associated quote date',()=>{
   assert.equal(validateOrderBook(book,now,undefined,{securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30'}).valid,false);
+});
+
+test('better-priced executions consume only the better-price queue before same-price fills',()=>{
+  const breakdown=estimateQueueAheadBreakdown(book,'买入',99.85);
+  assert.deepEqual(breakdown,{better:100,same:0,total:100});
+  const order={side:'买入',limitPrice:99.85,qty:100,remainingQty:100,queueAhead:100,queueAheadBetter:100,queueAheadSame:0,time:'2026-12-01T09:59:00.000Z'};
+  const result=consumeTradeQueue(order,[
+    {id:'better-print',time:'2026-12-01T09:59:10.000Z',price:99.9,quantity:100,aggressorSide:'卖方主动'},
+    {id:'at-limit-print',time:'2026-12-01T09:59:20.000Z',price:99.85,quantity:40,aggressorSide:'卖方主动'}
+  ]);
+  assert.equal(result.queueAheadBetter,0);
+  assert.equal(result.filledQuantity,40);
+  assert.equal(result.remainingQuantity,60);
 });
