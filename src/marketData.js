@@ -56,7 +56,7 @@ function isFreshControlSnapshot(control, now = new Date(), securityId = null, ma
     typeof control?.source === 'string' && control.source.trim().length>0 &&
     typeof control?.securityId === 'string' && control.securityId.length>0 &&
     (!securityId || control.securityId===securityId) &&
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(String(control?.marketDate||'')) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(control?.marketDate||'')) &&
     (!marketDate || control.marketDate===marketDate) &&
     sourceTimestamp<=timestamp+5_000 && timestamp-sourceTimestamp<=30_000 &&
     now.getTime()-timestamp<=30_000 && timestamp-now.getTime()<=5_000;
