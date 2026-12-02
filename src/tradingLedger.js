@@ -175,6 +175,16 @@ export function auditAccountLedger(account, tolerance = 0.01) {
   for (const currency of currencies) {
     if (Math.abs(expectedReserved[currency] - (Number(account.reservedCash?.[currency]) || 0)) > tolerance) errors.push(currency + '冻结资金与未成交买单不一致');
   }
+  const reservedSellBySecurity=new Map();
+  for(const order of Array.isArray(account.orders)?account.orders:[]){
+    if(order?.side!=='卖出')continue;
+    const id=order.securityId||order.id;
+    reservedSellBySecurity.set(id,(reservedSellBySecurity.get(id)||0)+Math.max(0,Number(order.remainingQty??order.qty)||0));
+  }
+  for(const [id,quantity] of reservedSellBySecurity){
+    const position=(account.positions||[]).find(item=>(item.securityId||item.id)===id);
+    if(!position||quantity>Number(position.qty)+tolerance)errors.push('未成交卖出委托占用数量超过持仓：'+id);
+  }
   const settlementIds = new Set();
   for (const item of Array.isArray(account.pendingSettlements) ? account.pendingSettlements : []) {
     if (!item?.id || settlementIds.has(item.id)) errors.push('待交收记录编号缺失或重复：' + String(item?.id || ''));
