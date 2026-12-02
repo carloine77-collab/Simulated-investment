@@ -100,7 +100,7 @@ def collect_all_rows(fetcher=fetch_page, page_size=PAGE_SIZE):
     return rows[:total]
 
 
-def load_master():
+def load_master(previous_overlay=None):
     by_symbol = {}
     for filename in MASTER_FILES:
         path = DATA / filename
@@ -110,6 +110,11 @@ def load_master():
             if str(security.get("securityType", "")).upper() not in {"EQUITY", "B_SHARE"}:
                 continue
             by_symbol.setdefault(str(security.get("symbol", "")).zfill(6), []).append(security)
+    for security in (previous_overlay or {}).get("securities", []):
+        if security.get("market") == "A股" and security.get("id") and security.get("symbol"):
+            by_symbol.setdefault(str(security["symbol"]).zfill(6), [])
+            if not any(item.get("id") == security["id"] for item in by_symbol[str(security["symbol"]).zfill(6)]):
+                by_symbol[str(security["symbol"]).zfill(6)].append(security)
     return by_symbol
 
 
@@ -120,7 +125,7 @@ def is_exchange_primary_source(source):
     ))
 
 
-def build_overlay(rows, master_by_symbol, previous, updated_at):
+def build_overlay(rows, master_by_symbol, previous, updated_at, minimum_matched=4500):
     existing = {item["id"]: item for item in previous.get("securities", []) if item.get("id")}
     next_records = {}
     source_dates = {}
@@ -135,6 +140,7 @@ def build_overlay(rows, master_by_symbol, previous, updated_at):
         if not candidates:
             unmatched += 1
             continue
+        matched += 1
         listing_date = parse_listing_date(row.get("f26"))
         if not listing_date:
             continue
@@ -144,7 +150,6 @@ def build_overlay(rows, master_by_symbol, previous, updated_at):
             raise RuntimeError(f"Ambiguous A-share code in security master: {symbol}")
         security = candidates[0]
         security_id = security["id"]
-        matched += 1
         source_dates[security_id] = listing_date
         prior = existing.get(security_id, {})
         prior_date = parse_listing_date(prior.get("listingDate"))
@@ -175,7 +180,7 @@ def build_overlay(rows, master_by_symbol, previous, updated_at):
         if security_id not in next_records and is_exchange_primary_source(prior.get("ipoSource")):
             next_records[security_id] = prior
 
-    if matched < 4500:
+    if matched < minimum_matched:
         raise RuntimeError(f"Only matched {matched} A-share securities to the security master")
     if dated / max(1, matched) < MIN_DATE_COVERAGE:
         raise RuntimeError(f"Listing-date coverage too low: {dated}/{matched}")
@@ -205,8 +210,8 @@ def build_overlay(rows, master_by_symbol, previous, updated_at):
 
 def main():
     rows = collect_all_rows()
-    master = load_master()
     previous = json.loads(OVERLAY_PATH.read_text(encoding="utf-8"))
+    master = load_master(previous)
     updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     payload = build_overlay(rows, master, previous, updated_at)
     temporary = OVERLAY_PATH.with_suffix(".json.tmp")
