@@ -23,7 +23,7 @@ ENDPOINTS = (
 )
 SOURCE_NAME = "东方财富公开证券列表字段 f26（上市日期）"
 SOURCE_PAGE = "https://quote.eastmoney.com/center/gridlist.html#hs_a_board"
-UT = "fa5fd1943c7b386f172d6893dbbd1d0c"
+UT = "bd1d9ddb04089700cf9c27f6f7426281"
 FS = "m:0+t:6,m:0+t:7,m:0+t:80,m:1+t:2,m:1+t:3,m:1+t:23,m:0+t:81+s:2048"
 FIELDS = "f12,f13,f14,f26"
 PAGE_SIZE = 5000
@@ -62,6 +62,7 @@ def fetch_page(page, page_size=PAGE_SIZE):
         "fid": "f26",
         "fs": FS,
         "fields": FIELDS,
+        "wbp2u": "|0|0|0|web",
         "_": str(int(time.time() * 1000)),
     }
     query = urlencode(params)
