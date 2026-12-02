@@ -51,7 +51,7 @@ class AShareIpoRefreshTests(unittest.TestCase):
             {"f12": "000001", "f13": 0, "f14": "平安银行", "f26": 19910403},
             {"f12": "600000", "f13": 1, "f14": "浦发银行", "f26": 19991110},
         ]
-        result = build_overlay(rows, master, previous, "2026-12-03T00:00:00Z")
+        result = build_overlay(rows, master, previous, "2026-12-03T00:00:00Z", minimum_matched=2)
         by_id = {item["id"]: item for item in result["securities"]}
         self.assertEqual(by_id["SZSE:000001"]["listingDate"], "1991-04-03")
         self.assertEqual(by_id["SZSE:000001"]["ipoSourceType"], "secondary-public-market-data")
@@ -69,7 +69,7 @@ class AShareIpoRefreshTests(unittest.TestCase):
         }]}
         rows = [{"f12": "600000", "f26": 19991111}]
         with self.assertRaises(RuntimeError):
-            build_overlay(rows, master, previous, "2026-12-03T00:00:00Z")
+            build_overlay(rows, master, previous, "2026-12-03T00:00:00Z", minimum_matched=1)
 
 
 if __name__ == "__main__":
