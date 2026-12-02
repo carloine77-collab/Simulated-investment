@@ -59,7 +59,7 @@ def fetch(url: str) -> bytes:
 
 
 def parse_date(text: str) -> date | None:
-    match = re.search(r"(?<!\\d)(\\d{2})/(\\d{2})/(\\d{4})(?!\\d)", text)
+    match = re.search(r"(?<!\d)(\d{2})/(\d{2})/(\d{4})(?!\d)", text)
     if not match:
         return None
     return date(int(match.group(3)), int(match.group(2)), int(match.group(1)))
@@ -100,9 +100,8 @@ def decode_csv(raw: bytes) -> str:
 
 def parse_vcm_csv(raw: bytes) -> list[dict]:
     text = decode_csv(raw)
-    sample = text[:4096]
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\\t")
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
     except csv.Error:
         dialect = csv.excel
     rows = list(csv.reader(io.StringIO(text), dialect))
@@ -128,13 +127,13 @@ def parse_vcm_csv(raw: bytes) -> list[dict]:
         if code_index is not None and code_index < len(cells):
             code = cells[code_index]
         else:
-            code = next((cell for cell in cells if re.fullmatch(r"\\d{1,5}", cell)), "")
-        code = re.sub(r"\\D", "", code)
+            code = next((cell for cell in cells if re.fullmatch(r"\d{1,5}", cell)), "")
+        code = re.sub(r"\D", "", code)
         if not code or len(code) > 5:
             continue
         code = code.zfill(5)
         threshold_text = cells[threshold_index] if threshold_index is not None and threshold_index < len(cells) else " ".join(cells)
-        threshold_match = re.search(r"(?:[±+\\-]\\s*)?(10|15|20)\\s*%", threshold_text)
+        threshold_match = re.search(r"(?:[±+\-]\s*)?(10|15|20)\s*%", threshold_text)
         if not threshold_match:
             continue
         threshold = int(threshold_match.group(1))
@@ -169,7 +168,7 @@ def main():
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     temporary = OUTPUT.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(OUTPUT)
     print(json.dumps({"effectiveDate": effective_date, "count": len(records), "csvUrl": csv_url}, ensure_ascii=False))
 
