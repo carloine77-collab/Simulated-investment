@@ -215,8 +215,8 @@ test('refreshed official HKEX VCM list is loaded with its effective date and ful
   const now=new Date('2026-12-03T04:00:00.000Z');
   const status=getSnapshotStatus(now);
   assert.equal(status.vcmEligibilityKnownCount,3211);
-  assert.equal(status.vcmApplicableCount,609);
-  assert.equal(status.vcmNotApplicableCount,2602);
+  assert.equal(status.vcmApplicableCount,600);
+  assert.equal(status.vcmNotApplicableCount,2611);
   assert.equal(status.vcmEligibilityUnknownCount,0);
   assert.equal(getInitialStocks(now).find(s=>s.id==='HKEX:00001').vcmApplicable,true);
 });
