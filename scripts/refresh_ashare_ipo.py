@@ -77,7 +77,7 @@ def fetch_page(page, page_size=PAGE_SIZE):
                 },
             )
             try:
-                with urlopen(request, timeout=30) as response:
+                with urlopen(request, timeout=10) as response:
                     if response.status != 200:
                         raise RuntimeError(f"Eastmoney HTTP {response.status}")
                     payload = json.loads(response.read().decode("utf-8"))
