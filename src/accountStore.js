@@ -7,7 +7,7 @@ const resolveId = (value, record = {}) => { if (securityById.has(value)) return 
 
 export const FALLBACK_FX = {CNY:1,HKD:0.91,USD:7.12};
 export const starter = {
-  cash:{CNY:100000,HKD:0,USD:0},pendingSettlements:[],settlementHistory:[],feeSettings:DEFAULT_FEE_SETTINGS,positions:[],orders:[],orderHistory:[],trades:[],reservedCash:{CNY:0,HKD:0,USD:0},
+  cash:{CNY:100000,HKD:0,USD:0},pendingSettlements:[],settlementHistory:[],externalCashFlows:[],corporateActionHistory:[],feeSettings:DEFAULT_FEE_SETTINGS,positions:[],orders:[],orderHistory:[],trades:[],reservedCash:{CNY:0,HKD:0,USD:0},
   watchlist:['SSE:600519','HKEX:00700','NASDAQ:AAPL','NASDAQ:NVDA'],initialBase:100000,createdAt:new Date().toISOString()
 };
 export function normalizeAccount(value){
