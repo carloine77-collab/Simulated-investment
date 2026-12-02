@@ -113,3 +113,73 @@ export function getPositionUnrealizedPnlCNY(position, fxRate) {
     : (Number(position.avg) || 0) * (Number(position.qty) || 0) * (Number(fxRate) || 1);
   return marketValue - basis;
 }
+
+
+export function reconcileAccountLedger(account) {
+  if (!account || typeof account !== 'object') return account;
+  const reservedCash = { CNY: 0, HKD: 0, USD: 0 };
+  for (const order of Array.isArray(account.orders) ? account.orders : []) {
+    if (order?.side !== '买入') continue;
+    const currency = order.currency || 'CNY';
+    if (!(currency in reservedCash)) continue;
+    const remaining = Math.max(0, Number(order.remainingQty ?? order.qty) || 0);
+    const limitPrice = Math.max(0, Number(order.limitPrice) || 0);
+    const reserve = Number.isFinite(Number(order.reservedAmount)) && Number(order.reservedAmount) >= 0
+      ? Number(order.reservedAmount)
+      : remaining * limitPrice;
+    reservedCash[currency] += reserve;
+  }
+  const current = account.reservedCash || {};
+  if (['CNY','HKD','USD'].every(currency => Math.abs((Number(current[currency]) || 0) - reservedCash[currency]) < 0.005)) return account;
+  return { ...account, reservedCash };
+}
+
+export function auditAccountLedger(account, tolerance = 0.01) {
+  const errors = [];
+  if (!account || typeof account !== 'object') return { valid: false, errors: ['账户对象缺失'] };
+  const currencies = ['CNY','HKD','USD'];
+  for (const currency of currencies) {
+    const cash = Number(account.cash?.[currency] ?? 0);
+    const reserved = Number(account.reservedCash?.[currency] ?? 0);
+    if (!Number.isFinite(cash) || cash < -tolerance) errors.push(currency + '现金余额无效或为负数');
+    if (!Number.isFinite(reserved) || reserved < -tolerance) errors.push(currency + '冻结资金无效或为负数');
+    if (Number.isFinite(cash) && Number.isFinite(reserved) && reserved > cash + tolerance) errors.push(currency + '冻结资金超过现金余额');
+  }
+  const positionIds = new Set();
+  for (const position of Array.isArray(account.positions) ? account.positions : []) {
+    const id = position.securityId || position.id || position.symbol;
+    if (positionIds.has(id)) errors.push('重复持仓：' + id);
+    positionIds.add(id);
+    const quantity = Number(position.qty);
+    if (!Number.isFinite(quantity) || quantity <= 0) errors.push('持仓数量无效：' + id);
+    const trackedLots = (Array.isArray(position.lots) ? position.lots : []).reduce((sum, lot) => sum + Math.max(0, Number(lot.qty) || 0), 0);
+    const legacy = Math.max(0, Number(position.legacyUntrackedQty) || 0);
+    if (Number.isFinite(quantity) && Math.abs(trackedLots + legacy - quantity) > tolerance) errors.push('持仓数量与批次账本不一致：' + id);
+    if (position.costBasisCNY != null && (!Number.isFinite(Number(position.costBasisCNY)) || Number(position.costBasisCNY) < -tolerance)) errors.push('持仓人民币成本基础无效：' + id);
+  }
+  const orderIds = new Set();
+  const expectedReserved = { CNY: 0, HKD: 0, USD: 0 };
+  for (const order of Array.isArray(account.orders) ? account.orders : []) {
+    if (!order?.id || orderIds.has(order.id)) errors.push('委托编号缺失或重复：' + String(order?.id || ''));
+    orderIds.add(order?.id);
+    const quantity = Number(order.remainingQty ?? order.qty);
+    const price = Number(order.limitPrice);
+    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price <= 0) errors.push('未成交委托数量或价格无效：' + String(order?.id || ''));
+    if (order.side === '买入') {
+      const currency = order.currency || 'CNY';
+      if (!(currency in expectedReserved)) errors.push('委托币种不受支持：' + currency);
+      else expectedReserved[currency] += Number.isFinite(Number(order.reservedAmount)) && Number(order.reservedAmount) >= 0
+        ? Number(order.reservedAmount) : Math.max(0, quantity) * Math.max(0, price);
+    }
+  }
+  for (const currency of currencies) {
+    if (Math.abs(expectedReserved[currency] - (Number(account.reservedCash?.[currency]) || 0)) > tolerance) errors.push(currency + '冻结资金与未成交买单不一致');
+  }
+  const settlementIds = new Set();
+  for (const item of Array.isArray(account.pendingSettlements) ? account.pendingSettlements : []) {
+    if (!item?.id || settlementIds.has(item.id)) errors.push('待交收记录编号缺失或重复：' + String(item?.id || ''));
+    settlementIds.add(item?.id);
+    if (!Number.isFinite(Number(item.amount)) || Number(item.amount) < 0) errors.push('待交收金额无效：' + String(item?.id || ''));
+  }
+  return { valid: errors.length === 0, errors };
+}
