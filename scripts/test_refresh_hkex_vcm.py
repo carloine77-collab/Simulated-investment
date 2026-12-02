@@ -17,14 +17,14 @@ class VcmRefreshTests(unittest.TestCase):
         lines = ["Stock Code,Chinese Short Name,English Short Name,Triggering Threshold"]
         for code in range(1, 61):
             lines.append(f"{code},Name,Issuer,±{10 if code % 3 == 0 else 15 if code % 3 == 1 else 20}%")
-        rows = parse_vcm_csv("\\n".join(lines).encode("utf-8"))
+        rows = parse_vcm_csv("\n".join(lines).encode("utf-8"))
         self.assertEqual(len(rows), 60)
         self.assertEqual(rows[0]["stockCode"], "00001")
         self.assertEqual(rows[0]["id"], "HKEX:00001")
         self.assertEqual(rows[0]["thresholdPct"], 15)
 
     def test_csv_parser_rejects_incomplete_list(self):
-        raw = b"Stock Code,Triggering Threshold\\n00001,+10%\\n00002,+15%"
+        raw = b"Stock Code,Triggering Threshold\n00001,+10%\n00002,+15%"
         with self.assertRaises(RuntimeError):
             parse_vcm_csv(raw)
 
