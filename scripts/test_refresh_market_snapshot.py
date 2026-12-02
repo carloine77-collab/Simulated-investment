@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.refresh_market_snapshot import fetch_jobs
+from scripts.refresh_market_snapshot import build_quote, fetch_jobs
 
 
 class MarketSnapshotCollectorTests(unittest.TestCase):
@@ -13,6 +13,16 @@ class MarketSnapshotCollectorTests(unittest.TestCase):
             results, errors = fetch_jobs(jobs, max_workers=1)
         self.assertEqual(results, [("HKEX", "00700", row)])
         self.assertEqual(errors, [])
+
+
+    def test_quote_preserves_exchange_source_timestamp_as_utc(self):
+        quote = build_quote("NYSE", "XYZ", {
+            "f57": "XYZ", "f43": "100.00", "f60": "99.00",
+            "f170": "1.01", "f86": "20261202100000"
+        }, "2026-12-02T15:00:02.000Z")
+        self.assertIsNotNone(quote)
+        self.assertEqual(quote["sourceTimestamp"], "2026-12-02T15:00:00.000Z")
+        self.assertEqual(quote["retrievedAt"], "2026-12-02T15:00:02.000Z")
 
     def test_fetch_jobs_records_provider_failure_without_unpacking_error(self):
         jobs = [("AMEX", "CLM", "https://push2.eastmoney.com/api/qt/stock/get")]
