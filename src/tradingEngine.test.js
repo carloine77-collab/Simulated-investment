@@ -253,3 +253,29 @@ test('depth execution rejects a fresh book from a different market date',()=>{
   assert.equal(result.ok,false);
   assert.match(result.reason,/当前交易日/);
 });
+
+
+test('partial limit fills charge the brokerage minimum once across the order lifecycle',()=>{
+ const initial=executeSimulationTrade({
+  account:account(),stock:{...stock,price:100.99,orderBook:{
+   verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:00:00.000Z',
+   bids:[{price:100.98,quantity:500}],asks:[{price:100.99,quantity:100}]
+  }},
+  side:'买入',quantity:200,orderType:'限价单',limitPrice:101,now
+ });
+ assert.equal(initial.ok,true);
+ assert.equal(initial.filledQuantity,100);
+ assert.equal(initial.account.orders[0].commissionPaid,5);
+ const quote={...stock,price:101,quoteRetrievedAt:'2026-11-30T02:01:00.000Z',orderBook:{
+  verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:01:00.000Z',
+  bids:[{price:100.98,quantity:500}],asks:[{price:101.01,quantity:500}],
+  trades:[{id:'t-1',time:'2026-11-30T02:01:05.000Z',price:101,quantity:100,aggressorSide:'卖方主动'}]
+ }};
+ const matched=matchPendingLimitOrders({account:initial.account,stocks:[quote],now:new Date('2026-11-30T02:01:10.000Z')});
+ assert.equal(matched.filled,1);
+ assert.equal(matched.account.orders.length,0);
+ assert.equal(matched.account.positions[0].qty,200);
+ const brokerage=matched.account.trades.reduce((sum,trade)=>sum+trade.feeBreakdown.brokerage,0);
+ assert.equal(brokerage,5.05);
+ assert.equal(matched.account.reservedCash.CNY,0);
+});
