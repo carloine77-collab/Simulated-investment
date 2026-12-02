@@ -181,5 +181,16 @@ export function auditAccountLedger(account, tolerance = 0.01) {
     settlementIds.add(item?.id);
     if (!Number.isFinite(Number(item.amount)) || Number(item.amount) < 0) errors.push('待交收金额无效：' + String(item?.id || ''));
   }
+  const flowIds=new Set();
+  for(const flow of Array.isArray(account.externalCashFlows)?account.externalCashFlows:[]){
+    if(!flow?.id||flowIds.has(flow.id))errors.push('资金流水编号缺失或重复：'+String(flow?.id||''));
+    flowIds.add(flow?.id);
+    if(!['入金','出金'].includes(flow.type)||!['CNY','HKD','USD'].includes(flow.currency)||!(Number(flow.amount)>0)||!(Number(flow.amountCNY)>0)||!Number.isFinite(Date.parse(flow.time||'')))errors.push('外部资金流水字段无效：'+String(flow?.id||''));
+  }
+  const actionIds=new Set();
+  for(const action of Array.isArray(account.corporateActionHistory)?account.corporateActionHistory:[]){
+    if(!action?.id||actionIds.has(action.id))errors.push('公司行动编号缺失或重复：'+String(action?.id||''));
+    actionIds.add(action?.id);
+  }
   return { valid: errors.length === 0, errors };
 }
