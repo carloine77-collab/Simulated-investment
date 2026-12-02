@@ -151,7 +151,7 @@ function App(){
       return {...position,last:quote.price,markToMarketAt:quote.quoteRetrievedAt};
     });
     const markedAccount=changed?{...account,positions}:account;
-    const result=matchPendingLimitOrders({account:markedAccount,stocks,fxRates:FX,fxData,now:new Date()});
+    const result=matchPendingLimitOrders({account:markedAccount,stocks:stocks.filter(item=>item.quoteMode==='live'),fxRates:FX,fxData,now:new Date()});
     if(result.account!==account){setAccount(result.account);if(result.filled)flash('新行情触发 '+result.filled+' 笔限价委托，已按快照价格模拟成交。');}
   },[stocks]);
   const positionsValue=account.positions.reduce((sum,p)=>sum+p.qty*p.last*FX[p.currency],0);

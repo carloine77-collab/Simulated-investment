@@ -41,9 +41,9 @@ test('partial real snapshot loads only quoted securities and leaves all other pr
   const now=new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000);
   const stocks = getInitialStocks(now);
   const status = getSnapshotStatus(now);
-  assert.equal(MARKET_SNAPSHOT.quotes.length, 216);
-  assert.equal(status.quoteCount, 216);
-  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-216);
+  assert.equal(MARKET_SNAPSHOT.quotes.length, 296);
+  assert.equal(status.quoteCount, 296);
+  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-296);
   assert.equal(status.totalCount, SECURITY_MASTER.length);
   const quoted=stocks.find(s=>s.id==='SSE:601318');
   const quotedMoutai=stocks.find(s=>s.id==='SSE:600519');
@@ -128,9 +128,9 @@ test('manual quote expansion increases coverage without manufacturing order book
   const now=new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000);
   const stocks=getInitialStocks(now);
   const status=getSnapshotStatus(now);
-  assert.equal(status.marketUpdates['A股'].quoteCount,111);
-  assert.equal(status.marketUpdates['港股'].quoteCount,18);
-  assert.equal(status.marketUpdates['美股'].quoteCount,87);
+  assert.equal(status.marketUpdates['A股'].quoteCount,138);
+  assert.equal(status.marketUpdates['港股'].quoteCount,40);
+  assert.equal(status.marketUpdates['美股'].quoteCount,118);
   assert.ok(stocks.filter(s=>s.quoteMode==='snapshot').every(s=>s.orderBook===null));
 });
 
@@ -166,8 +166,8 @@ test('A-share quote coverage distinguishes sourced prior closes from verified IP
   const quoted=stocks.filter(s=>s.market==='A股'&&s.quoteMode==='snapshot');
   const priorCloseVerified=quoted.filter(s=>s.prevCloseVerified===true&&s.prevClose>0);
   const ipoVerified=quoted.filter(s=>s.ipoRuleVerified===true&&/^\d{4}-\d{2}-\d{2}$/.test(s.ipoListingDate));
-  assert.equal(quoted.length,111);
-  assert.equal(priorCloseVerified.length,24);
+  assert.equal(quoted.length,138);
+  assert.equal(priorCloseVerified.length,51);
   assert.equal(ipoVerified.length,28);
   assert.ok(quoted.filter(s=>!s.prevCloseVerified).every(s=>s.prevCloseVerified===false));
 });

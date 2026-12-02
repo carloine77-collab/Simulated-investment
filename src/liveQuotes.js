@@ -31,7 +31,9 @@ function marketLocalDate(date, timezone) {
 
 function marketLocalTime(date, timezone) {
   return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: timezone, dateStyle: 'medium', timeStyle: 'medium', timeZoneName: 'short'
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23', timeZoneName: 'short'
   }).format(date);
 }
 
