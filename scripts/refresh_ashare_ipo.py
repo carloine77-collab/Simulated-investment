@@ -35,13 +35,12 @@ def parse_listing_date(value):
             return datetime.strptime(raw, "%Y%m%d").date().isoformat()
         except ValueError:
             return None
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2})?", raw):
         try:
             return datetime.strptime(raw[:10], "%Y-%m-%d").date().isoformat()
         except ValueError:
             return None
     return None
-
 
 def fetch_page(page, page_size=PAGE_SIZE):
     params = {
