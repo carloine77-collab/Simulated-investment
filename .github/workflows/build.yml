@@ -1,4 +1,5 @@
 name: Build check
+# Re-run validation against refreshed market reference data committed by scheduled ingestion jobs.
 on:
   push:
     branches: [main]
