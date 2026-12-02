@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateTradeFees, releaseMaturedSettlements, getPendingSettlementTotal, DEFAULT_FEE_SETTINGS, addPositionCostBasisCNY, reducePositionCostBasisCNY, getPositionUnrealizedPnlCNY } from './tradingLedger.js';
+import { calculateTradeFees, releaseMaturedSettlements, getPendingSettlementTotal, DEFAULT_FEE_SETTINGS, addPositionCostBasisCNY, reducePositionCostBasisCNY, getPositionUnrealizedPnlCNY, reconcileAccountLedger, auditAccountLedger } from './tradingLedger.js';
 
 test('A-share equity stamp duty applies only on sell side', () => {
   const stock={market:'A股',currency:'CNY',securityType:'EQUITY'};
@@ -122,4 +122,43 @@ test('FINRA equity TAF pause is date-aware and resumes in 2027', () => {
   const resumed=calculateTradeFees({stock,side:'卖出',notional:10000,tradeDate:new Date('2027-01-04T12:00:00Z')});
   assert.equal(paused.finraTaf,0);
   assert.equal(resumed.finraTaf,0.2);
+});
+
+
+test('account reconciliation rebuilds frozen cash from remaining open buy orders', () => {
+  const account={cash:{CNY:10000,HKD:0,USD:0},reservedCash:{CNY:999,HKD:0,USD:0},orders:[
+    {id:'a',side:'买入',currency:'CNY',qty:100,remainingQty:40,limitPrice:10,reservedAmount:405},
+    {id:'b',side:'买入',currency:'USD',qty:2,limitPrice:50,reservedAmount:101},
+    {id:'c',side:'卖出',currency:'CNY',qty:100,limitPrice:20}
+  ]};
+  const reconciled=reconcileAccountLedger(account);
+  assert.equal(reconciled.reservedCash.CNY,405);
+  assert.equal(reconciled.reservedCash.USD,101);
+  assert.equal(reconciled.reservedCash.HKD,0);
+  assert.equal(reconcileAccountLedger(reconciled),reconciled);
+});
+
+test('ledger audit detects cash, position-lot and reserved-order mismatches', () => {
+  const account={
+    cash:{CNY:1000,HKD:0,USD:0},
+    reservedCash:{CNY:0,HKD:0,USD:0},
+    positions:[{securityId:'SSE:600519',qty:100,avg:10,last:10,lots:[{qty:80}],legacyUntrackedQty:0}],
+    orders:[{id:'buy-1',side:'买入',currency:'CNY',qty:100,remainingQty:100,limitPrice:10,reservedAmount:1000}],
+    pendingSettlements:[]
+  };
+  const result=auditAccountLedger(account);
+  assert.equal(result.valid,false);
+  assert.ok(result.errors.some(error=>error.includes('持仓数量与批次账本')));
+  assert.ok(result.errors.some(error=>error.includes('冻结资金与未成交买单')));
+});
+
+test('ledger audit accepts a reconciled account with matched lots and reservations', () => {
+  const account={
+    cash:{CNY:5000,HKD:0,USD:0},
+    reservedCash:{CNY:1000,HKD:0,USD:0},
+    positions:[{securityId:'SSE:600519',qty:100,avg:10,last:11,costBasisCNY:1000,lots:[{qty:100}],legacyUntrackedQty:0}],
+    orders:[{id:'buy-1',side:'买入',currency:'CNY',qty:100,remainingQty:100,limitPrice:10,reservedAmount:1000}],
+    pendingSettlements:[{id:'settle-1',currency:'CNY',amount:50,settlementDate:'2026-12-03'}]
+  };
+  assert.equal(auditAccountLedger(account).valid,true);
 });
