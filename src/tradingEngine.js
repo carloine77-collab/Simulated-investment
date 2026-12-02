@@ -6,6 +6,7 @@ import {
 } from './tradingLedger.js';
 import { getQuoteFreshness } from './marketData.js';
 import { hasUsableLiveQuote } from './liveQuotes.js';
+import { isUsableReferenceFx } from './fxRates.js';
 import { validateOrderBook, walkOrderBook, estimateQueueAhead, consumeTradeQueue } from './orderBook.js';
 
 function incrementalFeeSettings(settings,currency,previousNotional,commissionPaid,additionalNotional){
@@ -277,6 +278,11 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
     const quote=quotesById.get(order.securityId);
     const snapshotUsable=quote?.quoteMode==='snapshot'&&Boolean(quote.quoteSource)&&getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh;
     if(!quote||(!snapshotUsable&&!hasUsableLiveQuote(quote,now))||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time))continue;
+    const orderCurrency=order.currency||quote.currency||'CNY';
+    if(!isUsableReferenceFx(fxData,orderCurrency,now)){
+      next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,lastAttemptReason:'该币种参考汇率缺失或超过7天未更新；已阻止挂单成交。'}:item)};
+      continue;
+    }
     if (order.executionMode === '公开逐笔成交队列估算') {
       if (!quote.orderBook || marketDate(now,quote.market)!==quote.quoteMarketDate || !validateOrderBook(quote.orderBook, now, undefined, {securityId:quote.id,market:quote.market,marketDate:quote.quoteMarketDate}).valid) continue;
       const queue = consumeTradeQueue(order, quote.orderBook.trades || []);
