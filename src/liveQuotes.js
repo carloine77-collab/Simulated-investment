@@ -1,5 +1,5 @@
 const ENDPOINT = 'https://push2.eastmoney.com/api/qt/stock/get';
-const FIELDS = 'f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170';
+const FIELDS = 'f11,f12,f13,f14,f15,f16,f17,f18,f19,f20,f21,f22,f23,f24,f25,f26,f27,f28,f29,f30,f31,f32,f33,f34,f35,f36,f37,f38,f39,f40,f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170';
 const SOURCE = '东方财富公开网页行情（实时/延迟状态未获授权核验）';
 const MARKET = {
   SSE: { secid: '1', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/sh' + code + '.html' },
@@ -91,6 +91,33 @@ export function parseEastmoneyQuote(stock, row, retrievedAt = new Date()) {
 
   const sourceAgeMs = retrieved.getTime() - sourceTime.getTime();
   const fresh = sourceAgeMs >= -30_000 && sourceAgeMs <= 90_000;
+  const bidPairs = [['f19','f20'],['f17','f18'],['f15','f16'],['f13','f14'],['f11','f12']];
+  const askPairs = [['f39','f40'],['f37','f38'],['f35','f36'],['f33','f34'],['f31','f32']];
+  const quantityMultiplier = stock.market === 'A股' ? 100 : 1;
+  const readLevels = pairs => pairs.map(([priceField,quantityField]) => {
+    const levelPrice = finiteNumber(row[priceField]);
+    const rawQuantity = finiteNumber(row[quantityField]);
+    if (!(levelPrice > 0) || !(rawQuantity > 0)) return null;
+    const quantity = rawQuantity * quantityMultiplier;
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) return null;
+    return { price: levelPrice, quantity };
+  }).filter(Boolean);
+  const bids = readLevels(bidPairs);
+  const asks = readLevels(askPairs);
+  const orderBook = bids.length && asks.length ? {
+    verified: true,
+    securityId: stock.id,
+    market: stock.market,
+    marketDate: marketLocalDate(sourceTime, resolved.config.timezone),
+    source: SOURCE + ' · 单次证券报价响应中的五档字段',
+    sourceUrl: resolved.config.page(resolved.code),
+    retrievedAt: retrieved.toISOString(),
+    sourceTimestamp: sourceTime.toISOString(),
+    quantityUnit: '股',
+    rawQuantityUnit: stock.market === 'A股' ? '手（已换算为股）' : '股',
+    bids,
+    asks
+  } : null;
   const quote = {
     price,
     change: changePercent,
@@ -112,8 +139,8 @@ export function parseEastmoneyQuote(stock, row, retrievedAt = new Date()) {
     quoteSourceUrl: resolved.config.page(resolved.code),
     prevCloseVerified: prevClose > 0,
     prevCloseMethod: prevClose > 0 ? '东方财富公开行情字段 f60（昨收）' : null,
-    orderBook: null,
-    orderBookStatus: { valid: false, errors: ['该报价请求未取得可核验五档盘口'] }
+    orderBook,
+    orderBookStatus: orderBook ? { valid: true, errors: [] } : { valid: false, errors: ['该报价响应没有返回完整的双边五档字段'] }
   };
   return quote;
 }
