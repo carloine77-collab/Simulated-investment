@@ -8,6 +8,7 @@ on:
       - "scripts/test_refresh_hk_board_lots.py"
       - ".github/workflows/refresh-hk-board-lots.yml"
       - "src/marketData.test.js"
+      - "src/securityAudit.test.js"
   schedule:
     - cron: "20 20 * * 1-5"
 permissions:
