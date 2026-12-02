@@ -121,7 +121,7 @@ test('Hong Kong and US public depth quantities remain in shares', () => {
       [2,['f15','f16','f35','f36']],
       [3,['f13','f14','f33','f34']],
       [4,['f11','f12','f31','f32']]
-    ].entries()) {
+    ]) {
       row[bidPrice]=String(99.99-index*0.01);row[bidQty]='25';
       row[askPrice]=String(100.01+index*0.01);row[askQty]='30';
     }
