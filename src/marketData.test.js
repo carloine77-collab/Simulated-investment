@@ -95,10 +95,27 @@ test('snapshot validation rejects mismatched security identity', () => {
 
 test('freshness gate rejects expired, future-dated and timestamp-less quotes', () => {
   const now = new Date('2026-12-01T12:00:00.000Z');
-  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-12-01', retrievedAt: '2026-12-01T11:00:00.000Z' }, now).fresh, true);
-  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-11-25', retrievedAt: '2026-11-25T11:00:00.000Z' }, now).fresh, false);
+  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-12-01', retrievedAt: '2026-12-01T11:59:30.000Z', sourceTimestamp: '2026-12-01T11:59:00.000Z' }, now).fresh, true);
+  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-11-25', retrievedAt: '2026-11-25T11:00:00.000Z', sourceTimestamp: '2026-11-25T10:59:00.000Z' }, now).fresh, false);
   assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-12-01' }, now).fresh, false);
-  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-12-01', retrievedAt: '2026-12-02T11:00:00.000Z' }, now).fresh, false);
+  assert.equal(getQuoteFreshness({ market: 'A股', marketDate: '2026-12-01', retrievedAt: '2026-12-02T11:00:00.000Z', sourceTimestamp: '2026-12-02T10:59:00.000Z' }, now).fresh, false);
+});
+
+
+test('snapshot quote freshness uses source time, not just the recent fetch time', () => {
+  const now = new Date('2026-12-01T12:00:00.000Z');
+  const staleSource = getQuoteFreshness({
+    market:'美股', marketDate:'2026-12-01',
+    retrievedAt:'2026-12-01T11:59:30.000Z',
+    sourceTimestamp:'2026-12-01T01:00:00.000Z'
+  }, now);
+  assert.equal(staleSource.fresh, false);
+  assert.match(staleSource.reason, /行情源原始时间超过60分钟/);
+  const missingSource = getQuoteFreshness({
+    market:'港股', marketDate:'2026-12-01', retrievedAt:'2026-12-01T11:59:30.000Z'
+  }, now);
+  assert.equal(missingSource.fresh, false);
+  assert.match(missingSource.reason, /缺少行情源原始时间戳/);
 });
 
 test('market snapshot requires per-security source, market, currency and retrieval time', () => {
