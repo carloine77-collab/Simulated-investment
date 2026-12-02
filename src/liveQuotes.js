@@ -2,6 +2,7 @@ import { validateOrderBook } from './orderBook.js';
 const ENDPOINTS = ['https://push2.eastmoney.com/api/qt/stock/get','https://82.push2.eastmoney.com/api/qt/stock/get','https://91.push2.eastmoney.com/api/qt/stock/get','https://push2delay.eastmoney.com/api/qt/stock/get'];
 const FIELDS = 'f11,f12,f13,f14,f15,f16,f17,f18,f19,f20,f21,f22,f23,f24,f25,f26,f27,f28,f29,f30,f31,f32,f33,f34,f35,f36,f37,f38,f39,f40,f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170';
 const SOURCE = '东方财富公开网页行情（实时/延迟状态未获授权核验）';
+export const EASTMONEY_UT = 'fa5fd1943c7b386f172d6893dbf1b0c';
 const MARKET = {
   SSE: { secid: '1', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/sh' + code + '.html' },
   SZSE: { secid: '0', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/sz' + code + '.html' },
@@ -312,7 +313,7 @@ export async function fetchLiveQuote(stock,{includeTrades=false}={}) {
     fields: FIELDS,
     fltt: '2',
     invt: '2',
-    ut: 'fa5fd1943c7b386f172d6893dbf1b0c',
+    ut: EASTMONEY_UT,
     _: String(Date.now())
   });
   let payload = null, failures = [];
