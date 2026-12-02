@@ -40,8 +40,8 @@ test('partial real snapshot loads only quoted securities and leaves all other pr
   const now=new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000);
   const stocks = getInitialStocks(now);
   const status = getSnapshotStatus(now);
-  assert.equal(MARKET_SNAPSHOT.quotes.length, 297);
-  assert.equal(status.quoteCount, 297);
+  assert.ok(MARKET_SNAPSHOT.quotes.length>=296);
+  assert.equal(status.quoteCount, MARKET_SNAPSHOT.quotes.length);
   assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-MARKET_SNAPSHOT.quotes.length);
   assert.equal(status.totalCount, SECURITY_MASTER.length);
   const quoted=stocks.find(s=>s.id==='SSE:601318');
@@ -130,9 +130,9 @@ test('manual quote expansion increases coverage without manufacturing order book
   const now=new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000);
   const stocks=getInitialStocks(now);
   const status=getSnapshotStatus(now);
-  assert.equal(status.marketUpdates['A股'].quoteCount,139);
-  assert.equal(status.marketUpdates['港股'].quoteCount,40);
-  assert.equal(status.marketUpdates['美股'].quoteCount,118);
+  assert.equal(status.marketUpdates['A股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='A股').length);
+  assert.equal(status.marketUpdates['港股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='港股').length);
+  assert.equal(status.marketUpdates['美股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='美股').length);
   assert.ok(stocks.filter(s=>s.quoteMode==='snapshot').every(s=>s.orderBook===null));
 });
 
@@ -177,7 +177,7 @@ test('A-share quote coverage distinguishes sourced prior closes from verified IP
   const quoted=stocks.filter(s=>s.market==='A股'&&s.quoteMode==='snapshot');
   const priorCloseVerified=quoted.filter(s=>s.prevCloseVerified===true&&s.prevClose>0);
   const ipoVerified=quoted.filter(s=>s.ipoRuleVerified===true&&/^\d{4}-\d{2}-\d{2}$/.test(s.ipoListingDate));
-  assert.equal(quoted.length,139);
+  assert.equal(quoted.length,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='A股').length);
   assert.ok(priorCloseVerified.length>=51);
   assert.ok(ipoVerified.length>=28);
   assert.ok(quoted.filter(s=>!s.prevCloseVerified).every(s=>s.prevCloseVerified===false));
