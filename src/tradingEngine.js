@@ -7,7 +7,7 @@ import {
 import { getQuoteFreshness } from './marketData.js';
 import { hasUsableLiveQuote } from './liveQuotes.js';
 import { isUsableReferenceFx } from './fxRates.js';
-import { validateOrderBook, walkOrderBook, estimateQueueAhead, consumeTradeQueue } from './orderBook.js';
+import { validateOrderBook, walkOrderBook, estimateQueueAhead, estimateQueueAheadBreakdown, consumeTradeQueue } from './orderBook.js';
 
 function incrementalFeeSettings(settings,currency,previousNotional,commissionPaid,additionalNotional){
   const broker=settings?.[currency]||{rate:0,min:0};
@@ -69,7 +69,7 @@ function executeDepthSimulationTrade({ account, stock, side, quantity, orderType
     if (side==='买入' && reserve>available+1e-8) {
       orderHistory=[{id:nextOrderId,securityId,side,qty:remaining,limitPrice:requestedPrice,currency,time:now.toISOString(),status:'余量撤销（可用资金不足）',reason:'部分成交后剩余委托资金不足',executionMode:'五档盘口撮合'},...orderHistory];
     } else {
-      pendingOrder={id:nextOrderId,securityId,side,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty:remaining,remainingQty:remaining,limitPrice:requestedPrice,currency,reservedAmount:reserve,filledNotional:priorNotional,commissionPaid:priorCommission,queueAhead:estimateQueueAhead(stock.orderBook,side,requestedPrice),processedTradeIds:(stock.orderBook.trades||[]).map(t=>t.id),time:now.toISOString(),timeInForce:'DAY',expireDate:marketDate(now,stock.market),status:bookFill.quantity>0?'部分成交，等待排队':'等待排队',executionMode:'公开逐笔成交队列估算',settlementCycle:validation.profile.settlementLabel};
+      pendingOrder={id:nextOrderId,securityId,side,symbol:stock.symbol,displaySymbol:stock.displaySymbol||stock.symbol,name:stock.name,market:stock.market,securityType:validation.profile.instrumentType,qty:remaining,remainingQty:remaining,limitPrice:requestedPrice,currency,reservedAmount:reserve,filledNotional:priorNotional,commissionPaid:priorCommission,queueAhead:estimateQueueAhead(stock.orderBook,side,requestedPrice),...estimateQueueAheadBreakdown(stock.orderBook,side,requestedPrice),processedTradeIds:(stock.orderBook.trades||[]).map(t=>t.id),time:now.toISOString(),timeInForce:'DAY',expireDate:marketDate(now,stock.market),status:bookFill.quantity>0?'部分成交，等待排队':'等待排队',executionMode:'公开逐笔成交队列估算',settlementCycle:validation.profile.settlementLabel};
       const reservedCash={CNY:0,HKD:0,USD:0,...(nextAccount.reservedCash||{})};
       reservedCash[currency]=(Number(reservedCash[currency])||0)+reserve;
       nextAccount={...nextAccount,reservedCash,orders:[pendingOrder,...(nextAccount.orders||[])]};
@@ -287,7 +287,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
       if (!quote.orderBook || marketDate(now,quote.market)!==quote.quoteMarketDate || !validateOrderBook(quote.orderBook, now, undefined, {securityId:quote.id,market:quote.market,marketDate:quote.quoteMarketDate}).valid) continue;
       const queue = consumeTradeQueue(order, quote.orderBook.trades || []);
       if (queue.filledQuantity <= 0) {
-        next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,queueAhead:queue.queueAhead,processedTradeIds:queue.processedTradeIds}:item)};
+        next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,queueAhead:queue.queueAhead,queueAheadBetter:queue.queueAheadBetter,queueAheadSame:queue.queueAheadSame,processedTradeIds:queue.processedTradeIds}:item)};
         continue;
       }
       const totalRemaining=Math.max(1,Number(order.remainingQty??order.qty)||1);
@@ -327,9 +327,10 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
     const remainingQty=Math.max(0,Number(order.remainingQty??order.qty)||0);
     const bookFill=walkOrderBook({book:quote.orderBook,side:order.side,quantity:remainingQty,limitPrice:Number(order.limitPrice)});
     if(bookFill.quantity<=0){
-      const queueAhead=estimateQueueAhead(quote.orderBook,order.side,Number(order.limitPrice));
+      const queueBreakdown=estimateQueueAheadBreakdown(quote.orderBook,order.side,Number(order.limitPrice));
+      const queueAhead=queueBreakdown.total;
       const processedTradeIds=(quote.orderBook.trades||[]).map(trade=>trade.id);
-      next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,executionMode:'公开逐笔成交队列估算',queueAhead,processedTradeIds,status:'已进入盘口队列，等待逐笔成交'}:item)};
+      next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,executionMode:'公开逐笔成交队列估算',queueAhead,queueAheadBetter:queueBreakdown.better,queueAheadSame:queueBreakdown.same,processedTradeIds,status:'已进入盘口队列，等待逐笔成交'}:item)};
       continue;
     }
     const currency=order.currency||quote.currency;
@@ -361,7 +362,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
     const newReserve=residual>0&&order.side==='买入'?residual*Number(order.limitPrice)+residualFee:0;
     const nextReserved={CNY:0,HKD:0,USD:0,...(result.account.reservedCash||{})};
     nextReserved[currency]=(Number(nextReserved[currency])||0)+newReserve;
-    const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:newReserve,filledNotional:newFilledNotional,commissionPaid:newCommissionPaid,executionMode:'公开逐笔成交队列估算',queueAhead:estimateQueueAhead(quote.orderBook,order.side,Number(order.limitPrice)),processedTradeIds:(quote.orderBook.trades||[]).map(trade=>trade.id),status:'部分成交，继续等待盘口',lastAttemptReason:null}:null;
+    const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:newReserve,filledNotional:newFilledNotional,commissionPaid:newCommissionPaid,executionMode:'公开逐笔成交队列估算',queueAhead:queue.queueAhead,queueAheadBetter:queue.queueAheadBetter,queueAheadSame:queue.queueAheadSame,processedTradeIds:(quote.orderBook.trades||[]).map(trade=>trade.id),status:'部分成交，继续等待盘口',lastAttemptReason:null}:null;
     const trades=[...result.account.trades];
     if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:Number(order.limitPrice),requestedQty:remainingQty,unfilledQty:residual,executionMode:'真实公开五档盘口逐档撮合',depthFills:bookFill.fills,midPrice:bookFill.midPrice,slippageBps:bookFill.slippageBps,status:residual>0?'模拟部分成交':'模拟委托全部成交'};
     next={
