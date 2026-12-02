@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SECURITY_MASTER, SECURITY_MASTER_META, MARKET_SNAPSHOT, getInitialStocks, getSnapshotStatus,
-  searchMarketStocks, hasUsableSnapshotQuote, validateMarketSnapshot, getQuoteFreshness, getVcmEligibility
+  searchMarketStocks, hasUsableSnapshotQuote, validateMarketSnapshot, getQuoteFreshness, getVcmEligibility, getSecurityState
 } from './marketData.js';
 
 test('security master covers the three markets and keeps exchange-qualified identifiers', () => {
@@ -224,4 +224,55 @@ test('refreshed official HKEX VCM list is loaded with its effective date and ful
   assert.equal(status.vcmNotApplicableCount,2611);
   assert.equal(status.vcmEligibilityUnknownCount,0);
   assert.equal(getInitialStocks(now).find(s=>s.id==='HKEX:00001').vcmApplicable,true);
+});
+
+
+test('unified security state separates directory, listing, quote, book, eligibility and execution readiness', () => {
+  const now = new Date('2026-12-03T03:00:00.000Z');
+  const hk = {
+    id:'HKEX:00001', symbol:'00001', displaySymbol:'00001', market:'港股',
+    exchange:'香港交易所', securityType:'EQUITY', listingStatus:'LISTED',
+    tradable:true, lot:100, lotVerified:true, price:10,
+    quoteMode:'snapshot', quoteFresh:true, quoteSource:'verified delayed feed',
+    quoteMarketDate:'2026-12-03', quoteRetrievedAt:now.toISOString(),
+    vcmEligibilityVerified:true, vcmApplicable:false
+  };
+  const state = getSecurityState(hk, now);
+  assert.equal(state.inDirectory, true);
+  assert.equal(state.listing.isListed, true);
+  assert.equal(state.quote.available, true);
+  assert.equal(state.quote.fresh, true);
+  assert.equal(state.marketControl.verified, true);
+  assert.equal(state.trading.eligible, true);
+  assert.equal(state.orderBook.valid, false);
+  assert.equal(state.execution.ready, false);
+  assert.ok(state.execution.reasons.some(reason => reason.includes('盘口')));
+});
+
+test('unified security state blocks US securities without a fresh official LULD state', () => {
+  const now = new Date('2026-12-03T15:00:00.000Z');
+  const us = {
+    id:'NASDAQ:AAPL', symbol:'AAPL', market:'美股', exchange:'NASDAQ',
+    securityType:'EQUITY', listingStatus:'LISTED', tradable:true,
+    lot:1, lotVerified:true, price:100, quoteMode:'snapshot',
+    quoteFresh:true, quoteSource:'delayed quote', quoteMarketDate:'2026-12-03',
+    quoteRetrievedAt:now.toISOString()
+  };
+  const state = getSecurityState(us, now);
+  assert.equal(state.trading.eligible, false);
+  assert.ok(state.trading.reasons.some(reason => reason.includes('LULD')));
+});
+
+test('unified security state reports unknown listing and quote provenance independently', () => {
+  const state = getSecurityState({
+    id:'SSE:999999', symbol:'999999', market:'A股', exchange:'上交所',
+    securityType:'UNKNOWN', listingStatus:'UNKNOWN', tradable:false,
+    price:0, quoteMode:'missing', quoteFresh:false
+  }, new Date('2026-12-03T03:00:00.000Z'));
+  assert.equal(state.inDirectory, true);
+  assert.equal(state.listing.isListed, false);
+  assert.equal(state.quote.available, false);
+  assert.equal(state.trading.eligible, false);
+  assert.ok(state.trading.reasons.some(reason => reason.includes('上市状态')));
+  assert.ok(state.trading.reasons.some(reason => reason.includes('报价')));
 });
