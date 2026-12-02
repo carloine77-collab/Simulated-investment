@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "source": "HKEX VCM Securities List",
+  "sourceUrl": "https://www.hkex.com.hk/Services/Trading/Securities/Securities-Lists/Volatility-Control-Mechanism-%28VCM%29-Securities?sc_lang=en",
+  "effectiveDate": null,
+  "updatedAt": null,
+  "count": 0,
+  "securities": [],
+  "limitations": [
+    "尚未成功抓取并校验HKEX官方CSV；所有港股VCM适用性暂视为未知。",
+    "VCM名单只表示适用范围，不代表实时监控状态。"
+  ]
+}
