@@ -5,12 +5,12 @@ import { resolveEastmoneySecid, parseEastmoneyQuote, hasUsableLiveQuote, getPrio
 test('resolves Eastmoney market identifiers for all supported exchanges', () => {
   assert.equal(resolveEastmoneySecid({exchangeCode:'SSE',symbol:'600519'}).secid,'1.600519');
   assert.equal(resolveEastmoneySecid({exchangeCode:'SZSE',symbol:'300750'}).secid,'0.300750');
-  assert.equal(resolveEastmoneySecid({exchangeCode:'BSE',symbol:'920025'}).secid,'0.920025');
   assert.equal(resolveEastmoneySecid({exchangeCode:'HKEX',symbol:'700'}).secid,'116.00700');
   assert.equal(resolveEastmoneySecid({exchangeCode:'NASDAQ',symbol:'NVDA'}).secid,'105.NVDA');
   assert.equal(resolveEastmoneySecid({exchangeCode:'NYSE',symbol:'JPM'}).secid,'106.JPM');
-  assert.equal(resolveEastmoneySecid({exchangeCode:'AMEX',symbol:'SPY'}).secid,'107.SPY');
   assert.equal(resolveEastmoneySecid({exchangeCode:'UNKNOWN',symbol:'X'}),null);
+  assert.equal(resolveEastmoneySecid({exchangeCode:'BSE',symbol:'920025'}),null);
+  assert.equal(resolveEastmoneySecid({exchangeCode:'AMEX',symbol:'SPY'}),null);
 });
 
 test('parses a source-timestamped quote without inventing a timestamp', () => {
@@ -226,5 +226,15 @@ test('BSE and AMEX live quote and depth coverage uses exchange-qualified symbols
     assert.equal(quote.orderBook?.bids[0].quantity,item.expectedQty);
     assert.equal(quote.orderBook?.asks[0].quantity,item.expectedQty);
     assert.equal(quote.orderBook?.quantityUnit,'股');
+  }
+});
+
+
+test('Eastmoney quote parsing is disabled for BSE and AMEX pending independent providers', () => {
+  for (const stock of [
+    { id:'BSE:920025', symbol:'920025', market:'A股', exchangeCode:'BSE' },
+    { id:'AMEX:SPY', symbol:'SPY', market:'美股', exchangeCode:'AMEX' }
+  ]) {
+    assert.throws(() => parseEastmoneyQuote(stock, { f57:stock.symbol, f43:'100', f60:'99', f86:'20261202100000', f170:'1' }), /无法识别证券对应的东方财富市场代码/);
   }
 });
