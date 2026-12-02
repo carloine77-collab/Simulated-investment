@@ -302,7 +302,12 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
         !validateOrderBook(quote.orderBook,now,undefined,{securityId:quote.id,market:quote.market,marketDate:quote.quoteMarketDate}).valid) continue;
     const remainingQty=Math.max(0,Number(order.remainingQty??order.qty)||0);
     const bookFill=walkOrderBook({book:quote.orderBook,side:order.side,quantity:remainingQty,limitPrice:Number(order.limitPrice)});
-    if(bookFill.quantity<=0)continue;
+    if(bookFill.quantity<=0){
+      const queueAhead=estimateQueueAhead(quote.orderBook,order.side,Number(order.limitPrice));
+      const processedTradeIds=(quote.orderBook.trades||[]).map(trade=>trade.id);
+      next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,executionMode:'公开逐笔成交队列估算',queueAhead,processedTradeIds,status:'已进入盘口队列，等待逐笔成交'}:item)};
+      continue;
+    }
     const currency=order.currency||quote.currency;
     const oldReserve=Number(order.reservedAmount)||0;
     const releaseReserve=order.side==='买入'&&remainingQty>0?oldReserve*(bookFill.quantity/remainingQty):0;
@@ -332,7 +337,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
     const newReserve=residual>0&&order.side==='买入'?residual*Number(order.limitPrice)+residualFee:0;
     const nextReserved={CNY:0,HKD:0,USD:0,...(result.account.reservedCash||{})};
     nextReserved[currency]=(Number(nextReserved[currency])||0)+newReserve;
-    const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:newReserve,filledNotional:newFilledNotional,commissionPaid:newCommissionPaid,status:'部分成交，继续等待盘口',lastAttemptReason:null}:null;
+    const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:newReserve,filledNotional:newFilledNotional,commissionPaid:newCommissionPaid,executionMode:'公开逐笔成交队列估算',queueAhead:estimateQueueAhead(quote.orderBook,order.side,Number(order.limitPrice)),processedTradeIds:(quote.orderBook.trades||[]).map(trade=>trade.id),status:'部分成交，继续等待盘口',lastAttemptReason:null}:null;
     const trades=[...result.account.trades];
     if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:Number(order.limitPrice),requestedQty:remainingQty,unfilledQty:residual,executionMode:'真实公开五档盘口逐档撮合',depthFills:bookFill.fills,midPrice:bookFill.midPrice,slippageBps:bookFill.slippageBps,status:residual>0?'模拟部分成交':'模拟委托全部成交'};
     next={
