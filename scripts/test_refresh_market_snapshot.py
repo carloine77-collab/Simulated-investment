@@ -66,3 +66,10 @@ class ScraperTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_quote_host_fallbacks_are_configured():
+    from scripts.refresh_market_snapshot import ENDPOINTS
+    assert len(ENDPOINTS) >= 2
+    assert ENDPOINTS[0].startswith("https://push2.eastmoney.com/")
+    assert any("push2delay.eastmoney.com" in host for host in ENDPOINTS)
