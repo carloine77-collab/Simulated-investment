@@ -5,6 +5,7 @@ import {
   calculateTradeFees, addPositionCostBasisCNY, reducePositionCostBasisCNY
 } from './tradingLedger.js';
 import { getQuoteFreshness } from './marketData.js';
+import { hasUsableLiveQuote } from './liveQuotes.js';
 import { validateOrderBook, walkOrderBook, estimateQueueAhead, consumeTradeQueue } from './orderBook.js';
 
 function executeDepthSimulationTrade({ account, stock, side, quantity, orderType, limitPrice, fxRates, fxData, now }) {
@@ -87,9 +88,7 @@ export function executeSimulationTrade({
   if (!Number.isFinite(Number(stock.price)) || Number(stock.price) <= 0) {
     return { ok: false, reason: '当前没有有效成交报价，已阻止模拟成交。' };
   }
-  if (stock.quoteMode === 'stale') return { ok: false, reason: '当前证券报价已过期，已阻止模拟成交。' };
-  if (stock.quoteMode === 'snapshot' && (!stock.quoteSource || !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh)) return { ok: false, reason: '行情快照缺少有效逐证券来源/采集时间或已超过有效期，已阻止模拟成交。' };
-  if (stock.quoteMode !== 'snapshot') return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先在聊天中更新行情。' };
+  if (!hasUsableLiveQuote(stock, now)) return { ok: false, reason: '当前证券没有时间足够新且可核验的公开行情报价，已阻止模拟成交。请刷新行情后重试。' };
   if (stock.orderBook) return executeDepthSimulationTrade({account,stock,side,quantity,orderType,limitPrice,fxRates,fxData,now});
   if (!stock.quoteMarketDate || marketDate(now,stock.market)!==stock.quoteMarketDate) return {ok:false,reason:'没有当日有效五档盘口时，只能在报价所属交易日按参考价模拟；请先更新该证券当日行情。'};
   const tradeNow=stock.executionTime?new Date(stock.executionTime):now;
@@ -153,8 +152,8 @@ export function executeSimulationTrade({
     fxRateSource: fxData.source || '示例汇率',
     currency, time: tradeNow.toISOString(), settlementDate,
     sameDayRoundTrip: validation.profile.sameDayRoundTrip,
-    status: '模拟成交（人工行情参考价，无盘口）',
-    executionMode: '收盘价参考价成交（无五档盘口）', queueModel: '未模拟', slippageBps: null
+    status: '模拟成交（公开行情参考价，无盘口）',
+    executionMode: '公开网页行情参考价成交（无五档盘口）', queueModel: '未模拟', slippageBps: null
   };
 
   if (side === '买入') {
@@ -243,7 +242,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
   const pending=[...account.orders].sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
   for(const order of pending){
     const quote=quotesById.get(order.securityId);
-    if(!quote||quote.quoteMode!=='snapshot'||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time)||!getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh)continue;
+    if(!quote||!hasUsableLiveQuote(quote,now)||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time))continue;
     if (order.executionMode === '公开逐笔成交队列估算') {
       if (!quote.orderBook || marketDate(now,quote.market)!==quote.quoteMarketDate || !validateOrderBook(quote.orderBook, now, undefined, {securityId:quote.id,market:quote.market,marketDate:quote.quoteMarketDate}).valid) continue;
       const queue = consumeTradeQueue(order, quote.orderBook.trades || []);

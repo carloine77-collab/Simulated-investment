@@ -1,0 +1,178 @@
+const ENDPOINT = 'https://push2.eastmoney.com/api/qt/stock/get';
+const FIELDS = 'f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170';
+const SOURCE = '东方财富公开网页行情（实时/延迟状态未获授权核验）';
+const MARKET = {
+  SSE: { secid: '1', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/sh' + code + '.html' },
+  SZSE: { secid: '0', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/sz' + code + '.html' },
+  BSE: { secid: '0', timezone: 'Asia/Shanghai', market: 'A股', page: code => 'https://quote.eastmoney.com/bj' + code + '.html' },
+  HKEX: { secid: '116', timezone: 'Asia/Hong_Kong', market: '港股', page: code => 'https://quote.eastmoney.com/hk/' + code.padStart(5, '0') + '.html' },
+  NASDAQ: { secid: '105', timezone: 'America/New_York', market: '美股', page: code => 'https://quote.eastmoney.com/us/' + code + '.html' },
+  NYSE: { secid: '106', timezone: 'America/New_York', market: '美股', page: code => 'https://quote.eastmoney.com/us/' + code + '.html' },
+  AMEX: { secid: '107', timezone: 'America/New_York', market: '美股', page: code => 'https://quote.eastmoney.com/us/' + code + '.html' }
+};
+let callbackSequence = 0;
+
+export function resolveEastmoneySecid(stock = {}) {
+  const exchange = String(stock.exchangeCode || '').toUpperCase();
+  const symbol = String(stock.symbol || stock.displaySymbol || '').trim().toUpperCase();
+  const config = MARKET[exchange];
+  if (!config || !symbol) return null;
+  const code = exchange === 'HKEX' ? symbol.padStart(5, '0') : symbol;
+  return { secid: config.secid + '.' + code, code, config };
+}
+
+function marketLocalDate(date, timezone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return value.year + '-' + value.month + '-' + value.day;
+}
+
+function marketLocalTime(date, timezone) {
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: timezone, dateStyle: 'medium', timeStyle: 'medium', timeZoneName: 'short'
+  }).format(date);
+}
+
+function parseLocalTimestamp(raw, timezone) {
+  const value = String(raw ?? '').trim();
+  if (/^\d{10}$/.test(value)) return new Date(Number(value) * 1000);
+  if (/^\d{13}$/.test(value)) return new Date(Number(value));
+  if (!/^\d{12}(\d{2})?$/.test(value)) return null;
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(4, 6));
+  const day = Number(value.slice(6, 8));
+  const hour = Number(value.slice(8, 10));
+  const minute = Number(value.slice(10, 12));
+  const second = value.length === 14 ? Number(value.slice(12, 14)) : 0;
+  const guess = Date.UTC(year, month - 1, day, hour, minute, second);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+  }).formatToParts(new Date(guess));
+  const mapped = Object.fromEntries(parts.map(part => [part.type, Number(part.value)]));
+  const representedAsUtc = Date.UTC(mapped.year, mapped.month - 1, mapped.day, mapped.hour, mapped.minute, mapped.second);
+  return new Date(guess - (representedAsUtc - guess));
+}
+
+function finiteNumber(value) {
+  if (value == null || value === '' || value === '-' || value === '--') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+export function parseEastmoneyQuote(stock, row, retrievedAt = new Date()) {
+  const resolved = resolveEastmoneySecid(stock);
+  if (!resolved || !row || typeof row !== 'object') throw new Error('无法识别证券对应的东方财富市场代码。');
+  const returnedSymbol = String(row.f57 ?? '').trim().toUpperCase();
+  const expectedSymbol = resolved.code.toUpperCase();
+  const normalizedReturned = stock.market === '港股' ? returnedSymbol.padStart(5, '0') : returnedSymbol;
+  if (!returnedSymbol || normalizedReturned !== expectedSymbol) throw new Error('行情返回的证券代码与所选证券不一致。');
+
+  const price = finiteNumber(row.f43);
+  const prevClose = finiteNumber(row.f60);
+  const sourceTime = parseLocalTimestamp(row.f86, resolved.config.timezone);
+  if (!(price > 0)) throw new Error('行情源未返回有效最新价。');
+  if (!sourceTime || !Number.isFinite(sourceTime.getTime())) throw new Error('行情源未提供可识别的逐证券更新时间。');
+
+  const retrieved = retrievedAt instanceof Date ? retrievedAt : new Date(retrievedAt);
+  if (!Number.isFinite(retrieved.getTime())) throw new Error('本地采集时间无效。');
+  if (sourceTime.getTime() > retrieved.getTime() + 120_000) throw new Error('行情源时间位于未来，已拒绝该报价。');
+
+  let changePercent = finiteNumber(row.f170);
+  if (changePercent == null && prevClose > 0) changePercent = (price / prevClose - 1) * 100;
+  if (changePercent == null) throw new Error('行情源未返回有效涨跌幅。');
+  if (prevClose > 0 && Math.abs((price / prevClose - 1) * 100 - changePercent) > 2) {
+    throw new Error('最新价、昨收与涨跌幅校验不一致。');
+  }
+
+  const sourceAgeMs = retrieved.getTime() - sourceTime.getTime();
+  const fresh = sourceAgeMs >= -30_000 && sourceAgeMs <= 90_000;
+  const quote = {
+    price,
+    change: changePercent,
+    prevClose,
+    volume: finiteNumber(row.f47),
+    turnover: finiteNumber(row.f48),
+    open: finiteNumber(row.f46),
+    high: finiteNumber(row.f44),
+    low: finiteNumber(row.f45),
+    quoteMode: 'live',
+    quoteLive: true,
+    quoteFresh: fresh,
+    quoteStaleReason: fresh ? '' : '行情源时间距当前超过 90 秒，可能存在延迟或停更',
+    quoteMarketDate: marketLocalDate(sourceTime, resolved.config.timezone),
+    quoteMarketTime: marketLocalTime(sourceTime, resolved.config.timezone),
+    quoteSourceTimestamp: sourceTime.toISOString(),
+    quoteRetrievedAt: retrieved.toISOString(),
+    quoteSource: SOURCE,
+    quoteSourceUrl: resolved.config.page(resolved.code),
+    prevCloseVerified: prevClose > 0,
+    prevCloseMethod: prevClose > 0 ? '东方财富公开行情字段 f60（昨收）' : null,
+    orderBook: null,
+    orderBookStatus: { valid: false, errors: ['该报价请求未取得可核验五档盘口'] }
+  };
+  return quote;
+}
+
+export function hasUsableLiveQuote(stock, now = new Date()) {
+  if (stock?.quoteMode !== 'live' || stock?.quoteLive !== true || stock?.quoteFresh !== true) return false;
+  const retrieved = Date.parse(stock.quoteRetrievedAt);
+  const sourceTime = Date.parse(stock.quoteSourceTimestamp);
+  const current = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  if (![retrieved, sourceTime, current].every(Number.isFinite)) return false;
+  const retrievedAge = current - retrieved;
+  const sourceAge = current - sourceTime;
+  return retrievedAge >= -5_000 && retrievedAge <= 90_000 && sourceAge >= -30_000 && sourceAge <= 90_000;
+}
+
+function requestJsonp(url, timeoutMs = 10_000) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.reject(new Error('实时网页行情只能在浏览器页面中请求。'));
+  }
+  return new Promise((resolve, reject) => {
+    const callbackName = '__papertradeEastmoney' + Date.now() + (++callbackSequence);
+    const script = document.createElement('script');
+    let settled = false;
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      try { delete window[callbackName]; } catch { window[callbackName] = undefined; }
+      script.onerror = null;
+      script.remove();
+    };
+    const timeout = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('行情源请求超时；可能受到网络限制或来源限流。'));
+    }, timeoutMs);
+    window[callbackName] = payload => {
+      cleanup();
+      resolve(payload);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('浏览器无法连接公开行情源，可能被网络或来源策略拦截。'));
+    };
+    script.async = true;
+    script.src = url + (url.includes('?') ? '&' : '?') + 'cb=' + encodeURIComponent(callbackName);
+    (document.head || document.body).appendChild(script);
+  });
+}
+
+export async function fetchLiveQuote(stock) {
+  const resolved = resolveEastmoneySecid(stock);
+  if (!resolved) throw new Error('该证券暂不支持当前公开行情源的代码映射。');
+  const params = new URLSearchParams({
+    secid: resolved.secid,
+    fields: FIELDS,
+    fltt: '2',
+    invt: '2',
+    ut: 'fa5fd1943c7b386f172d6893dbf1b0c',
+    _: String(Date.now())
+  });
+  const payload = await requestJsonp(ENDPOINT + '?' + params.toString());
+  if (payload?.rc !== 0 || !payload?.data) throw new Error('行情源未返回该证券报价（可能不在该数据源覆盖范围内）。');
+  return parseEastmoneyQuote(stock, payload.data, new Date());
+}
