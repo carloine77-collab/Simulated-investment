@@ -375,6 +375,17 @@ def main():
     snapshot["source"] = SOURCE
     snapshot["selectedHosts"] = selected_hosts
     snapshot["probeResults"] = probe_results
+    snapshot["collectionDiagnostics"] = {
+        "lastAttemptAt": retrieved_at,
+        "provider": SOURCE,
+        "status": "partial" if errors or any(result.get("status") == "disabled" for result in probe_results.values()) else "success",
+        "successfulExchangeProbes": sum(1 for result in probe_results.values() if result.get("status") == "available"),
+        "successfulQuoteUpdates": len(updated),
+        "snapshotPreserved": False,
+        "failureTypesByExchange": failure_types_by_group,
+        "probeResults": probe_results,
+        "disabledExchangeGroups": [group for group, result in probe_results.items() if result.get("status") == "disabled"]
+    }
     error_counts_by_group = {}
     for error in errors:
         group = error.split(":", 1)[0]
