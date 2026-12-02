@@ -1,0 +1,43 @@
+# Market-data provider evaluation
+
+Last checked: 2026-12-03
+
+## Collection result
+
+The GitHub Actions collector tested one representative security for each exchange group against the four configured Eastmoney public endpoints. All seven groups failed:
+
+- SSE, SZSE, HKEX, NASDAQ, NYSE, BSE, AMEX
+- Primary and delay hosts returned HTTP 502.
+- The 82/91 hosts closed connections without a response.
+- No new quote was accepted; the previous snapshot was preserved.
+
+This is a GitHub-hosted runner connectivity result, not proof that every endpoint is unreachable from every user's browser or network. Do not treat the previous snapshot as newly refreshed.
+
+BSE and AMEX have been disabled in the Eastmoney browser resolver and scheduled collector. Do not add more Eastmoney hosts for these groups.
+
+## Candidate providers
+
+| Provider | Coverage and latency | Cost / entitlement | What it does not establish |
+|---|---|---|---|
+| Futu OpenAPI / OpenD | HK stocks; US listed stocks including NYSE American, NYSE and Nasdaq. API supports snapshots, streaming quotes, trades and order books. | Requires Futu/Moomoo login, OpenD, compliance confirmation and market-data entitlements. Global users currently receive HK LV1 free; HK LV2 (10 levels) is paid. US LV3 is advertised as a free promotion (Nasdaq Basic + TotalView + NYSE ArcaBook); entitlements and promotion can change. | Futu does not list BSE support for international users. AMEX listing coverage does not by itself prove AMEX order-book depth; validate actual per-symbol venue/depth. |
+| TrueData | BSE market data is available in its product suite. Free Workspace is 15-minute delayed and limited to 30 symbols. | Free Workspace is not API access. API access requires separate application/approval; real-time API and public display/re-distribution require the applicable paid plan and written permissions. | Not a plug-in free API for GitHub Pages; no assumed API entitlement. |
+| BSE direct market data | Official BSE market-data products include delayed and real-time products. | Registration/KYC and a selected paid data product; confirm display/API rights and pricing with BSE. | No public unauthenticated real-time API. |
+| Alpaca | Free Basic provides real-time IEX only, up to 30 WebSocket symbols; paid Algo Trader Plus is listed at USD 99/month and provides all-US-exchange SIP coverage (CTA + UTP). | API key/secret required. SIP plan is paid. | IEX-only data is not consolidated US market coverage. SIP quote/trade access does not, by itself, prove that the API exposes official LULD band messages or full depth. |
+| Twelve Data | Default US real-time feed covers listed US symbols but represents about 5% of total US trading volume; full-market coverage requires a separately licensed arrangement. | Real-time is included in paid plans; standard plans cover personal/commercial use, external redistribution needs an add-on. | Not consolidated full-market depth and not a substitute for CTA/UTP LULD bands. |
+
+## Exchange-control and depth constraints
+
+- HKEX's 15-minute delayed vendor product is Level 1 plus the last four trades; it excludes order depth and broker IDs. Delayed data must be visibly timestamped and sourced from a vendor directly connected to HKEX. It cannot supply VCM live state or a five-level book.
+- HK VCM requires official real-time HKEX OMD-C data. Keep eligible securities blocked when the current, security-matched VCM state is absent or stale.
+- US LULD bands are disseminated through CTA/UTP SIP infrastructure. Do not derive bands from last price or use a non-consolidated quote as a substitute. Keep US orders blocked until a verified current SIP LULD state is available.
+- A-share five-level L1 and BSE depth still require an authorized source with a documented quantity unit. Do not infer lot/share multipliers from display conventions.
+- A valid-looking book is not accepted as a verified five-level book until both sides contain five contiguous levels, timestamps are valid, quantities are normalized and the book passes ordering, gap, crossed-market and abnormal-size checks.
+
+## Integration decision
+
+1. Keep Eastmoney disabled for BSE and AMEX. Do not add more hosts.
+2. Futu OpenD is the strongest single-account candidate for HK and US quote/order-book experiments, subject to actual account entitlements and venue-level sample validation. It requires a locally running OpenD bridge; it is not a static GitHub Pages REST source.
+3. Use a separately approved TrueData/BSE feed or BSE-authorized vendor for BSE. The free delayed workspace is not API access.
+4. Alpaca SIP is a possible paid consolidated US quote source, but LULD message availability and order-book depth must be confirmed separately before integration.
+5. Keep the existing strict VCM/LULD adapters fail-closed. No source adapter may set `ruleVerified=true` without explicit entitlement confirmation and a fresh source timestamp.
+6. Do not enable a provider until a real sample from each supported exchange passes symbol identity, timestamp, quantity-unit and depth validation.
