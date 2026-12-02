@@ -107,6 +107,8 @@ export function parseEastmoneyQuote(stock, row, retrievedAt = new Date()) {
   const asks = readLevels(askPairs);
   const candidateBook = bids.length && asks.length && sourceAgeMs >= -5_000 && sourceAgeMs <= 30_000 ? {
     verified: true,
+    depthComplete: bids.length===5&&asks.length===5,
+    levelCount: { bids: bids.length, asks: asks.length },
     securityId: stock.id,
     market: stock.market,
     marketDate: marketLocalDate(sourceTime, resolved.config.timezone),
@@ -145,7 +147,7 @@ export function parseEastmoneyQuote(stock, row, retrievedAt = new Date()) {
     prevCloseVerified: prevClose > 0,
     prevCloseMethod: prevClose > 0 ? '东方财富公开行情字段 f60（昨收）' : null,
     orderBook,
-    orderBookStatus: orderBook ? { valid: true, errors: [] } : { valid: false, errors: orderBookCheck.errors }
+    orderBookStatus: orderBook ? { valid: true, depthComplete: orderBook.depthComplete, levelCount: orderBook.levelCount, errors: [] } : { valid: false, errors: orderBookCheck.errors }
   };
   return quote;
 }
