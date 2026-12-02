@@ -137,11 +137,15 @@ export function getSnapshotStatus(now = new Date()) {
   const vcmVerifiedCount=valid.filter(q=>q.market==='港股'&&isVerifiedVcmSnapshot(q.vcm,now,q.id,q.marketDate)).length;
   const luldVerifiedCount=valid.filter(q=>q.market==='美股'&&isVerifiedLuldSnapshot(q.luld,now,q.id,q.marketDate)).length;
   const ipoVerifiedCount=IPO_SECURITIES.filter(s=>s.market==='A股'&&s.ipoRuleVerified===true&&s.listingDate).length;
+  const vcmTotalCount=SECURITY_MASTER.filter(s=>s.market==='港股').length;
+  const luldTotalCount=SECURITY_MASTER.filter(s=>s.market==='美股').length;
+  const ipoTotalCount=SECURITY_MASTER.filter(s=>s.market==='A股').length;
 
   return {
     mode: freshQuotes.length ? 'snapshot' : 'missing',
     freshQuoteCount: freshQuotes.length,
-    depthCount, vcmVerifiedCount, luldVerifiedCount,
+    depthCount, vcmVerifiedCount, luldVerifiedCount, vcmTotalCount, luldTotalCount, ipoTotalCount,
+    vcmMissingCount: Math.max(0,vcmTotalCount-vcmVerifiedCount), luldMissingCount: Math.max(0,luldTotalCount-luldVerifiedCount), ipoMissingCount: Math.max(0,ipoTotalCount-ipoVerifiedCount),
     ipoStatusUnverifiedCount: SECURITY_MASTER.filter(s=>s.market==='A股'&&!IPO_BY_ID[s.id]&&s.ipoRuleVerified!==true&&!s.listingDate).length, ipoVerifiedCount,
     staleQuoteCount: staleQuotes.length,
     missingQuoteCount: Math.max(0, SECURITY_MASTER.length - valid.length),
