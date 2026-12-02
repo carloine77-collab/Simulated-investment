@@ -1,6 +1,11 @@
 name: Refresh HKEX VCM eligibility list
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/refresh_hkex_vcm.py"
+      - ".github/workflows/refresh-hkex-vcm.yml"
   schedule:
     - cron: "20 1 * * 1-5"
 permissions:
