@@ -49,18 +49,24 @@ for (const quote of snapshot.quotes || []) {
 }
 
 export const QUOTE_MAX_AGE_MS = { 'A股': 72 * 60 * 60 * 1000, '港股': 72 * 60 * 60 * 1000, '美股': 72 * 60 * 60 * 1000 };
+export const SOURCE_QUOTE_MAX_AGE_MS = 60 * 60 * 1000;
 
 export function getQuoteFreshness(quote, now = new Date()) {
   if (!quote || !quote.retrievedAt || !quote.marketDate) return { fresh: false, reason: '缺少逐证券采集时间或交易日' };
   const retrievedAt = Date.parse(quote.retrievedAt);
+  const sourceTimestamp = Date.parse(quote.sourceTimestamp);
   const marketDate = Date.parse(quote.marketDate + 'T00:00:00Z');
   if (!Number.isFinite(retrievedAt) || !Number.isFinite(marketDate)) return { fresh: false, reason: '行情时间格式无效' };
+  if (!Number.isFinite(sourceTimestamp)) return { fresh: false, reason: '缺少行情源原始时间戳' };
   const age = now.getTime() - retrievedAt;
+  const sourceAge = now.getTime() - sourceTimestamp;
   if (age < -5 * 60 * 1000) return { fresh: false, reason: '采集时间位于未来' };
+  if (sourceAge < -5_000) return { fresh: false, reason: '行情源时间位于未来' };
+  if (sourceAge > SOURCE_QUOTE_MAX_AGE_MS) return { fresh: false, reason: '行情源原始时间超过60分钟有效期' };
   const maxAge = QUOTE_MAX_AGE_MS[quote.market] || 72 * 60 * 60 * 1000;
   if (age > maxAge) return { fresh: false, reason: '行情采集时间超过有效期' };
   if (now.getTime() - marketDate > maxAge + 24 * 60 * 60 * 1000) return { fresh: false, reason: '交易所行情日期过旧' };
-  return { fresh: true, ageMs: age, reason: '' };
+  return { fresh: true, ageMs: age, sourceAgeMs: sourceAge, reason: '' };
 }
 
 function isFreshControlSnapshot(control, now = new Date(), securityId = null, marketDate = null) {
