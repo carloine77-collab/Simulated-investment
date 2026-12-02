@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveEastmoneySecid, parseEastmoneyQuote, hasUsableLiveQuote, getPriorityQuoteTargets } from './liveQuotes.js';
+import { resolveEastmoneySecid, parseEastmoneyQuote, hasUsableLiveQuote, getPriorityQuoteTargets, parseEastmoneyTrades, parseEastmoneyKlines, parseEastmoneyTrends } from './liveQuotes.js';
 
 test('resolves Eastmoney market identifiers for all supported exchanges', () => {
   assert.equal(resolveEastmoneySecid({exchangeCode:'SSE',symbol:'600519'}).secid,'1.600519');
@@ -146,4 +146,33 @@ test('rejects crossed or unordered public depth rather than labeling it verified
   const quote=parseEastmoneyQuote(stock,row,now);
   assert.equal(quote.orderBook,null);
   assert.equal(quote.orderBookStatus.valid,false);
+});
+
+
+test('parses source-timestamped trade prints and normalizes A-share lot volume', () => {
+  const stock={id:'SSE:600519',symbol:'600519',market:'A股',exchangeCode:'SSE'};
+  const rows=[
+    '14:59:58,100.01,3,2,1',
+    '14:59:59,100.02,2,1,2',
+    '14:59:59,100.02,2,1,0'
+  ];
+  const trades=parseEastmoneyTrades(stock,rows,'2026-12-02',new Date('2026-12-02T07:00:00Z'));
+  assert.equal(trades.length,2);
+  assert.equal(trades[0].quantity,300);
+  assert.equal(trades[0].aggressorSide,'买方主动');
+  assert.equal(trades[1].quantity,200);
+  assert.equal(trades[1].aggressorSide,'卖方主动');
+});
+
+test('parses daily OHLCV bars and timezone-aware intraday trends', () => {
+  const bars=parseEastmoneyKlines(['2026-12-01,100,102,103,99,123,456000,4,2,2,1']);
+  assert.equal(bars.length,1);
+  assert.equal(bars[0].open,100);
+  assert.equal(bars[0].close,102);
+  assert.equal(bars[0].volume,123);
+  const stock={id:'NASDAQ:AAPL',symbol:'AAPL',market:'美股',exchangeCode:'NASDAQ'};
+  const trends=parseEastmoneyTrends(stock,['2026-12-02 09:30,100,10,1000']);
+  assert.equal(trends.length,1);
+  assert.equal(trends[0].price,100);
+  assert.equal(trends[0].time,'2026-12-02T14:30:00.000Z');
 });
