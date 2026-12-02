@@ -66,3 +66,23 @@ test('legacy positions reconstruct untracked quantity from missing or partial lo
  const partialLots=normalizeAccount({...base,positions:[{symbol:'600519',market:'A股',currency:'CNY',qty:100,avg:10,last:11,lots:[{qty:40}]}]});
  assert.equal(partialLots.positions[0].legacyUntrackedQty,60);
 });
+
+
+test('malformed ledger entries are rejected instead of silently discarded',()=>{
+  assert.throws(()=>normalizeAccount({...base,trades:[{symbol:'600519',qty:100,price:'bad'}]}),/成交记录.*停止恢复/);
+  assert.throws(()=>normalizeAccount({...base,positions:[{symbol:'600519',qty:0,avg:10,last:11}]}),/持仓记录.*停止恢复/);
+  assert.throws(()=>normalizeAccount({...base,orders:[{symbol:'600519',side:'买入',qty:100,limitPrice:0}]}),/未成交委托.*停止恢复/);
+  assert.throws(()=>normalizeAccount({...base,pendingSettlements:[{id:'bad',currency:'CNY',amount:100,settlementDate:'invalid'}]}),/待交收记录.*停止恢复/);
+});
+
+test('normalization preserves every valid ledger entry without filtering history',()=>{
+  const normalized=normalizeAccount({...base,
+    trades:[{id:'trade-1',symbol:'600519',qty:100,price:10}],
+    orders:[{id:'order-1',symbol:'600519',side:'买入',qty:100,limitPrice:9,currency:'CNY'}],
+    pendingSettlements:[{id:'settle-1',currency:'HKD',amount:50,settlementDate:'2026-12-04'}]
+  });
+  assert.equal(normalized.trades.length,1);
+  assert.equal(normalized.orders.length,1);
+  assert.equal(normalized.pendingSettlements.length,1);
+  assert.equal(normalized.reservedCash.CNY,900);
+});
