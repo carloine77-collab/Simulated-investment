@@ -2,7 +2,7 @@ export const ORDER_BOOK_MAX_AGE_MS = 30_000;
 
 const validLevel = level =>
   level && Number.isFinite(Number(level.price)) && Number(level.price) > 0 &&
-  Number.isInteger(Number(level.quantity)) && Number(level.quantity) > 0;
+  Number.isSafeInteger(Number(level.quantity)) && Number(level.quantity) > 0;
 
 export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_MAX_AGE_MS, expected = {}) {
   const errors = [];
@@ -12,6 +12,7 @@ export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_
   if (expected.securityId && book?.securityId !== expected.securityId) errors.push('盘口证券唯一标识不匹配');
   if (expected.market && book?.market !== expected.market) errors.push('盘口市场不匹配');
   if (expected.marketDate && book?.marketDate !== expected.marketDate) errors.push('盘口交易日期与行情快照不匹配');
+  if (book?.depthHasGaps === true) errors.push('盘口档位存在空档，不能视为连续五档深度');
   if (!book?.retrievedAt || !Number.isFinite(Date.parse(book.retrievedAt))) errors.push('缺少有效盘口采集时间');
   if (!book?.sourceTimestamp || !Number.isFinite(Date.parse(book.sourceTimestamp))) errors.push('缺少行情源原始盘口时间戳');
   const retrievedAt = Date.parse(book?.retrievedAt);
