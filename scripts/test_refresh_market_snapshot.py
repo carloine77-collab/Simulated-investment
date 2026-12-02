@@ -1,10 +1,13 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.refresh_market_snapshot import build_quote, fetch_jobs
+from scripts.refresh_market_snapshot import EASTMONEY_DISABLED_GROUPS, build_quote, fetch_jobs
 
 
 class MarketSnapshotCollectorTests(unittest.TestCase):
+    def test_bse_and_amex_are_disabled_for_eastmoney(self):
+        self.assertEqual(EASTMONEY_DISABLED_GROUPS, {"BSE", "AMEX"})
+
     def test_fetch_jobs_accepts_endpoint_qualified_job_tuples(self):
         jobs = [("HKEX", "00700", "https://push2.eastmoney.com/api/qt/stock/get")]
         row = {"f57": "00700", "f43": "300"}
