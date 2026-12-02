@@ -199,3 +199,32 @@ test('pending-order targets refresh trade prints even when the quote itself is r
  const withRecentTape={...stock,orderBook:{tradesRetrievedAt:new Date(now-10_000).toISOString(),trades:[]}};
  assert.equal(getPriorityQuoteTargets({stocks:[withRecentTape],pendingOrders:pending,max:1,now}).length,0);
 });
+
+
+test('BSE and AMEX live quote and depth coverage uses exchange-qualified symbols and correct quantity units',()=>{
+  const cases=[
+    {stock:{id:'BSE:920025',symbol:'920025',market:'A股',exchangeCode:'BSE'},time:'20261202150000',rawQty:'12',expectedQty:1200},
+    {stock:{id:'AMEX:CLM',symbol:'CLM',market:'美股',exchangeCode:'AMEX'},time:'20261202020000',rawQty:'12',expectedQty:12}
+  ];
+  for(const item of cases){
+    const now=new Date('2026-12-02T07:00:10.000Z');
+    const row={f43:'100',f57:item.stock.symbol,f60:'99',f86:item.time,f170:'1.01'};
+    for(const [index,[bidPrice,bidQty,askPrice,askQty]] of [
+      [0,['f19','f20','f39','f40']],
+      [1,['f17','f18','f37','f38']],
+      [2,['f15','f16','f35','f36']],
+      [3,['f13','f14','f33','f34']],
+      [4,['f11','f12','f31','f32']]
+    ]){
+      row[bidPrice]=String(99.99-index*0.01);row[bidQty]=item.rawQty;
+      row[askPrice]=String(100.01+index*0.01);row[askQty]=item.rawQty;
+    }
+    const quote=parseEastmoneyQuote(item.stock,row,now);
+    assert.equal(quote.orderBook?.verified,true);
+    assert.equal(quote.orderBook?.bids.length,5);
+    assert.equal(quote.orderBook?.asks.length,5);
+    assert.equal(quote.orderBook?.bids[0].quantity,item.expectedQty);
+    assert.equal(quote.orderBook?.asks[0].quantity,item.expectedQty);
+    assert.equal(quote.orderBook?.quantityUnit,'股');
+  }
+});
