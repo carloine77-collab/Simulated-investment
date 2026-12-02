@@ -100,7 +100,7 @@ export function marketDate(date = new Date(), market = 'A股') {
 }
 
 export function isDayOrderExpired(market, orderDate, now = new Date()) {
-  if (!MARKET_TIMEZONES[market] || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(orderDate || ''))) return true;
+  if (!MARKET_TIMEZONES[market] || !/^\d{4}-\d{2}-\d{2}$/.test(String(orderDate || ''))) return true;
   const today = marketDate(now, market);
   if (today > orderDate) return true;
   if (today < orderDate) return false;
