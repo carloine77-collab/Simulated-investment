@@ -45,7 +45,7 @@ def parse_listing_date(value):
 def fetch_page(page, page_size=PAGE_SIZE):
     params = {
         "reportName": "RPT_PCF10_ORG_ISSUEINFO",
-        "columns": "SECURITY_CODE,SECUCODE,SECURITY_NAME_ABBR,LISTING_DATE",
+        "columns": "SECURITY_CODE,SECUCODE,LISTING_DATE",
         "pageNumber": str(page),
         "pageSize": str(page_size),
         "sortTypes": "-1",
