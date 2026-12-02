@@ -112,6 +112,17 @@ test('sell limit orders reserve available quantity against duplicate sell orders
   assert.match(second.reason,/占用可卖数量/);
 });
 
+test('sell validation counts only the remaining quantity of a partially filled legacy order', () => {
+  const before=account();
+  before.positions=[{securityId:'SSE:600519',symbol:'600519',qty:100,avg:100,last:100,costBasisCNY:10000,lots:[{qty:100,acquiredAt:'2026-11-28T02:00:00.000Z'}],legacyUntrackedQty:0}];
+  before.orders=[{id:'legacy-partial-sell',securityId:'SSE:600519',side:'卖出',qty:100,remainingQty:40,limitPrice:105,currency:'CNY'}];
+  const result=executeSimulationTrade({account:before,stock,side:'卖出',quantity:60,orderType:'限价单',limitPrice:100,now});
+  assert.equal(result.ok,true);
+  assert.equal(result.account.positions[0].qty,40);
+  assert.equal(result.account.orders[0].remainingQty,40);
+  assert.equal(result.account.trades[0].qty,60);
+});
+
 test('a last-trade price alone cannot fill a resting limit order without verified depth', () => {
   const pending=executeSimulationTrade({account:account(),stock,side:'买入',quantity:100,orderType:'限价单',limitPrice:99,now});
   const lowerQuote={...stock,price:98,quoteRetrievedAt:'2026-11-30T02:01:00.000Z'};
