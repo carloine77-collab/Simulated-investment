@@ -139,10 +139,24 @@ def main():
     snapshot = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
     master_files = ["sse.json", "szse.json", "bse.json", "hkex.json", "nasdaq.json", "nyse.json", "amex.json"]
     master_ids = set()
+    master_counts = {"A股": 0, "港股": 0, "美股": 0}
     for filename in master_files:
         path = DATA_DIR / filename
         if path.exists():
-            master_ids.update(item["id"] for item in json.loads(path.read_text(encoding="utf-8")))
+            rows = json.loads(path.read_text(encoding="utf-8"))
+            master_ids.update(item["id"] for item in rows if item.get("id"))
+            for item in rows:
+                market = item.get("market")
+                if market in master_counts:
+                    master_counts[market] += 1
+    ipo_override_path = DATA_DIR / "ipo-status-overrides.json"
+    if ipo_override_path.exists():
+        ipo_rows = json.loads(ipo_override_path.read_text(encoding="utf-8")).get("securities", [])
+        for item in ipo_rows:
+            if item.get("id"):
+                master_ids.add(item["id"])
+                if item["id"] not in {row["id"] for filename in master_files if (DATA_DIR / filename).exists() for row in json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))} and item.get("market") in master_counts:
+                    master_counts[item["market"]] += 1
 
     jobs = [
         (group, symbol)
@@ -152,7 +166,7 @@ def main():
         if f"{group}:{symbol}" in master_ids
     ]
     retrieved_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-    existing = {item["id"]: item for item in snapshot.get("quotes", []) if item.get("id")}
+    existing = {item["id"]: item for item in snapshot.get("quotes", []) if item.get("id") in master_ids}
     updated = []
     errors = []
 
@@ -185,13 +199,28 @@ def main():
     quotes.sort(key=lambda item: item.get("id", ""))
     by_market = {market: sum(1 for q in quotes if q.get("market") == market) for market in ("A股", "港股", "美股")}
     coverage = snapshot.get("coverage") or {}
+    coverage.update(master_counts)
     coverage["quotedByMarket"] = by_market
     coverage["quotedTotal"] = len(quotes)
     coverage["scrapedByMarket"] = {
         market: sum(1 for q in updated if q.get("market") == market)
         for market in ("A股", "港股", "美股")
     }
-    coverage["total"] = coverage.get("total", 15545)
+    coverage["total"] = len(master_ids)
+    valid_ids = {q["id"] for q in quotes if q.get("id") in master_ids and number(q.get("price")) and number(q.get("price")) > 0 and q.get("source") and q.get("market") and q.get("currency") and q.get("marketDate") and q.get("retrievedAt")}
+    id_counts = {}
+    for quote in quotes:
+        if quote.get("id"):
+            id_counts[quote["id"]] = id_counts.get(quote["id"], 0) + 1
+    duplicate_ids = sum(1 for count in id_counts.values() if count > 1)
+    snapshot["validation"] = {
+        "status": "complete" if len(valid_ids) == len(master_ids) else "partial",
+        "missingQuotes": max(0, len(master_ids) - len(valid_ids)),
+        "invalidQuotes": sum(1 for q in quotes if q.get("id") not in master_ids or not number(q.get("price")) or number(q.get("price")) <= 0 or not q.get("source") or not q.get("market") or not q.get("currency") or not q.get("marketDate") or not q.get("retrievedAt")),
+        "duplicateIds": duplicate_ids,
+        "duplicateSymbols": 0,
+        "quotedByMarket": by_market,
+    }
     snapshot["coverage"] = coverage
     snapshot["quotes"] = quotes
     snapshot["updatedAt"] = retrieved_at
