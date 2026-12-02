@@ -320,3 +320,15 @@ test('DAY orders expire at the local market close on the order date',()=>{
   assert.equal(isDayOrderExpired('美股','2026-11-27',new Date('2026-11-27T18:00:00Z')),true);
   assert.equal(isDayOrderExpired('美股','2026-11-30',new Date('2026-11-30T21:00:00Z')),true);
 });
+
+
+test('verified HKEX non-VCM securities do not require a VCM live-state feed',()=>{
+  const hk={
+    id:'HKEX:00001',symbol:'00001',displaySymbol:'00001',market:'港股',
+    exchange:'香港交易所',securityType:'EQUITY',lot:100,lotVerified:true,
+    price:100,vcmEligibilityVerified:true,vcmApplicable:false,
+    requireMarketControlVerification:false
+  };
+  const result=validateOrder({stock:hk,side:'买入',quantity:100,price:100,now});
+  assert.equal(result.valid,true);
+});
