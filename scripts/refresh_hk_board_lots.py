@@ -103,6 +103,9 @@ def fetch_workbook_rows():
         raise RuntimeError("openpyxl is required to parse the HKEX workbook") from exc
     workbook = load_workbook(BytesIO(raw), read_only=True, data_only=True)
     sheet = workbook.active
+    # HKEX's workbook may declare an undersized worksheet dimension; force a full XML scan.
+    if hasattr(sheet, 'reset_dimensions'):
+        sheet.reset_dimensions()
     rows = list(sheet.iter_rows(values_only=True))
     workbook.close()
     return rows
