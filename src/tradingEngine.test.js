@@ -340,3 +340,18 @@ test('DAY orders expire after the same-day market close, not at midnight',()=>{
   assert.equal(expired.orders.length,0);
   assert.equal(expired.orderHistory[0].status,'已过期');
 });
+
+test('pending foreign-currency orders do not fill when the reference FX rate is stale or missing',()=>{
+  const order={id:'usd-pending',securityId:'NASDAQ:AAPL',side:'买入',symbol:'AAPL',market:'美股',currency:'USD',qty:1,remainingQty:1,limitPrice:100,reservedAmount:100,time:'2026-11-30T14:59:00.000Z',timeInForce:'DAY',expireDate:'2026-11-30',executionMode:'公开逐笔成交队列估算',queueAhead:0,processedTradeIds:[]};
+  const quote={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',price:100,quoteMode:'live',quoteLive:true,quoteFresh:true,quoteSource:'public quote',quoteRetrievedAt:'2026-11-30T15:00:05.000Z',quoteSourceTimestamp:'2026-11-30T15:00:04.000Z',quoteMarketDate:'2026-11-30',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'public depth',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T15:00:05.000Z',sourceTimestamp:'2026-11-30T15:00:04.000Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:10}],trades:[{id:'print-1',time:'2026-11-30T15:00:01.000Z',price:100,quantity:5,aggressorSide:'卖方主动'}]}};
+  const before=account();
+  before.cash.USD=1000;
+  before.reservedCash={CNY:0,HKD:0,USD:100};
+  before.orders=[order];
+  const now=new Date('2026-11-30T15:00:10.000Z');
+  const result=matchPendingLimitOrders({account:before,stocks:[quote],fxRates:{CNY:1,HKD:0.91,USD:7.12},fxData:{status:'demo'},now});
+  assert.equal(result.filled,0);
+  assert.equal(result.account.orders.length,1);
+  assert.match(result.account.orders[0].lastAttemptReason,/汇率/);
+  assert.equal(result.account.positions.length,0);
+});
