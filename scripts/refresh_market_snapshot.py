@@ -28,6 +28,7 @@ USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
+EASTMONEY_DISABLED_GROUPS = {"BSE", "AMEX"}
 
 GROUPS = {
     "SSE": {"market": "A股", "currency": "CNY", "secid_prefix": "1", "tz": "Asia/Shanghai", "page": "https://quote.eastmoney.com/sh{symbol}.html"},
@@ -228,6 +229,12 @@ def main():
     for group, symbols in jobs_by_group.items():
         if not symbols:
             continue
+        if group in EASTMONEY_DISABLED_GROUPS:
+            probe_results[group] = {
+                "status": "disabled",
+                "reason": "Eastmoney probe failed across all candidate hosts; independent provider required"
+            }
+            continue
         probe_group, probe_symbol, row, error, selected_endpoint = fetch_one(group, symbols[0])
         if error:
             probe_results[group] = {"status": "unavailable", "detail": error}
@@ -256,8 +263,14 @@ def main():
     updated = valid_updates
 
     if len(updated) < 20:
+        total_watchlist_count = sum(len(symbols) for symbols in jobs_by_group.values())
+        successful_probes = sum(1 for result in probe_results.values() if result.get("status") == "available")
         details = "; ".join(errors[:12]) if errors else "source returned too few valid rows"
-        raise SystemExit(f"Refusing to replace snapshot: only {len(updated)} valid quotes from {len(jobs)} securities. {details}")
+        raise SystemExit(
+            f"Refusing to replace snapshot: only {len(updated)} valid quotes from "
+            f"{total_watchlist_count} watchlist securities; successful exchange probes={successful_probes}. "
+            f"Probe results={json.dumps(probe_results, ensure_ascii=False)}. {details}"
+        )
 
     quotes = list(existing.values())
     quotes.sort(key=lambda item: item.get("id", ""))
@@ -276,15 +289,18 @@ def main():
         group_times = [q.get("sourceTimestamp") for q in group_quotes if q.get("sourceTimestamp")]
         group_retrievals = [q.get("retrievedAt") for q in group_quotes if q.get("retrievedAt")]
         success_count = len(group_quotes)
-        attempted_count = len(symbols)
+        probe_status = probe_results.get(group, {}).get("status", "not-run")
+        attempted_count = len(symbols) if probe_status == "available" else 0
         coverage["scrapedByExchange"][group] = {
+            "universe": len(symbols),
             "attempted": attempted_count,
             "success": success_count,
             "failed": max(0, attempted_count - success_count),
-            "successRate": round(success_count / attempted_count, 4) if attempted_count else 0,
+            "successRate": round(success_count / attempted_count, 4) if attempted_count else None,
             "latestSourceTimestamp": max(group_times) if group_times else None,
             "latestRetrievedAt": max(group_retrievals) if group_retrievals else None,
-            "probeStatus": probe_results.get(group, {}).get("status", "not-run")
+            "probeStatus": probe_status,
+            "probeReason": probe_results.get(group, {}).get("reason") or probe_results.get(group, {}).get("detail")
         }
     coverage["total"] = len(master_ids)
     valid_ids = {q["id"] for q in quotes if q.get("id") in master_ids and number(q.get("price")) and number(q.get("price")) > 0 and q.get("source") and q.get("market") and q.get("currency") and q.get("marketDate") and q.get("retrievedAt")}
