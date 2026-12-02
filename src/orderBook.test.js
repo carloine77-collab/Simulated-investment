@@ -4,7 +4,7 @@ import { validateOrderBook, walkOrderBook, estimateQueueAhead, consumeTradeQueue
 
 const now = new Date('2026-12-01T10:00:00.000Z');
 const book = {
-  verified:true, securityId:'NASDAQ:AAPL', market:'美股', marketDate:'2026-12-01', source:'测试交易所深度快照', sourceUrl:'https://example.com/depth', retrievedAt:'2026-12-01T09:59:59.000Z',
+  verified:true, securityId:'NASDAQ:AAPL', market:'美股', marketDate:'2026-12-01', source:'测试交易所深度快照', sourceUrl:'https://example.com/depth', retrievedAt:'2026-12-01T09:59:59.000Z', sourceTimestamp:'2026-12-01T09:59:58.900Z',
   bids:[{price:99.9,quantity:100},{price:99.8,quantity:200},{price:99.7,quantity:300}],
   asks:[{price:100.1,quantity:50},{price:100.2,quantity:100},{price:100.3,quantity:200}]
 };
@@ -36,10 +36,16 @@ test('limit price prevents walking beyond the specified price and preserves resi
   assert.equal(result.fills.length,2);
 });
 
-test('queue estimate uses displayed same-price volume only',()=>{
-  assert.equal(estimateQueueAhead(book,'买入',99.8),200);
-  assert.equal(estimateQueueAhead(book,'卖出',100.2),100);
-  assert.equal(estimateQueueAhead(book,'买入',99.85),0);
+test('queue estimate includes better-priced and same-price displayed volume',()=>{
+  assert.equal(estimateQueueAhead(book,'买入',99.8),300);
+  assert.equal(estimateQueueAhead(book,'卖出',100.2),150);
+  assert.equal(estimateQueueAhead(book,'买入',99.85),100);
+  assert.equal(estimateQueueAhead(book,'卖出',100.15),50);
+});
+
+test('rejects stale source timestamps despite a recent local retrieval time',()=>{
+  const stale={...book,retrievedAt:now.toISOString(),sourceTimestamp:'2026-12-01T09:50:00.000Z'};
+  assert.equal(validateOrderBook(stale,now).valid,false);
 });
 
 test('queue advances only on later prints at limit with opposite aggressor side',()=>{
