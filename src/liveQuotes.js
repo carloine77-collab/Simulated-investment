@@ -1,4 +1,5 @@
 import { validateOrderBook } from './orderBook.js';
+import { validateOrderBook } from './orderBook.js';
 const ENDPOINT = 'https://push2.eastmoney.com/api/qt/stock/get';
 const FIELDS = 'f11,f12,f13,f14,f15,f16,f17,f18,f19,f20,f21,f22,f23,f24,f25,f26,f27,f28,f29,f30,f31,f32,f33,f34,f35,f36,f37,f38,f39,f40,f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170';
 const SOURCE = '东方财富公开网页行情（实时/延迟状态未获授权核验）';
@@ -195,7 +196,107 @@ function requestJsonp(url, timeoutMs = 10_000) {
   });
 }
 
-export async function fetchLiveQuote(stock) {
+
+export function parseEastmoneyTrades(stock, rows, marketDate, retrievedAt = new Date()) {
+  const resolved=resolveEastmoneySecid(stock);
+  if(!resolved||!Array.isArray(rows))return [];
+  const multiplier=stock.market==='A股'?100:1;
+  const received=retrievedAt instanceof Date?retrievedAt:new Date(retrievedAt);
+  const unique=new Map();
+  for(const raw of rows){
+    const columns=String(raw||'').split(',');
+    if(columns.length<5)continue;
+    const [clock,rawPrice,rawQuantity,,rawSide]=columns;
+    const price=finiteNumber(rawPrice);
+    const quantity=finiteNumber(rawQuantity);
+    const side=String(rawSide||'').trim();
+    if(!(price>0)||!(quantity>0)||!['1','2'].includes(side))continue;
+    const digits=String(clock||'').replace(/\D/g,'');
+    if(!/^\d{6}$/.test(digits))continue;
+    const timestamp=parseLocalTimestamp(String(marketDate).replaceAll('-','')+digits,resolved.config.timezone);
+    if(!timestamp||timestamp.getTime()>received.getTime()+5_000)continue;
+    const shares=quantity*multiplier;
+    if(!Number.isSafeInteger(shares)||shares<=0)continue;
+    const time=timestamp.toISOString();
+    const id=[stock.id,time,price,shares,side].join(':');
+    unique.set(id,{id,time,price,quantity:shares,aggressorSide:side==='1'?'买方主动':'卖方主动'});
+  }
+  return [...unique.values()].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+}
+
+export async function fetchLiveTrades(stock, marketDate) {
+  const resolved=resolveEastmoneySecid(stock);
+  if(!resolved)throw new Error('无法识别逐笔成交对应的证券市场代码。');
+  const params=new URLSearchParams({
+    secid:resolved.secid,fields1:'f1',fields2:'f51,f52,f53,f54,f55',
+    pos:'0',lmt:'500',ut:'fa5fd1943c7b386f172d6893dbf1b0c',_:String(Date.now())
+  });
+  const payload=await requestJsonp('https://push2.eastmoney.com/api/qt/stock/details/get?'+params.toString());
+  if(payload?.rc!==0||!Array.isArray(payload?.data?.details))throw new Error('行情源未返回可解析的逐笔成交。');
+  return parseEastmoneyTrades(stock,payload.data.details,marketDate,new Date());
+}
+
+const HISTORY_ENDPOINT='https://push2his.eastmoney.com/api/qt/stock/kline/get';
+const TRENDS_ENDPOINT='https://push2his.eastmoney.com/api/qt/stock/trends2/get';
+
+export function parseEastmoneyKlines(rows) {
+  if(!Array.isArray(rows))return [];
+  return rows.map(raw=>{
+    const parts=String(raw||'').split(',');
+    if(parts.length<7)return null;
+    const [date,open,close,high,low,volume,amount,amplitude,change,changeAmount,turnover]=parts;
+    const values=[open,close,high,low,volume,amount].map(finiteNumber);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||values.slice(0,4).some(value=>!(value>0)))return null;
+    return {date,open:values[0],close:values[1],high:values[2],low:values[3],volume:values[4],amount:values[5],amplitude:finiteNumber(amplitude),change:finiteNumber(change),changeAmount:finiteNumber(changeAmount),turnover:finiteNumber(turnover)};
+  }).filter(Boolean);
+}
+
+export function parseEastmoneyTrends(stock, rows) {
+  const resolved=resolveEastmoneySecid(stock);
+  if(!resolved||!Array.isArray(rows))return [];
+  return rows.map(raw=>{
+    const parts=String(raw||'').split(',');
+    if(parts.length<2)return null;
+    const [clock,rawPrice,rawVolume,rawAmount]=parts;
+    const price=finiteNumber(rawPrice);
+    if(!(price>0))return null;
+    const digits=String(clock||'').replace(/\D/g,'');
+    if(!/^\d{12}$/.test(digits))return null;
+    const timestamp=parseLocalTimestamp(digits,resolved.config.timezone);
+    if(!timestamp)return null;
+    return {time:timestamp.toISOString(),label:String(clock),price,volume:finiteNumber(rawVolume),amount:finiteNumber(rawAmount)};
+  }).filter(Boolean);
+}
+
+export async function fetchHistoricalKlines(stock,{period='daily',limit=180,adjustment='forward'}={}) {
+  const resolved=resolveEastmoneySecid(stock);
+  if(!resolved)throw new Error('该证券不支持历史K线代码映射。');
+  const klt=period==='weekly'?'102':period==='monthly'?'103':'101';
+  const params=new URLSearchParams({
+    secid:resolved.secid,fields1:'f1,f2,f3,f4,f5,f6',
+    fields2:'f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61',
+    klt,fqt:adjustment==='none'?'0':adjustment==='backward'?'2':'1',
+    end:'20500101',lmt:String(Math.min(500,Math.max(1,Number(limit)||180))),
+    ut:'fa5fd1943c7b386f172d6893dbf1b0c',_:String(Date.now())
+  });
+  const payload=await requestJsonp(HISTORY_ENDPOINT+'?'+params.toString());
+  if(payload?.rc!==0||!Array.isArray(payload?.data?.klines))throw new Error('历史行情源未返回有效K线。');
+  return parseEastmoneyKlines(payload.data.klines);
+}
+
+export async function fetchIntradayTrends(stock,{days=1}={}) {
+  const resolved=resolveEastmoneySecid(stock);
+  if(!resolved)throw new Error('该证券不支持分时行情代码映射。');
+  const params=new URLSearchParams({
+    secid:resolved.secid,fields1:'f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11',
+    fields2:'f51,f52,f53,f54,f55,f56,f57',ndays:String(days),iscr:'0',iscca:'0',
+    ut:'fa5fd1943c7b386f172d6893dbf1b0c',_:String(Date.now())
+  });
+  const payload=await requestJsonp(TRENDS_ENDPOINT+'?'+params.toString());
+  if(payload?.rc!==0||!Array.isArray(payload?.data?.trends))throw new Error('分时行情源未返回有效数据。');
+  return parseEastmoneyTrends(stock,payload.data.trends);
+}
+export async function fetchLiveQuote(stock,{includeTrades=false}={}) {
   const resolved = resolveEastmoneySecid(stock);
   if (!resolved) throw new Error('该证券暂不支持当前公开行情源的代码映射。');
   const params = new URLSearchParams({
@@ -208,7 +309,16 @@ export async function fetchLiveQuote(stock) {
   });
   const payload = await requestJsonp(ENDPOINT + '?' + params.toString());
   if (payload?.rc !== 0 || !payload?.data) throw new Error('行情源未返回该证券报价（可能不在该数据源覆盖范围内）。');
-  return parseEastmoneyQuote(stock, payload.data, new Date());
+  const quote=parseEastmoneyQuote(stock,payload.data,new Date());
+  if(includeTrades&&quote.orderBook){
+    try{
+      const trades=await fetchLiveTrades(stock,quote.quoteMarketDate);
+      quote.orderBook={...quote.orderBook,trades,tradesRetrievedAt:new Date().toISOString()};
+    }catch(error){
+      quote.orderBookStatus={valid:true,errors:['盘口有效；逐笔成交暂不可用：'+(error?.message||'来源不可用')]};
+    }
+  }
+  return quote;
 }
 
 export function getPriorityQuoteTargets({ stocks = [], positions = [], pendingOrders = [], watchlist = [], selectedId = '', max = 3, offset = 0, now = new Date() } = {}) {
@@ -227,6 +337,7 @@ export function getPriorityQuoteTargets({ stocks = [], positions = [], pendingOr
     ...positions.map(position => position.securityId || position.id || position.symbol),
     ...watchlist
   ].filter(Boolean);
+  const pendingIds=new Set(pendingOrders.map(order=>order.securityId).filter(Boolean));
   const seen = new Set();
   const ordered = [];
   for (const identifier of identifiers) {
@@ -248,10 +359,14 @@ export function getPriorityQuoteTargets({ stocks = [], positions = [], pendingOr
   const targets = [];
   if (limit <= 0) return targets;
   for (const stock of rotated) {
-    if (stock.quoteMode === 'live') {
-      const retrieved = Date.parse(stock.quoteRetrievedAt);
-      const age = current - retrieved;
-      if (Number.isFinite(age) && age >= -5_000 && age < 45_000) continue;
+    if(pendingIds.has(stock.id)){
+      const tapeTime=Date.parse(stock.orderBook?.tradesRetrievedAt);
+      const tapeAge=current-tapeTime;
+      if(Number.isFinite(tapeAge)&&tapeAge>=-5_000&&tapeAge<25_000)continue;
+    }else if(stock.quoteMode==='live'){
+      const retrieved=Date.parse(stock.quoteRetrievedAt);
+      const age=current-retrieved;
+      if(Number.isFinite(age)&&age>=-5_000&&age<45_000)continue;
     }
     targets.push(stock);
     if (targets.length >= limit) break;
