@@ -201,8 +201,8 @@ test('resting limit order fills only after public prints consume estimated queue
   const pending=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:99.99,now:time});
   assert.equal(pending.ok,true);
   assert.equal(pending.account.orders[0].queueAhead,10);
-  const nextQuote={...depthStock,price:100,quoteRetrievedAt:'2026-11-30T15:00:10.000Z',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T15:00:10.000Z',bids:[{price:99.99,quantity:5}],asks:[{price:100.01,quantity:20}],trades:[{id:'t1',time:'2026-11-30T15:00:05.000Z',price:99.99,quantity:15,aggressorSide:'卖方主动'}]}};
-  const matched=matchPendingLimitOrders({account:pending.account,stocks:[nextQuote],now:new Date('2026-11-30T15:00:11.000Z')});
+  const nextQuote={...depthStock,price:100,quoteRetrievedAt:'2026-11-30T15:00:10.000Z',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T15:00:10.000Z',sourceTimestamp:'2026-11-30T15:00:10.000Z',bids:[{price:99.99,quantity:5}],asks:[{price:100.01,quantity:20}],trades:[{id:'t1',time:'2026-11-30T15:00:05.000Z',price:99.99,quantity:15,aggressorSide:'卖方主动'}]}};
+  const matched=matchPendingLimitOrders({account:pending.account,stocks:[nextQuote],fxData:{status:'reference',rateConvention:'CNY_PER_UNIT',rates:{CNY:1,HKD:0.91,USD:7.12},rateDates:{HKD:'2026-11-30',USD:'2026-11-30'}},now:new Date('2026-11-30T15:00:11.000Z')});
   assert.equal(matched.filled,1);
   assert.equal(matched.account.positions[0].qty,5);
   assert.equal(matched.account.orders[0].remainingQty,5);
@@ -216,7 +216,7 @@ test('resting limit order fills only after public prints consume estimated queue
 
 test('A-share board-lot order can be partially executed below one lot by the exchange book',()=>{
   const time=new Date('2026-11-30T02:00:00.000Z');
-  const aShare={...stock,quoteRetrievedAt:'2026-11-30T01:59:59.000Z',prevCloseVerified:true,requireVerifiedPreviousClose:true,orderBook:{verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T01:59:59.000Z',bids:[{price:99.99,quantity:100}],asks:[{price:100,quantity:50}]}};
+  const aShare={...stock,quoteRetrievedAt:'2026-11-30T01:59:59.000Z',prevCloseVerified:true,requireVerifiedPreviousClose:true,orderBook:{verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T01:59:59.000Z',sourceTimestamp:'2026-11-30T01:59:59.000Z',bids:[{price:99.99,quantity:100}],asks:[{price:100,quantity:50}]}};
   const result=executeSimulationTrade({account:account(),stock:aShare,side:'买入',quantity:100,now:time});
   assert.equal(result.ok,true);
   assert.equal(result.filledQuantity,50);
@@ -258,7 +258,7 @@ test('depth execution rejects a fresh book from a different market date',()=>{
 test('partial limit fills charge the brokerage minimum once across the order lifecycle',()=>{
  const initial=executeSimulationTrade({
   account:account(),stock:{...stock,price:100.99,orderBook:{
-   verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:00:00.000Z',
+   verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:00:00.000Z',sourceTimestamp:'2026-11-30T02:00:00.000Z',
    bids:[{price:100.98,quantity:500}],asks:[{price:100.99,quantity:100}]
   }},
   side:'买入',quantity:200,orderType:'限价单',limitPrice:101,now
@@ -267,7 +267,7 @@ test('partial limit fills charge the brokerage minimum once across the order lif
  assert.equal(initial.filledQuantity,100);
  assert.equal(initial.account.orders[0].commissionPaid,5);
  const quote={...stock,price:101,quoteRetrievedAt:'2026-11-30T02:01:00.000Z',orderBook:{
-  verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:01:00.000Z',
+  verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:01:00.000Z',sourceTimestamp:'2026-11-30T02:01:00.000Z',
   bids:[{price:100.98,quantity:500}],asks:[{price:101.01,quantity:500}],
   trades:[{id:'t-1',time:'2026-11-30T02:01:05.000Z',price:101,quantity:100,aggressorSide:'卖方主动'}]
  }};
@@ -285,7 +285,7 @@ test('limit orders submitted without depth join the visible queue once a valid b
  const pending=executeSimulationTrade({account:account(),stock,side:'买入',quantity:100,orderType:'限价单',limitPrice:99,now});
  assert.equal(pending.ok,true);
  const firstQuote={...stock,price:100,quoteRetrievedAt:'2026-11-30T02:01:00.000Z',orderBook:{
-  verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:01:00.000Z',
+  verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/book',retrievedAt:'2026-11-30T02:01:00.000Z',sourceTimestamp:'2026-11-30T02:01:00.000Z',
   bids:[{price:99,quantity:500}],asks:[{price:100,quantity:500}],trades:[]
  }};
  const queued=matchPendingLimitOrders({account:pending.account,stocks:[firstQuote],now:new Date('2026-11-30T02:01:10.000Z')});
@@ -293,7 +293,7 @@ test('limit orders submitted without depth join the visible queue once a valid b
  assert.equal(queued.account.orders[0].executionMode,'公开逐笔成交队列估算');
  assert.equal(queued.account.orders[0].queueAhead,500);
  const nextQuote={...firstQuote,quoteRetrievedAt:'2026-11-30T02:02:00.000Z',orderBook:{
-  ...firstQuote.orderBook,retrievedAt:'2026-11-30T02:02:00.000Z',
+  ...firstQuote.orderBook,retrievedAt:'2026-11-30T02:02:00.000Z',sourceTimestamp:'2026-11-30T02:02:00.000Z',
   trades:[{id:'queue-trade-1',time:'2026-11-30T02:01:30.000Z',price:99,quantity:600,aggressorSide:'卖方主动'}]
  }};
  const filled=matchPendingLimitOrders({account:queued.account,stocks:[nextQuote],now:new Date('2026-11-30T02:02:10.000Z')});
@@ -333,7 +333,7 @@ test('B-share sale proceeds remain pending through the modeled T+3 settlement',(
 });
 
 test('DAY orders expire after the same-day market close, not at midnight',()=>{
-  const pending={id:'day-order',securityId:'SSE:600519',side:'买入',symbol:'600519',qty:100,remainingQty:100,limitPrice:99,currency:'CNY',reservedAmount:9905,time:'2026-11-30T02:00:00.000Z',expireDate:'2026-11-30',timeInForce:'DAY'};
+  const pending={id:'day-order',securityId:'SSE:600519',side:'买入',symbol:'600519',market:'A股',qty:100,remainingQty:100,limitPrice:99,currency:'CNY',reservedAmount:9905,time:'2026-11-30T02:00:00.000Z',expireDate:'2026-11-30',timeInForce:'DAY'};
   const active=expirePendingOrders({...account(),cash:{CNY:100000,HKD:0,USD:0},orders:[pending]},new Date('2026-11-30T06:59:00Z'));
   assert.equal(active.orders.length,1);
   const expired=expirePendingOrders(active,new Date('2026-11-30T07:00:00Z'));
