@@ -129,7 +129,8 @@ function App(){
     const target=stocks.find(item=>item.id===selected);
     if(!target)return;
     let active=true;
-    const load=async()=>{
+    const load=async(force=false)=>{
+      if(!force&&!getMarketSession(target,new Date()).isOpen)return;
       try{
         const quote=await requestLiveQuote(target);
         if(active)applyLiveQuote(target.id,quote);
@@ -137,8 +138,8 @@ function App(){
         if(active)setLiveQuoteError(error?.message||'公开行情暂不可用');
       }
     };
-    load();
-    const timer=setInterval(load,15000);
+    load(true);
+    const timer=setInterval(()=>load(false),15000);
     return ()=>{active=false;clearInterval(timer);};
   },[selected]);
   useEffect(()=>{
