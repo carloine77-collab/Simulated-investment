@@ -118,6 +118,29 @@ def fetch_one(group, symbol, endpoint=None):
             failures.append(f"{candidate_endpoint.split('/')[2]}: {type(exc).__name__}: {exc}")
     return group, symbol, None, "all candidate quote hosts failed: " + " | ".join(failures), None
 
+
+def fetch_jobs(jobs, max_workers=2):
+    """Fetch (group, symbol, endpoint) jobs and retain endpoint diagnostics."""
+    results = []
+    errors = []
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = {
+            pool.submit(fetch_one, group, symbol, endpoint): (group, symbol)
+            for group, symbol, endpoint in jobs
+        }
+        for future in as_completed(futures):
+            group, symbol = futures[future]
+            try:
+                result_group, result_symbol, row, error, _ = future.result()
+                if error:
+                    errors.append(f"{group}:{symbol}: {error}")
+                    continue
+                results.append((result_group, result_symbol, row))
+            except Exception as exc:
+                errors.append(f"{group}:{symbol}: {type(exc).__name__}: {exc}")
+    return results, errors
+
+
 def build_quote(group, symbol, row, retrieved_at):
     cfg = GROUPS[group]
     price = number(row.get("f43"))
@@ -243,31 +266,18 @@ def main():
         valid_updates.append(quote)
     updated = valid_updates
 
-    retrieved_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-    existing = {item["id"]: item for item in snapshot.get("quotes", []) if item.get("id") in master_ids}
-    updated = []
-    errors = []
-
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        futures = {pool.submit(fetch_one, group, symbol): (group, symbol) for group, symbol in jobs}
-        for future in as_completed(futures):
-            group, symbol = futures[future]
-            try:
-                result_group, result_symbol, row, error = future.result()
-                if error:
-                    errors.append(f"{group}:{symbol}: {error}")
-                    continue
-                quote = build_quote(result_group, result_symbol, row, retrieved_at)
-                if not quote:
-                    errors.append(f"{group}:{symbol}: invalid price, change, or source timestamp")
-                    continue
-                old = existing.get(quote["id"], {})
-                if isinstance(old.get("history"), list):
-                    quote["history"] = old["history"]
-                existing[quote["id"]] = quote
-                updated.append(quote)
-            except Exception as exc:
-                errors.append(f"{group}:{symbol}: {type(exc).__name__}: {exc}")
+    fetched_rows, fetch_errors = fetch_jobs(jobs, max_workers=2)
+    errors.extend(fetch_errors)
+    for result_group, result_symbol, row in fetched_rows:
+        quote = build_quote(result_group, result_symbol, row, retrieved_at)
+        if not quote:
+            errors.append(f"{result_group}:{result_symbol}: invalid price, change, or source timestamp")
+            continue
+        old = existing.get(quote["id"], {})
+        if isinstance(old.get("history"), list):
+            quote["history"] = old["history"]
+        existing[quote["id"]] = quote
+        updated.append(quote)
 
     if len(updated) < 20:
         details = "; ".join(errors[:12]) if errors else "source returned too few valid rows"
