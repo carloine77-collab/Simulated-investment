@@ -318,5 +318,5 @@ test('DAY orders expire at the local market close on the order date',()=>{
   assert.equal(isDayOrderExpired('A股','2026-11-30',new Date('2026-11-30T07:00:00Z')),true);
   assert.equal(isDayOrderExpired('港股','2026-12-24',new Date('2026-12-24T04:00:00Z')),true);
   assert.equal(isDayOrderExpired('美股','2026-11-27',new Date('2026-11-27T18:00:00Z')),true);
-  assert.equal(isDayOrderExpired('美股','2026-11-30',new Date('2026-11-30T20:00:00Z')),true);
+  assert.equal(isDayOrderExpired('美股','2026-11-30',new Date('2026-11-30T21:00:00Z')),true);
 });
