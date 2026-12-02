@@ -300,6 +300,28 @@ def main():
     coverage.update(master_counts)
     coverage["quotedByMarket"] = by_market
     coverage["quotedTotal"] = len(quotes)
+    master_by_exchange = {
+        group: sum(1 for security_id in master_ids if security_id.startswith(group + ":"))
+        for group in GROUPS
+    }
+    coverage["quotedByExchange"] = {}
+    coverage["quoteCoverageRateByExchange"] = {}
+    coverage["latestQuoteTimeByExchange"] = {}
+    for group, universe_count in master_by_exchange.items():
+        group_quotes = [q for q in quotes if q.get("id", "").startswith(group + ":")]
+        retrieved_times = [q.get("retrievedAt") for q in group_quotes if q.get("retrievedAt")]
+        source_times = [q.get("sourceTimestamp") for q in group_quotes if q.get("sourceTimestamp")]
+        market_dates = [q.get("marketDate") for q in group_quotes if q.get("marketDate")]
+        rate = round(len(group_quotes) / universe_count, 4) if universe_count else 0
+        coverage["quotedByExchange"][group] = {
+            "quoted": len(group_quotes), "total": universe_count, "coverageRate": rate
+        }
+        coverage["quoteCoverageRateByExchange"][group] = rate
+        coverage["latestQuoteTimeByExchange"][group] = {
+            "latestRetrievedAt": max(retrieved_times) if retrieved_times else None,
+            "latestSourceTimestamp": max(source_times) if source_times else None,
+            "latestMarketDate": max(market_dates) if market_dates else None
+        }
     coverage["scrapedByMarket"] = {
         market: sum(1 for q in updated if q.get("market") == market)
         for market in ("A股", "港股", "美股")
