@@ -13,9 +13,15 @@ export function validateOrderBook(book, now = new Date(), maxAgeMs = ORDER_BOOK_
   if (expected.market && book?.market !== expected.market) errors.push('盘口市场不匹配');
   if (expected.marketDate && book?.marketDate !== expected.marketDate) errors.push('盘口交易日期与行情快照不匹配');
   if (!book?.retrievedAt || !Number.isFinite(Date.parse(book.retrievedAt))) errors.push('缺少有效盘口采集时间');
-  const age = Date.parse(book?.retrievedAt) - now.getTime();
+  if (!book?.sourceTimestamp || !Number.isFinite(Date.parse(book.sourceTimestamp))) errors.push('缺少行情源原始盘口时间戳');
+  const retrievedAt = Date.parse(book?.retrievedAt);
+  const sourceTimestamp = Date.parse(book?.sourceTimestamp);
+  const age = retrievedAt - now.getTime();
   if (Number.isFinite(age) && age > 5_000) errors.push('盘口采集时间位于未来');
   if (Number.isFinite(age) && -age > maxAgeMs) errors.push('盘口超过30秒有效期');
+  if (Number.isFinite(sourceTimestamp) && Number.isFinite(retrievedAt) && sourceTimestamp > retrievedAt + 5_000) errors.push('行情源盘口时间晚于本地采集时间');
+  if (Number.isFinite(sourceTimestamp) && now.getTime() - sourceTimestamp > maxAgeMs) errors.push('行情源原始盘口数据超过30秒有效期');
+  if (Number.isFinite(sourceTimestamp) && sourceTimestamp - now.getTime() > 5_000) errors.push('行情源盘口时间位于未来');
   for (const side of ['bids', 'asks']) {
     const levels = book?.[side];
     if (!Array.isArray(levels) || levels.length < 1 || levels.length > 5 || !levels.every(validLevel)) {
@@ -57,10 +63,16 @@ export function walkOrderBook({ book, side, quantity, limitPrice = null }) {
 }
 
 export function estimateQueueAhead(book, side, limitPrice) {
+  if (!['买入','卖出'].includes(side)) return 0;
   const levels = side === '买入' ? book?.bids : book?.asks;
-  if (!Array.isArray(levels)) return 0;
-  const match = levels.find(level => Math.abs(Number(level.price) - Number(limitPrice)) < 1e-9);
-  return match ? Number(match.quantity) : 0;
+  const limit = Number(limitPrice);
+  if (!Array.isArray(levels) || !Number.isFinite(limit) || limit <= 0) return 0;
+  // Price-time priority: better-priced displayed orders and same-price volume are ahead.
+  return levels.reduce((total, level) => {
+    const price = Number(level?.price), quantity = Number(level?.quantity);
+    const betterOrEqual = side === '买入' ? price >= limit - 1e-9 : price <= limit + 1e-9;
+    return betterOrEqual && Number.isFinite(quantity) && quantity > 0 ? total + quantity : total;
+  }, 0);
 }
 
 /**
