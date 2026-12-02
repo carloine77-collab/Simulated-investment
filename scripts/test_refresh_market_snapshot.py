@@ -73,3 +73,8 @@ def test_quote_host_fallbacks_are_configured():
     assert len(ENDPOINTS) >= 2
     assert ENDPOINTS[0].startswith("https://push2.eastmoney.com/")
     assert any("push2delay.eastmoney.com" in host for host in ENDPOINTS)
+
+
+def test_eastmoney_uses_the_public_web_quote_token():
+    from scripts.refresh_market_snapshot import EASTMONEY_UT
+    assert EASTMONEY_UT == "fa5fd1943c7b386f172d6893dbf1b0c"
