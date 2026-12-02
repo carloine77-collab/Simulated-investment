@@ -112,7 +112,7 @@ export function parseEastmoneyQuote(stock, row, retrievedAt = new Date()) {
   const askBook = readLevels(askPairs);
   const bids = bidBook.levels;
   const asks = askBook.levels;
-  const candidateBook = bids.length && asks.length && sourceAgeMs >= -5_000 && sourceAgeMs <= 30_000 ? {
+  const candidateBook = bids.length===5 && asks.length===5 && !bidBook.hasGap && !askBook.hasGap && sourceAgeMs >= -5_000 && sourceAgeMs <= 30_000 ? {
     verified: true,
     depthComplete: bids.length===5&&asks.length===5,
     depthHasGaps: bidBook.hasGap || askBook.hasGap,
