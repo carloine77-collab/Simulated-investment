@@ -8,6 +8,7 @@ on:
     workflows:
       - "Refresh HKEX VCM eligibility list"
       - "Refresh A-share IPO listing dates"
+      - "Refresh HKEX board-lot reference"
     types: [completed]
     branches: [main]
 jobs:
