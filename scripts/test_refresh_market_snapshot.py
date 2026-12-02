@@ -1,5 +1,5 @@
 import unittest
-from refresh_market_snapshot import build_quote, source_datetime
+from refresh_market_snapshot import GROUPS, build_quote, source_datetime
 
 class ScraperTests(unittest.TestCase):
     def test_parse_market_local_timestamp(self):
@@ -26,6 +26,30 @@ class ScraperTests(unittest.TestCase):
         self.assertEqual(quote["price"], 1500)
         self.assertTrue(quote["prevCloseVerified"])
         self.assertEqual(quote["marketDate"], "2026-12-02")
+
+    def test_quote_collector_covers_beijing_and_nyse_american(self):
+        self.assertEqual(GROUPS["BSE"]["secid_prefix"], "0")
+        self.assertEqual(GROUPS["BSE"]["market"], "A股")
+        self.assertEqual(GROUPS["BSE"]["currency"], "CNY")
+        self.assertIn("/bj", GROUPS["BSE"]["page"].format(symbol="920025"))
+        self.assertEqual(GROUPS["AMEX"]["secid_prefix"], "107")
+        self.assertEqual(GROUPS["AMEX"]["market"], "美股")
+        self.assertEqual(GROUPS["AMEX"]["currency"], "USD")
+
+    def test_builds_exchange_qualified_quotes_for_newly_supported_exchanges(self):
+        cases = [
+            ("BSE", "920025", "20261202150000", "2026-12-02T07:00:00.000Z", "BSE:920025", "A股", "CNY"),
+            ("AMEX", "UTG", "20261202093000", "2026-12-02T14:30:00.000Z", "AMEX:UTG", "美股", "USD"),
+        ]
+        for group, symbol, source_time, retrieved_at, expected_id, market, currency in cases:
+            quote = build_quote(group, symbol, {
+                "f43":"100","f170":"1.01","f60":"99","f86":source_time
+            }, retrieved_at)
+            self.assertIsNotNone(quote)
+            self.assertEqual(quote["id"], expected_id)
+            self.assertEqual(quote["market"], market)
+            self.assertEqual(quote["currency"], currency)
+
 
 if __name__ == "__main__":
     unittest.main()
