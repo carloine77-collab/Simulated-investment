@@ -88,3 +88,45 @@ test('pending orders are first-class quote targets and zero batch size performs 
   assert.deepEqual(targets.map(stock=>stock.symbol),['NVDA','MSFT']);
   assert.deepEqual(getPriorityQuoteTargets({stocks,watchlist:['NASDAQ:AAPL'],max:0}),[]);
 });
+
+
+test('parses five-level public depth and normalizes mainland lots to shares', () => {
+  const stock = {id:'SSE:600519',symbol:'600519',market:'A股',exchangeCode:'SSE'};
+  const now = new Date('2026-12-02T07:00:10.000Z');
+  const row = {f43:'100',f57:'600519',f60:'99',f86:'20261202150000',f170:'1.01'};
+  for (let i=0;i<5;i++) {
+    row['f'+[19,17,15,13,11][i]] = String(99.99-i*0.01);
+    row['f'+[20,18,16,14,12][i]] = String(10+i);
+    row['f'+[39,37,35,33,31][i]] = String(100.01+i*0.01);
+    row['f'+[40,38,36,34,32][i]] = String(20+i);
+  }
+  const quote = parseEastmoneyQuote(stock,row,now);
+  assert.equal(quote.orderBook.bids.length,5);
+  assert.equal(quote.orderBook.asks.length,5);
+  assert.equal(quote.orderBook.bids[0].quantity,1000);
+  assert.equal(quote.orderBook.asks[4].quantity,2400);
+  assert.equal(quote.orderBook.rawQuantityUnit,'手（已换算为股）');
+});
+
+test('Hong Kong and US public depth quantities remain in shares', () => {
+  for (const stock of [
+    {id:'HKEX:00700',symbol:'00700',market:'港股',exchangeCode:'HKEX'},
+    {id:'NASDAQ:AAPL',symbol:'AAPL',market:'美股',exchangeCode:'NASDAQ'}
+  ]) {
+    const now = new Date('2026-12-02T07:00:10.000Z');
+    const row = {f43:'100',f57:stock.symbol,f60:'99',f86:'20261202150000',f170:'1.01'};
+    for (const [index,[bidPrice,bidQty,askPrice,askQty]] of [
+      [0,['f19','f20','f39','f40']],
+      [1,['f17','f18','f37','f38']],
+      [2,['f15','f16','f35','f36']],
+      [3,['f13','f14','f33','f34']],
+      [4,['f11','f12','f31','f32']]
+    ].entries()) {
+      row[bidPrice]=String(99.99-index*0.01);row[bidQty]='25';
+      row[askPrice]=String(100.01+index*0.01);row[askQty]='30';
+    }
+    const quote=parseEastmoneyQuote(stock,row,now);
+    assert.equal(quote.orderBook.bids[0].quantity,25);
+    assert.equal(quote.orderBook.asks[0].quantity,30);
+  }
+});
