@@ -6,7 +6,7 @@ import { starter, loadAccount, loadFxData, saveAccount, getAccountRecoverySnapsh
 import { classifySecurity, getSellableQuantity, getMarketSession } from './marketRules.js';
 import { DEFAULT_FEE_SETTINGS, calculateTradeFees, releaseMaturedSettlements, getPositionUnrealizedPnlCNY } from './tradingLedger.js';
 import { fetchReferenceRates } from './fxRates.js';
-import { fetchLiveQuote, hasUsableLiveQuote } from './liveQuotes.js';
+import { fetchLiveQuote, hasUsableLiveQuote, getPriorityQuoteTargets } from './liveQuotes.js';
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness,
   ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, Globe2, LayoutDashboard,
@@ -142,6 +142,49 @@ function App(){
     const timer=setInterval(()=>load(false),15000);
     return ()=>{active=false;clearInterval(timer);};
   },[selected]);
+
+  useEffect(()=>{
+    let active=true;
+    let busy=false;
+    let rotationOffset=0;
+    const refreshPortfolioQuotes=async()=>{
+      if(busy||document.visibilityState==='hidden')return;
+      busy=true;
+      try{
+        const targets=getPriorityQuoteTargets({
+          stocks,
+          positions:account.positions,
+          watchlist:account.watchlist,
+          selectedId:selected,
+          max:3,
+          offset:rotationOffset
+        });
+        rotationOffset+=Math.max(1,targets.length);
+        for(const target of targets){
+          if(!active)break;
+          if(!getMarketSession(target,new Date()).isOpen)continue;
+          try{
+            const quote=await requestLiveQuote(target);
+            if(active)applyLiveQuote(target.id,quote);
+          }catch{
+            // Background refresh failures do not overwrite the selected-security error state.
+          }
+        }
+      }finally{
+        busy=false;
+      }
+    };
+    const timer=window.setInterval(refreshPortfolioQuotes,60_000);
+    const onVisibilityChange=()=>{
+      if(document.visibilityState==='visible')refreshPortfolioQuotes();
+    };
+    document.addEventListener('visibilitychange',onVisibilityChange);
+    return ()=>{
+      active=false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange',onVisibilityChange);
+    };
+  },[portfolioQuoteTargetKey,selected]);
   useEffect(()=>{
     if(account.storageRecoveryRequired)return;
     let changed=false;
@@ -172,6 +215,7 @@ function App(){
   const pageStocks=filtered.slice((safePage-1)*pageSize,safePage*pageSize);
   const selectedSeries=useMemo(()=>Array.isArray(stock.history)?stock.history.map(item=>({t:item.date,v:Number(item.close)})).filter(item=>Number.isFinite(item.v)):[],[stock.symbol,stock.price]);
   const watchStocks=stocks.filter(s=>account.watchlist.includes(s.id));
+  const portfolioQuoteTargetKey=[...new Set([...account.positions.map(position=>position.securityId||position.id||position.symbol),...account.watchlist].filter(Boolean))].join('|');
   const freshQuoteCount=stocks.filter(s=>(s.quoteMode==='snapshot'&&s.quoteFresh)||hasUsableLiveQuote(s)).length;
   const staleQuoteCount=stocks.filter(s=>s.quoteMode==='stale'||(s.quoteMode==='live'&&!hasUsableLiveQuote(s))).length;
   const missingQuoteCount=Math.max(0,stocks.length-freshQuoteCount-staleQuoteCount);
