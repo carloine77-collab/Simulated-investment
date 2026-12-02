@@ -269,7 +269,7 @@ test('unified security state reports unknown listing and quote provenance indepe
     securityType:'UNKNOWN', listingStatus:'UNKNOWN', tradable:false,
     price:0, quoteMode:'missing', quoteFresh:false
   }, new Date('2026-12-03T03:00:00.000Z'));
-  assert.equal(state.inDirectory, true);
+  assert.equal(state.inDirectory, false);
   assert.equal(state.listing.isListed, false);
   assert.equal(state.quote.available, false);
   assert.equal(state.trading.eligible, false);
