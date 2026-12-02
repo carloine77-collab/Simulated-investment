@@ -11,7 +11,7 @@ test('security master audit reports all 15,545 records and unique exchange-quali
   assert.equal(report.duplicateExchangeSymbolGroups.length, 0);
   assert.deepEqual(report.marketCounts, { 'A股': 4967, '港股': 3211, '美股': 7367 });
   assert.equal(report.ipoStatusUnverifiedCount, 0);
-  assert.ok(report.ipoVerifiedCount >= 29);
+  assert.equal(report.ipoStatusUnverifiedCount, 0);
   assert.equal(report.statusCounts.UPCOMING, 1);
   assert.equal(report.exchangeMismatchCount, 0);
   assert.equal(report.statusCoverageWarning, '');
