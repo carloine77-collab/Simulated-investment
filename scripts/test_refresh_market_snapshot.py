@@ -78,3 +78,19 @@ def test_quote_host_fallbacks_are_configured():
 def test_eastmoney_uses_the_public_web_quote_token():
     from scripts.refresh_market_snapshot import EASTMONEY_UT
     assert EASTMONEY_UT == "fa5fd1943c7b386f172d6893dbf1b0c"
+
+
+    def test_fetch_one_returns_the_endpoint_that_actually_responded(self):
+        from refresh_market_snapshot import fetch_one
+        response = type("Response", (), {
+            "__enter__": lambda self: self,
+            "__exit__": lambda *args: None,
+            "read": lambda self: b'{"rc":0,"data":{"f57":"600519","f43":"150000","f60":"149000"}}'
+        })()
+        endpoint = "https://mirror.example/api/qt/stock/get"
+        with patch("refresh_market_snapshot.urlopen", return_value=response):
+            group, symbol, row, error, selected = fetch_one("SSE", "600519", endpoint)
+        self.assertEqual((group, symbol), ("SSE", "600519"))
+        self.assertIsNone(error)
+        self.assertEqual(row["f57"], "600519")
+        self.assertEqual(selected, endpoint)
