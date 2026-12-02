@@ -96,19 +96,27 @@ export function parseEastmoneyQuote(stock, row, retrievedAt = new Date()) {
   const bidPairs = [['f19','f20'],['f17','f18'],['f15','f16'],['f13','f14'],['f11','f12']];
   const askPairs = [['f39','f40'],['f37','f38'],['f35','f36'],['f33','f34'],['f31','f32']];
   const quantityMultiplier = stock.market === 'A股' ? 100 : 1;
-  const readLevels = pairs => pairs.map(([priceField,quantityField]) => {
-    const levelPrice = finiteNumber(row[priceField]);
-    const rawQuantity = finiteNumber(row[quantityField]);
-    if (!(levelPrice > 0) || !(rawQuantity > 0)) return null;
-    const quantity = rawQuantity * quantityMultiplier;
-    if (!Number.isSafeInteger(quantity) || quantity <= 0) return null;
-    return { price: levelPrice, quantity };
-  }).filter(Boolean);
-  const bids = readLevels(bidPairs);
-  const asks = readLevels(askPairs);
+  const readLevels = pairs => {
+    const rawLevels = pairs.map(([priceField,quantityField]) => {
+      const levelPrice = finiteNumber(row[priceField]);
+      const rawQuantity = finiteNumber(row[quantityField]);
+      if (!(levelPrice > 0) || !(rawQuantity > 0)) return null;
+      const quantity = rawQuantity * quantityMultiplier;
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) return null;
+      return { price: levelPrice, quantity };
+    });
+    const hasGap = rawLevels.some((level, index) => !level && rawLevels.slice(index + 1).some(Boolean));
+    return { levels: rawLevels.filter(Boolean), hasGap };
+  };
+  const bidBook = readLevels(bidPairs);
+  const askBook = readLevels(askPairs);
+  const bids = bidBook.levels;
+  const asks = askBook.levels;
   const candidateBook = bids.length && asks.length && sourceAgeMs >= -5_000 && sourceAgeMs <= 30_000 ? {
     verified: true,
     depthComplete: bids.length===5&&asks.length===5,
+    depthHasGaps: bidBook.hasGap || askBook.hasGap,
+    depthGapSides: [bidBook.hasGap ? 'bids' : null, askBook.hasGap ? 'asks' : null].filter(Boolean),
     levelCount: { bids: bids.length, asks: asks.length },
     securityId: stock.id,
     market: stock.market,
