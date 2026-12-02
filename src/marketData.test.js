@@ -276,3 +276,13 @@ test('unified security state reports unknown listing and quote provenance indepe
   assert.ok(state.trading.reasons.some(reason => reason.includes('上市状态')));
   assert.ok(state.trading.reasons.some(reason => reason.includes('报价')));
 });
+
+
+test('snapshot status exposes per-exchange coverage and failed collection diagnostics', () => {
+  const status = getSnapshotStatus(new Date('2026-12-03T12:00:00.000Z'));
+  assert.equal(status.collectionDiagnostics?.status, 'failed');
+  assert.equal(status.collectionDiagnostics?.successfulQuoteUpdates, 0);
+  assert.equal(status.coverage?.quotedByExchange?.AMEX?.quoted, 0);
+  assert.equal(status.coverage?.quotedByExchange?.HKEX?.quoted, 41);
+  assert.match(status.sourceNote, /七个交易所节点探测全部失败/);
+});
