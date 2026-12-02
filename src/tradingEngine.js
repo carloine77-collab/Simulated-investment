@@ -279,24 +279,45 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
       filled+=1;
       continue;
     }
-    const price=Number(quote.price);
-    const triggered=order.side==='买入'?price<=Number(order.limitPrice):price>=Number(order.limitPrice);
-    if(!triggered)continue;
+    if (!quote.orderBook || marketDate(now,quote.market)!==quote.quoteMarketDate ||
+        !validateOrderBook(quote.orderBook,now,undefined,{securityId:quote.id,market:quote.market,marketDate:quote.quoteMarketDate}).valid) continue;
+    const remainingQty=Math.max(0,Number(order.remainingQty??order.qty)||0);
+    const bookFill=walkOrderBook({book:quote.orderBook,side:order.side,quantity:remainingQty,limitPrice:Number(order.limitPrice)});
+    if(bookFill.quantity<=0)continue;
     const currency=order.currency||quote.currency;
-    const reservedCash={CNY:0,HKD:0,USD:0,...(next.reservedCash||{})};
-    reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||Number(order.qty)*Number(order.limitPrice)||0));
-    const withoutOrder={...next,orders:next.orders.filter(item=>item.id!==order.id),reservedCash};
-    const result=executeSimulationTrade({account:withoutOrder,stock:quote,side:order.side,quantity:order.qty,orderType:'市价单',fxRates,fxData,now});
-    if(result.ok){
-      const trades=[...result.account.trades];
-      if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:Number(order.limitPrice),executionMode:'参考价触发成交（无五档盘口）',queueModel:'未模拟'};
-      next={...result.account,trades,orderHistory:[{...order,status:'已成交',filledAt:now.toISOString(),fillPrice:price},...(result.account.orderHistory||[])]};
-      filled+=1;
-    }else{
-      const restored={...reservedCash};
-      restored[currency]=(Number(restored[currency])||0)+(Number(order.reservedAmount)||0);
-      next={...withoutOrder,orders:[{...order,lastAttemptReason:result.reason},...withoutOrder.orders],reservedCash:restored};
+    const oldReserve=Number(order.reservedAmount)||0;
+    const releaseReserve=order.side==='买入'&&remainingQty>0?oldReserve*(bookFill.quantity/remainingQty):0;
+    const reservedWithoutOrder={CNY:0,HKD:0,USD:0,...(next.reservedCash||{})};
+    reservedWithoutOrder[currency]=Math.max(0,(Number(reservedWithoutOrder[currency])||0)-oldReserve);
+    const withoutOrder={...next,orders:next.orders.filter(item=>item.id!==order.id),reservedCash:reservedWithoutOrder};
+    const result=executeSimulationTrade({
+      account:withoutOrder,
+      stock:{...quote,price:bookFill.vwap,orderBook:null,partialFillExecution:true,executionTime:now.toISOString()},
+      side:order.side,quantity:bookFill.quantity,orderType:'市价单',fxRates,fxData,now
+    });
+    if(!result.ok){
+      next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,lastAttemptReason:result.reason}:item)};
+      continue;
     }
+    const residual=remainingQty-bookFill.quantity;
+    const residualFee=residual>0&&order.side==='买入'?calculateTradeFees({
+      stock:{...quote,feeShareQuantity:residual},side:'买入',notional:residual*Number(order.limitPrice),
+      settings:next.feeSettings,tradeDate:now
+    }).total:0;
+    const newReserve=residual>0&&order.side==='买入'?residual*Number(order.limitPrice)+residualFee:0;
+    const nextReserved={CNY:0,HKD:0,USD:0,...(result.account.reservedCash||{})};
+    nextReserved[currency]=(Number(nextReserved[currency])||0)+newReserve;
+    const residualOrder=residual>0?{...order,qty:residual,remainingQty:residual,reservedAmount:newReserve,status:'部分成交，继续等待盘口',lastAttemptReason:null}:null;
+    const trades=[...result.account.trades];
+    if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:Number(order.limitPrice),requestedQty:remainingQty,unfilledQty:residual,executionMode:'真实公开五档盘口逐档撮合',depthFills:bookFill.fills,midPrice:bookFill.midPrice,slippageBps:bookFill.slippageBps,status:residual>0?'模拟部分成交':'模拟委托全部成交'};
+    next={
+      ...result.account,
+      reservedCash:nextReserved,
+      orders:residualOrder?[residualOrder,...(result.account.orders||[])]:result.account.orders,
+      orderHistory:[{...order,qty:bookFill.quantity,status:residual>0?'部分成交':'已成交',filledAt:now.toISOString(),fillPrice:bookFill.vwap,depthFills:bookFill.fills,remainingQty:residual},...(result.account.orderHistory||[])],
+      trades
+    };
+    filled+=1;
   }
   return {account:next,filled};
 }
