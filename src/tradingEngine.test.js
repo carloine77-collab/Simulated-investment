@@ -128,7 +128,7 @@ test('resting limit orders fill against verified opposing depth and preserve led
     verified:true,securityId:'SSE:600519',market:'A股',marketDate:'2026-11-30',source:'test depth',sourceUrl:'https://example.com/depth',retrievedAt:quoteTime,
     bids:[{price:98.97,quantity:500}],asks:[{price:98.99,quantity:100}]
   }};
-  const matched=matchPendingLimitOrders({account:pending.account,stocks:[depthQuote],now:new Date('2026-11-30T02:02:00.000Z')});
+  const matched=matchPendingLimitOrders({account:pending.account,stocks:[depthQuote],now:new Date('2026-11-30T02:01:10.000Z')});
   assert.equal(matched.filled,1);
   assert.equal(matched.account.orders.length,0);
   assert.equal(matched.account.positions[0].qty,100);
