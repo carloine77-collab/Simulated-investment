@@ -105,6 +105,8 @@ export function executeSimulationTrade({
   if (stock.quoteMode === 'snapshot' && (!stock.quoteSource || !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh)) return { ok: false, reason: '行情快照缺少有效逐证券来源/采集时间或已超过有效期，已阻止模拟成交。' };
   if (stock.quoteMode === 'live' && !hasUsableLiveQuote(stock, now)) return { ok: false, reason: '当前公开行情报价已过期或时间未核验，已阻止模拟成交。' };
   if (!['snapshot','live'].includes(stock.quoteMode)) return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先更新行情。' };
+  const tradeCurrency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
+  if(tradeCurrency!=='CNY'&&!isUsableReferenceFx(fxData,tradeCurrency,now))return {ok:false,reason:tradeCurrency+'参考汇率缺失或过期，交易引擎已阻止外币成交及人民币成本记账。'};
   if (stock.orderBook) return executeDepthSimulationTrade({account,stock,side,quantity,orderType,limitPrice,fxRates,fxData,now,feeSettingsOverride});
   if (!stock.quoteMarketDate || marketDate(now,stock.market)!==stock.quoteMarketDate) return {ok:false,reason:'没有当日有效五档盘口时，只能在报价所属交易日按参考价模拟；请先更新该证券当日行情。'};
   const tradeNow=stock.executionTime?new Date(stock.executionTime):now;
@@ -153,7 +155,8 @@ export function executeSimulationTrade({
   });
   const fee = feeBreakdown.total;
   const currency = stock.currency || (stock.market === 'A股' ? 'CNY' : stock.market === '港股' ? 'HKD' : 'USD');
-  const fxRateToCNY = Number(fxRates[currency]) || 1;
+  const fxRateToCNY = currency==='CNY' ? 1 : Number(fxData?.rates?.[currency]);
+  if(!Number.isFinite(fxRateToCNY)||fxRateToCNY<=0)return {ok:false,reason:currency+'参考汇率无效，已阻止人民币持仓成本记账。'};
   const cost = notional + (side === '买入' ? fee : -fee);
   const availableCash=(Number(account.cash?.[currency])||0)-(Number(account.reservedCash?.[currency])||0);
   const settlementDate = settlementDateFor(stock, tradeNow);
