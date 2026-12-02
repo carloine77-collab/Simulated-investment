@@ -2,12 +2,3059 @@
   "schemaVersion": 1,
   "source": "HKEX VCM Securities List",
   "sourceUrl": "https://www.hkex.com.hk/Services/Trading/Securities/Securities-Lists/Volatility-Control-Mechanism-%28VCM%29-Securities?sc_lang=en",
-  "effectiveDate": null,
-  "updatedAt": null,
-  "count": 0,
-  "securities": [],
+  "csvUrl": "https://www.hkex.com.hk/-/media/HKEX-Market/Services/Trading/Securities/Securities-Lists/Volatility-Control-Mechanism-(VCM)-Securities/VCM_list20261201_csv.csv",
+  "effectiveDate": "2026-12-01",
+  "updatedAt": "2026-12-02T16:34:51Z",
+  "count": 609,
+  "securities": [
+    {
+      "id": "HKEX:00001",
+      "stockCode": "00001",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00002",
+      "stockCode": "00002",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00003",
+      "stockCode": "00003",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00004",
+      "stockCode": "00004",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00005",
+      "stockCode": "00005",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00006",
+      "stockCode": "00006",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00008",
+      "stockCode": "00008",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00010",
+      "stockCode": "00010",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00012",
+      "stockCode": "00012",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00013",
+      "stockCode": "00013",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00014",
+      "stockCode": "00014",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00016",
+      "stockCode": "00016",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00017",
+      "stockCode": "00017",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00019",
+      "stockCode": "00019",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00020",
+      "stockCode": "00020",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00023",
+      "stockCode": "00023",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00027",
+      "stockCode": "00027",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00041",
+      "stockCode": "00041",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00066",
+      "stockCode": "00066",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00068",
+      "stockCode": "00068",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00081",
+      "stockCode": "00081",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00083",
+      "stockCode": "00083",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00087",
+      "stockCode": "00087",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00100",
+      "stockCode": "00100",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00101",
+      "stockCode": "00101",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00119",
+      "stockCode": "00119",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00123",
+      "stockCode": "00123",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00135",
+      "stockCode": "00135",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00136",
+      "stockCode": "00136",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00142",
+      "stockCode": "00142",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00144",
+      "stockCode": "00144",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00148",
+      "stockCode": "00148",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00151",
+      "stockCode": "00151",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00152",
+      "stockCode": "00152",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00165",
+      "stockCode": "00165",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00168",
+      "stockCode": "00168",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00173",
+      "stockCode": "00173",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00175",
+      "stockCode": "00175",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00177",
+      "stockCode": "00177",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00179",
+      "stockCode": "00179",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00189",
+      "stockCode": "00189",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00200",
+      "stockCode": "00200",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00220",
+      "stockCode": "00220",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00241",
+      "stockCode": "00241",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00257",
+      "stockCode": "00257",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00267",
+      "stockCode": "00267",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00268",
+      "stockCode": "00268",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00270",
+      "stockCode": "00270",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00285",
+      "stockCode": "00285",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00288",
+      "stockCode": "00288",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00290",
+      "stockCode": "00290",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00291",
+      "stockCode": "00291",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00293",
+      "stockCode": "00293",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00297",
+      "stockCode": "00297",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00300",
+      "stockCode": "00300",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00303",
+      "stockCode": "00303",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00308",
+      "stockCode": "00308",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00316",
+      "stockCode": "00316",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00317",
+      "stockCode": "00317",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00322",
+      "stockCode": "00322",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00325",
+      "stockCode": "00325",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00336",
+      "stockCode": "00336",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00340",
+      "stockCode": "00340",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00345",
+      "stockCode": "00345",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00354",
+      "stockCode": "00354",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00358",
+      "stockCode": "00358",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00363",
+      "stockCode": "00363",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00371",
+      "stockCode": "00371",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00376",
+      "stockCode": "00376",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00384",
+      "stockCode": "00384",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00386",
+      "stockCode": "00386",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00388",
+      "stockCode": "00388",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00390",
+      "stockCode": "00390",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00392",
+      "stockCode": "00392",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00425",
+      "stockCode": "00425",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00440",
+      "stockCode": "00440",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00460",
+      "stockCode": "00460",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00467",
+      "stockCode": "00467",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00486",
+      "stockCode": "00486",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00506",
+      "stockCode": "00506",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00512",
+      "stockCode": "00512",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00522",
+      "stockCode": "00522",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00546",
+      "stockCode": "00546",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00551",
+      "stockCode": "00551",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00552",
+      "stockCode": "00552",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00570",
+      "stockCode": "00570",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00576",
+      "stockCode": "00576",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00586",
+      "stockCode": "00586",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00590",
+      "stockCode": "00590",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00598",
+      "stockCode": "00598",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00600",
+      "stockCode": "00600",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00604",
+      "stockCode": "00604",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00625",
+      "stockCode": "00625",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00631",
+      "stockCode": "00631",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00636",
+      "stockCode": "00636",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00639",
+      "stockCode": "00639",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00656",
+      "stockCode": "00656",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00659",
+      "stockCode": "00659",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00666",
+      "stockCode": "00666",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00667",
+      "stockCode": "00667",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00669",
+      "stockCode": "00669",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00670",
+      "stockCode": "00670",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00683",
+      "stockCode": "00683",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00688",
+      "stockCode": "00688",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00696",
+      "stockCode": "00696",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00697",
+      "stockCode": "00697",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00700",
+      "stockCode": "00700",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00728",
+      "stockCode": "00728",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00751",
+      "stockCode": "00751",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00753",
+      "stockCode": "00753",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00762",
+      "stockCode": "00762",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00763",
+      "stockCode": "00763",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00772",
+      "stockCode": "00772",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00778",
+      "stockCode": "00778",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00780",
+      "stockCode": "00780",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00788",
+      "stockCode": "00788",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00800",
+      "stockCode": "00800",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00817",
+      "stockCode": "00817",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00819",
+      "stockCode": "00819",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00823",
+      "stockCode": "00823",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00826",
+      "stockCode": "00826",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00836",
+      "stockCode": "00836",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00839",
+      "stockCode": "00839",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00853",
+      "stockCode": "00853",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00855",
+      "stockCode": "00855",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00856",
+      "stockCode": "00856",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00857",
+      "stockCode": "00857",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00863",
+      "stockCode": "00863",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00867",
+      "stockCode": "00867",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00868",
+      "stockCode": "00868",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00880",
+      "stockCode": "00880",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00881",
+      "stockCode": "00881",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00883",
+      "stockCode": "00883",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00901",
+      "stockCode": "00901",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00902",
+      "stockCode": "00902",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00914",
+      "stockCode": "00914",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00916",
+      "stockCode": "00916",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00917",
+      "stockCode": "00917",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00921",
+      "stockCode": "00921",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00934",
+      "stockCode": "00934",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00939",
+      "stockCode": "00939",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00941",
+      "stockCode": "00941",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00956",
+      "stockCode": "00956",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00960",
+      "stockCode": "00960",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00966",
+      "stockCode": "00966",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00968",
+      "stockCode": "00968",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:00975",
+      "stockCode": "00975",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00981",
+      "stockCode": "00981",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00990",
+      "stockCode": "00990",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00991",
+      "stockCode": "00991",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:00992",
+      "stockCode": "00992",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00998",
+      "stockCode": "00998",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:00999",
+      "stockCode": "00999",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01021",
+      "stockCode": "01021",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01024",
+      "stockCode": "01024",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01030",
+      "stockCode": "01030",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01038",
+      "stockCode": "01038",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01044",
+      "stockCode": "01044",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01052",
+      "stockCode": "01052",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01055",
+      "stockCode": "01055",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01060",
+      "stockCode": "01060",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01066",
+      "stockCode": "01066",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01070",
+      "stockCode": "01070",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01071",
+      "stockCode": "01071",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01072",
+      "stockCode": "01072",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01083",
+      "stockCode": "01083",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01088",
+      "stockCode": "01088",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01093",
+      "stockCode": "01093",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01099",
+      "stockCode": "01099",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01109",
+      "stockCode": "01109",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01112",
+      "stockCode": "01112",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01113",
+      "stockCode": "01113",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01114",
+      "stockCode": "01114",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01117",
+      "stockCode": "01117",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01128",
+      "stockCode": "01128",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01133",
+      "stockCode": "01133",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01138",
+      "stockCode": "01138",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01157",
+      "stockCode": "01157",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01164",
+      "stockCode": "01164",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01171",
+      "stockCode": "01171",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01177",
+      "stockCode": "01177",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01179",
+      "stockCode": "01179",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01186",
+      "stockCode": "01186",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01191",
+      "stockCode": "01191",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01193",
+      "stockCode": "01193",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01196",
+      "stockCode": "01196",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01199",
+      "stockCode": "01199",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01208",
+      "stockCode": "01208",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01209",
+      "stockCode": "01209",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01211",
+      "stockCode": "01211",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01236",
+      "stockCode": "01236",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01258",
+      "stockCode": "01258",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01276",
+      "stockCode": "01276",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01277",
+      "stockCode": "01277",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01286",
+      "stockCode": "01286",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01288",
+      "stockCode": "01288",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01299",
+      "stockCode": "01299",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01302",
+      "stockCode": "01302",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01308",
+      "stockCode": "01308",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01310",
+      "stockCode": "01310",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01313",
+      "stockCode": "01313",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01316",
+      "stockCode": "01316",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01318",
+      "stockCode": "01318",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01333",
+      "stockCode": "01333",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01336",
+      "stockCode": "01336",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01339",
+      "stockCode": "01339",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01347",
+      "stockCode": "01347",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01357",
+      "stockCode": "01357",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01359",
+      "stockCode": "01359",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01361",
+      "stockCode": "01361",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01364",
+      "stockCode": "01364",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01368",
+      "stockCode": "01368",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01378",
+      "stockCode": "01378",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01384",
+      "stockCode": "01384",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01385",
+      "stockCode": "01385",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01392",
+      "stockCode": "01392",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01398",
+      "stockCode": "01398",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01405",
+      "stockCode": "01405",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01415",
+      "stockCode": "01415",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01428",
+      "stockCode": "01428",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01440",
+      "stockCode": "01440",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01478",
+      "stockCode": "01478",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01511",
+      "stockCode": "01511",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01513",
+      "stockCode": "01513",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01519",
+      "stockCode": "01519",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01530",
+      "stockCode": "01530",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01548",
+      "stockCode": "01548",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01579",
+      "stockCode": "01579",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01585",
+      "stockCode": "01585",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01609",
+      "stockCode": "01609",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01610",
+      "stockCode": "01610",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01651",
+      "stockCode": "01651",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01658",
+      "stockCode": "01658",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01672",
+      "stockCode": "01672",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01675",
+      "stockCode": "01675",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01681",
+      "stockCode": "01681",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01686",
+      "stockCode": "01686",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01698",
+      "stockCode": "01698",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01729",
+      "stockCode": "01729",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01735",
+      "stockCode": "01735",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01766",
+      "stockCode": "01766",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01768",
+      "stockCode": "01768",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01772",
+      "stockCode": "01772",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01776",
+      "stockCode": "01776",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01779",
+      "stockCode": "01779",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01783",
+      "stockCode": "01783",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01787",
+      "stockCode": "01787",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01788",
+      "stockCode": "01788",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01789",
+      "stockCode": "01789",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01797",
+      "stockCode": "01797",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01800",
+      "stockCode": "01800",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01801",
+      "stockCode": "01801",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01810",
+      "stockCode": "01810",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01811",
+      "stockCode": "01811",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01816",
+      "stockCode": "01816",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01818",
+      "stockCode": "01818",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01828",
+      "stockCode": "01828",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01833",
+      "stockCode": "01833",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01836",
+      "stockCode": "01836",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01860",
+      "stockCode": "01860",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01866",
+      "stockCode": "01866",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01876",
+      "stockCode": "01876",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01879",
+      "stockCode": "01879",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01880",
+      "stockCode": "01880",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01882",
+      "stockCode": "01882",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01883",
+      "stockCode": "01883",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01888",
+      "stockCode": "01888",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01896",
+      "stockCode": "01896",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01898",
+      "stockCode": "01898",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01907",
+      "stockCode": "01907",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01908",
+      "stockCode": "01908",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01910",
+      "stockCode": "01910",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01913",
+      "stockCode": "01913",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01918",
+      "stockCode": "01918",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01919",
+      "stockCode": "01919",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01921",
+      "stockCode": "01921",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01928",
+      "stockCode": "01928",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01929",
+      "stockCode": "01929",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01951",
+      "stockCode": "01951",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01952",
+      "stockCode": "01952",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01956",
+      "stockCode": "01956",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01963",
+      "stockCode": "01963",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:01972",
+      "stockCode": "01972",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01988",
+      "stockCode": "01988",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:01997",
+      "stockCode": "01997",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:01999",
+      "stockCode": "01999",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02005",
+      "stockCode": "02005",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02007",
+      "stockCode": "02007",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02013",
+      "stockCode": "02013",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02015",
+      "stockCode": "02015",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02016",
+      "stockCode": "02016",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02018",
+      "stockCode": "02018",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02020",
+      "stockCode": "02020",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02026",
+      "stockCode": "02026",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02038",
+      "stockCode": "02038",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02039",
+      "stockCode": "02039",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02050",
+      "stockCode": "02050",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02057",
+      "stockCode": "02057",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02076",
+      "stockCode": "02076",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02096",
+      "stockCode": "02096",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02097",
+      "stockCode": "02097",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02099",
+      "stockCode": "02099",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02128",
+      "stockCode": "02128",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02142",
+      "stockCode": "02142",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02145",
+      "stockCode": "02145",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02155",
+      "stockCode": "02155",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02157",
+      "stockCode": "02157",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02162",
+      "stockCode": "02162",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02171",
+      "stockCode": "02171",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02172",
+      "stockCode": "02172",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02186",
+      "stockCode": "02186",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02192",
+      "stockCode": "02192",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02196",
+      "stockCode": "02196",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02202",
+      "stockCode": "02202",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02225",
+      "stockCode": "02225",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02228",
+      "stockCode": "02228",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02232",
+      "stockCode": "02232",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02233",
+      "stockCode": "02233",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02238",
+      "stockCode": "02238",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02252",
+      "stockCode": "02252",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02259",
+      "stockCode": "02259",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02268",
+      "stockCode": "02268",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02269",
+      "stockCode": "02269",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02272",
+      "stockCode": "02272",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02273",
+      "stockCode": "02273",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02276",
+      "stockCode": "02276",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02282",
+      "stockCode": "02282",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02285",
+      "stockCode": "02285",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02313",
+      "stockCode": "02313",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02314",
+      "stockCode": "02314",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02318",
+      "stockCode": "02318",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02319",
+      "stockCode": "02319",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02328",
+      "stockCode": "02328",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02331",
+      "stockCode": "02331",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02333",
+      "stockCode": "02333",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02335",
+      "stockCode": "02335",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02338",
+      "stockCode": "02338",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02343",
+      "stockCode": "02343",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02356",
+      "stockCode": "02356",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02357",
+      "stockCode": "02357",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02359",
+      "stockCode": "02359",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02367",
+      "stockCode": "02367",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02378",
+      "stockCode": "02378",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02380",
+      "stockCode": "02380",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02382",
+      "stockCode": "02382",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02386",
+      "stockCode": "02386",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02388",
+      "stockCode": "02388",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02400",
+      "stockCode": "02400",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02419",
+      "stockCode": "02419",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02423",
+      "stockCode": "02423",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02432",
+      "stockCode": "02432",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02460",
+      "stockCode": "02460",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02473",
+      "stockCode": "02473",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02476",
+      "stockCode": "02476",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02477",
+      "stockCode": "02477",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02498",
+      "stockCode": "02498",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02506",
+      "stockCode": "02506",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02507",
+      "stockCode": "02507",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02510",
+      "stockCode": "02510",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02513",
+      "stockCode": "02513",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02517",
+      "stockCode": "02517",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02525",
+      "stockCode": "02525",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02526",
+      "stockCode": "02526",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02533",
+      "stockCode": "02533",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02553",
+      "stockCode": "02553",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02556",
+      "stockCode": "02556",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02565",
+      "stockCode": "02565",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02575",
+      "stockCode": "02575",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02577",
+      "stockCode": "02577",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02580",
+      "stockCode": "02580",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02583",
+      "stockCode": "02583",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02586",
+      "stockCode": "02586",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02588",
+      "stockCode": "02588",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02589",
+      "stockCode": "02589",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02590",
+      "stockCode": "02590",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02591",
+      "stockCode": "02591",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02595",
+      "stockCode": "02595",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02600",
+      "stockCode": "02600",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02601",
+      "stockCode": "02601",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02602",
+      "stockCode": "02602",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02607",
+      "stockCode": "02607",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02609",
+      "stockCode": "02609",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02610",
+      "stockCode": "02610",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02611",
+      "stockCode": "02611",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02616",
+      "stockCode": "02616",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02617",
+      "stockCode": "02617",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02618",
+      "stockCode": "02618",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02628",
+      "stockCode": "02628",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02632",
+      "stockCode": "02632",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02635",
+      "stockCode": "02635",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02637",
+      "stockCode": "02637",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02638",
+      "stockCode": "02638",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02643",
+      "stockCode": "02643",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02650",
+      "stockCode": "02650",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02652",
+      "stockCode": "02652",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02655",
+      "stockCode": "02655",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02656",
+      "stockCode": "02656",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02659",
+      "stockCode": "02659",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02661",
+      "stockCode": "02661",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02665",
+      "stockCode": "02665",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02666",
+      "stockCode": "02666",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02669",
+      "stockCode": "02669",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02670",
+      "stockCode": "02670",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02672",
+      "stockCode": "02672",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02675",
+      "stockCode": "02675",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02685",
+      "stockCode": "02685",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02687",
+      "stockCode": "02687",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02688",
+      "stockCode": "02688",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02689",
+      "stockCode": "02689",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02696",
+      "stockCode": "02696",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02697",
+      "stockCode": "02697",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02698",
+      "stockCode": "02698",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02706",
+      "stockCode": "02706",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02714",
+      "stockCode": "02714",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02718",
+      "stockCode": "02718",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02723",
+      "stockCode": "02723",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02726",
+      "stockCode": "02726",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02727",
+      "stockCode": "02727",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02729",
+      "stockCode": "02729",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02778",
+      "stockCode": "02778",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02788",
+      "stockCode": "02788",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02799",
+      "stockCode": "02799",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02858",
+      "stockCode": "02858",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02869",
+      "stockCode": "02869",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02877",
+      "stockCode": "02877",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02883",
+      "stockCode": "02883",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:02888",
+      "stockCode": "02888",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:02889",
+      "stockCode": "02889",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02899",
+      "stockCode": "02899",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:03277",
+      "stockCode": "03277",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03288",
+      "stockCode": "03288",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03306",
+      "stockCode": "03306",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03310",
+      "stockCode": "03310",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03311",
+      "stockCode": "03311",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03317",
+      "stockCode": "03317",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03320",
+      "stockCode": "03320",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03323",
+      "stockCode": "03323",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03328",
+      "stockCode": "03328",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:03330",
+      "stockCode": "03330",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03339",
+      "stockCode": "03339",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03355",
+      "stockCode": "03355",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03360",
+      "stockCode": "03360",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03380",
+      "stockCode": "03380",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03388",
+      "stockCode": "03388",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03393",
+      "stockCode": "03393",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03396",
+      "stockCode": "03396",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03606",
+      "stockCode": "03606",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03613",
+      "stockCode": "03613",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03618",
+      "stockCode": "03618",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03625",
+      "stockCode": "03625",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03633",
+      "stockCode": "03633",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03660",
+      "stockCode": "03660",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03668",
+      "stockCode": "03668",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03677",
+      "stockCode": "03677",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03690",
+      "stockCode": "03690",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:03692",
+      "stockCode": "03692",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:03696",
+      "stockCode": "03696",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03698",
+      "stockCode": "03698",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03738",
+      "stockCode": "03738",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03750",
+      "stockCode": "03750",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:03774",
+      "stockCode": "03774",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03800",
+      "stockCode": "03800",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03808",
+      "stockCode": "03808",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:03858",
+      "stockCode": "03858",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03868",
+      "stockCode": "03868",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03877",
+      "stockCode": "03877",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03881",
+      "stockCode": "03881",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03887",
+      "stockCode": "03887",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03888",
+      "stockCode": "03888",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03896",
+      "stockCode": "03896",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03898",
+      "stockCode": "03898",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03899",
+      "stockCode": "03899",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03900",
+      "stockCode": "03900",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03908",
+      "stockCode": "03908",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03918",
+      "stockCode": "03918",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03931",
+      "stockCode": "03931",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03933",
+      "stockCode": "03933",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03939",
+      "stockCode": "03939",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03968",
+      "stockCode": "03968",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:03969",
+      "stockCode": "03969",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03986",
+      "stockCode": "03986",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03988",
+      "stockCode": "03988",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:03993",
+      "stockCode": "03993",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:03996",
+      "stockCode": "03996",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03998",
+      "stockCode": "03998",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06030",
+      "stockCode": "06030",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06031",
+      "stockCode": "06031",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06049",
+      "stockCode": "06049",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06055",
+      "stockCode": "06055",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06060",
+      "stockCode": "06060",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06066",
+      "stockCode": "06066",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06069",
+      "stockCode": "06069",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06078",
+      "stockCode": "06078",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06082",
+      "stockCode": "06082",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06088",
+      "stockCode": "06088",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06090",
+      "stockCode": "06090",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06098",
+      "stockCode": "06098",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06099",
+      "stockCode": "06099",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06106",
+      "stockCode": "06106",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06110",
+      "stockCode": "06110",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06160",
+      "stockCode": "06160",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:06168",
+      "stockCode": "06168",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06181",
+      "stockCode": "06181",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:06186",
+      "stockCode": "06186",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06600",
+      "stockCode": "06600",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06618",
+      "stockCode": "06618",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:06636",
+      "stockCode": "06636",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06651",
+      "stockCode": "06651",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06655",
+      "stockCode": "06655",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06656",
+      "stockCode": "06656",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06658",
+      "stockCode": "06658",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06666",
+      "stockCode": "06666",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06675",
+      "stockCode": "06675",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06681",
+      "stockCode": "06681",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06682",
+      "stockCode": "06682",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06683",
+      "stockCode": "06683",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06687",
+      "stockCode": "06687",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06690",
+      "stockCode": "06690",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:06699",
+      "stockCode": "06699",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06715",
+      "stockCode": "06715",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06808",
+      "stockCode": "06808",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06809",
+      "stockCode": "06809",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06810",
+      "stockCode": "06810",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06818",
+      "stockCode": "06818",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06823",
+      "stockCode": "06823",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:06855",
+      "stockCode": "06855",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06862",
+      "stockCode": "06862",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:06869",
+      "stockCode": "06869",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06872",
+      "stockCode": "06872",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06881",
+      "stockCode": "06881",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06886",
+      "stockCode": "06886",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06938",
+      "stockCode": "06938",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06963",
+      "stockCode": "06963",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06969",
+      "stockCode": "06969",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:06979",
+      "stockCode": "06979",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06990",
+      "stockCode": "06990",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:06993",
+      "stockCode": "06993",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:07200",
+      "stockCode": "07200",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:07226",
+      "stockCode": "07226",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:07500",
+      "stockCode": "07500",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:07552",
+      "stockCode": "07552",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:07618",
+      "stockCode": "07618",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:07630",
+      "stockCode": "07630",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:07666",
+      "stockCode": "07666",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:07688",
+      "stockCode": "07688",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:07709",
+      "stockCode": "07709",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:07747",
+      "stockCode": "07747",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09606",
+      "stockCode": "09606",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09618",
+      "stockCode": "09618",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09626",
+      "stockCode": "09626",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09633",
+      "stockCode": "09633",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09636",
+      "stockCode": "09636",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09637",
+      "stockCode": "09637",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09658",
+      "stockCode": "09658",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09660",
+      "stockCode": "09660",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09678",
+      "stockCode": "09678",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09688",
+      "stockCode": "09688",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09690",
+      "stockCode": "09690",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09698",
+      "stockCode": "09698",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09699",
+      "stockCode": "09699",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09858",
+      "stockCode": "09858",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09863",
+      "stockCode": "09863",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09866",
+      "stockCode": "09866",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09868",
+      "stockCode": "09868",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09880",
+      "stockCode": "09880",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09887",
+      "stockCode": "09887",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09888",
+      "stockCode": "09888",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09890",
+      "stockCode": "09890",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09896",
+      "stockCode": "09896",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09898",
+      "stockCode": "09898",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09899",
+      "stockCode": "09899",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09901",
+      "stockCode": "09901",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09903",
+      "stockCode": "09903",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09911",
+      "stockCode": "09911",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09926",
+      "stockCode": "09926",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09927",
+      "stockCode": "09927",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09961",
+      "stockCode": "09961",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09969",
+      "stockCode": "09969",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09973",
+      "stockCode": "09973",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09985",
+      "stockCode": "09985",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:09987",
+      "stockCode": "09987",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09988",
+      "stockCode": "09988",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09992",
+      "stockCode": "09992",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:09993",
+      "stockCode": "09993",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09995",
+      "stockCode": "09995",
+      "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09999",
+      "stockCode": "09999",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80016",
+      "stockCode": "80016",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80020",
+      "stockCode": "80020",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80175",
+      "stockCode": "80175",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80291",
+      "stockCode": "80291",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80388",
+      "stockCode": "80388",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80700",
+      "stockCode": "80700",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80883",
+      "stockCode": "80883",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80941",
+      "stockCode": "80941",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:80992",
+      "stockCode": "80992",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:81024",
+      "stockCode": "81024",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:81211",
+      "stockCode": "81211",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:81299",
+      "stockCode": "81299",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:81810",
+      "stockCode": "81810",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:82020",
+      "stockCode": "82020",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:82318",
+      "stockCode": "82318",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:82331",
+      "stockCode": "82331",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:82333",
+      "stockCode": "82333",
+      "thresholdPct": 15
+    },
+    {
+      "id": "HKEX:82388",
+      "stockCode": "82388",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:83690",
+      "stockCode": "83690",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:86618",
+      "stockCode": "86618",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:89618",
+      "stockCode": "89618",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:89888",
+      "stockCode": "89888",
+      "thresholdPct": 10
+    },
+    {
+      "id": "HKEX:89988",
+      "stockCode": "89988",
+      "thresholdPct": 10
+    }
+  ],
   "limitations": [
-    "尚未成功抓取并校验HKEX官方CSV；所有港股VCM适用性暂视为未知。",
-    "VCM名单只表示适用范围，不代表实时监控状态。"
+    "该名单只确认证券是否属于HKEX VCM适用范围及其触发阈值，不表示当前正在监控或处于冷静期。",
+    "VCM实时监控状态仍须由逐证券、带源时间戳的实时数据提供；本名单不能替代实时状态。"
   ]
 }
