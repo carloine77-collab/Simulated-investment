@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getInitialStocks, getSnapshotStatus, searchMarketStocks, hasUsableSnapshotQuote, getQuoteFreshness } from './marketData.js';
 import { auditSecurityMaster } from './securityAudit.js';
-import { executeSimulationTrade, matchPendingLimitOrders } from './tradingEngine.js';
+import { executeSimulationTrade, matchPendingLimitOrders, expirePendingOrders } from './tradingEngine.js';
 import { starter, loadAccount, loadFxData, saveAccount, getAccountRecoverySnapshot, clearAccountRecoverySnapshot, createAccountBackup, restoreAccountBackup, FALLBACK_FX } from './accountStore.js';
 import { classifySecurity, getSellableQuantity, getMarketSession } from './marketRules.js';
 import { DEFAULT_FEE_SETTINGS, calculateTradeFees, releaseMaturedSettlements, getPositionUnrealizedPnlCNY, reconcileAccountLedger, auditAccountLedger } from './tradingLedger.js';
@@ -93,6 +93,15 @@ function App(){
   useEffect(()=>{if(account.storageRecoveryRequired)return;if(!saveAccount(account))setNotice('浏览器无法保存本地账户数据；请立即导出备份。');},[account]);
     useEffect(()=>{setStocks(current=>{const missing=account.positions.filter(p=>!current.some(s=>s.id===(p.securityId||p.symbol)||s.symbol===p.symbol)).map(p=>({...p,id:p.securityId||'LOCAL:'+p.symbol,name:p.name||p.symbol,price:0,change:null,quoteMode:'missing',quoteSource:'本地持仓记录',securityType:'UNKNOWN',tradable:false,lotVerified:false,industry:'未分类',sector:'未分类',desc:'从本地账户恢复的持仓证券；请在证券主数据库中核对其上市状态。'}));return missing.length?[...current,...missing]:current;});},[account.positions]);
   useEffect(()=>{try{localStorage.setItem('papertrade-learned-v1',JSON.stringify(learned));}catch{}},[learned]);
+  const pendingExpiryKey=account.orders.map(order=>order.id+':'+(order.expireDate||order.timeInForce||'DAY')).join('|');
+  useEffect(()=>{
+    if(!account.orders.length)return;
+    const expire=()=>setAccount(current=>expirePendingOrders(current,new Date()));
+    expire();
+    const timer=window.setInterval(expire,60_000);
+    return ()=>window.clearInterval(timer);
+  },[pendingExpiryKey]);
+
   useEffect(()=>{
     const release=()=>setAccount(current=>releaseMaturedSettlements(current,new Date()));
     release();
