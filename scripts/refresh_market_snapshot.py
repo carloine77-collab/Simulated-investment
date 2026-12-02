@@ -237,21 +237,9 @@ def main():
         updated.append((probe_group, probe_symbol, row))
         jobs.extend((group, symbol, selected_endpoint) for symbol in symbols[1:])
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = {
-            pool.submit(fetch_one, group, symbol, endpoint): (group, symbol)
-            for group, symbol, endpoint in jobs
-        }
-        for future in as_completed(futures):
-            group, symbol = futures[future]
-            try:
-                result_group, result_symbol, row, error, _ = future.result()
-                if error:
-                    errors.append(f"{group}:{symbol}: {error}")
-                    continue
-                updated.append((result_group, result_symbol, row))
-            except Exception as exc:
-                errors.append(f"{group}:{symbol}: {type(exc).__name__}: {exc}")
+    fetched_rows, fetch_errors = fetch_jobs(jobs, max_workers=2)
+    errors.extend(fetch_errors)
+    updated.extend(fetched_rows)
 
     valid_updates = []
     for result_group, result_symbol, row in updated:
@@ -265,19 +253,6 @@ def main():
         existing[quote["id"]] = quote
         valid_updates.append(quote)
     updated = valid_updates
-
-    fetched_rows, fetch_errors = fetch_jobs(jobs, max_workers=2)
-    errors.extend(fetch_errors)
-    for result_group, result_symbol, row in fetched_rows:
-        quote = build_quote(result_group, result_symbol, row, retrieved_at)
-        if not quote:
-            errors.append(f"{result_group}:{result_symbol}: invalid price, change, or source timestamp")
-            continue
-        old = existing.get(quote["id"], {})
-        if isinstance(old.get("history"), list):
-            quote["history"] = old["history"]
-        existing[quote["id"]] = quote
-        updated.append(quote)
 
     if len(updated) < 20:
         details = "; ".join(errors[:12]) if errors else "source returned too few valid rows"
