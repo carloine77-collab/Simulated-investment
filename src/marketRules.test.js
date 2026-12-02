@@ -195,7 +195,7 @@ test('US LULD pause and verified dynamic price bands are enforced', () => {
 
 test('unknown calendar years fail closed instead of assuming weekday trading', () => {
   const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100};
-  const result=getMarketSession(us,new Date('2027-01-04T16:00:00Z'));
+  const result=getMarketSession(us,new Date('2029-01-04T16:00:00Z'));
   assert.equal(result.isOpen,false);
   assert.equal(result.label,'交易日历未覆盖');
 });
