@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "src" / "data"
 SNAPSHOT_PATH = DATA_DIR / "market-snapshot.json"
 WATCHLIST_PATH = ROOT / "scripts" / "market-watchlist.json"
-ENDPOINT = "https://push2.eastmoney.com/api/qt/stock/get"
+ENDPOINTS = ("https://push2.eastmoney.com/api/qt/stock/get", "https://push2delay.eastmoney.com/api/qt/stock/get", "https://82.push2.eastmoney.com/api/qt/stock/get", "https://91.push2.eastmoney.com/api/qt/stock/get")
 FIELDS = "f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170"
 SOURCE = "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）"
 USER_AGENT = (
@@ -87,16 +87,26 @@ def fetch_one(group, symbol):
         "ut": "fa5fd1943c7b386f172d6893dbbd1d0c",
         "_": str(int(time.time() * 1000)),
     })
-    request = Request(
-        f"{ENDPOINT}?{params}",
-        headers={
-            "User-Agent": USER_AGENT,
-            "Referer": "https://quote.eastmoney.com/",
-            "Accept": "application/json,text/plain,*/*",
-        },
-    )
-    with open_with_retries(request) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Referer": "https://quote.eastmoney.com/",
+        "Accept": "application/json,text/plain,*/*",
+    }
+    payload = None
+    failures = []
+    for endpoint in ENDPOINTS:
+        request = Request(f"{endpoint}?{params}", headers=headers)
+        try:
+            with open_with_retries(request) as response:
+                candidate = json.loads(response.read().decode("utf-8"))
+            if isinstance(candidate, dict) and candidate.get("rc") == 0:
+                payload = candidate
+                break
+            failures.append(f"{endpoint.split('/')[2]}: provider rc={candidate.get('rc') if isinstance(candidate, dict) else 'invalid JSON'}")
+        except Exception as exc:
+            failures.append(f"{endpoint.split('/')[2]}: {type(exc).__name__}: {exc}")
+    if payload is None:
+        return group, symbol, None, "all quote hosts failed: " + " | ".join(failures)
     row = payload.get("data")
     if not isinstance(row, dict) or not row:
         return group, symbol, None, "empty quote response"
@@ -186,7 +196,7 @@ def main():
     updated = []
     errors = []
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         futures = {pool.submit(fetch_one, group, symbol): (group, symbol) for group, symbol in jobs}
         for future in as_completed(futures):
             group, symbol = futures[future]
