@@ -116,7 +116,7 @@ export function executeSimulationTrade({
   const current = account.positions.find(p => (p.securityId || p.id) === securityId);
   const qty = Number(quantity);
   const requestedPrice = orderType === '限价单' ? Number(limitPrice) : Number(stock.price);
-  const reservedSellQty=(account.orders||[]).filter(order=>order.securityId===securityId&&order.side==='卖出').reduce((sum,order)=>sum+(Number(order.qty)||0),0);
+  const reservedSellQty=(account.orders||[]).filter(order=>order.securityId===securityId&&order.side==='卖出').reduce((sum,order)=>sum+(Number(order.remainingQty??order.qty)||0),0);
   const validation = validateOrder({
     stock, side, quantity: qty, price: requestedPrice,
     orderType, position: current, now:tradeNow
