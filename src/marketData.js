@@ -174,6 +174,7 @@ export function getInitialStocks(now = new Date()) {
       quoteStaleReason: quoteValid ? freshness.reason : '',
       quoteMarketDate: quote?.marketDate || snapshot.marketDate || null,
       quoteMarketTime: quote?.marketTime || null,
+      quoteSourceTimestamp: quote?.sourceTimestamp || null,
       quoteRetrievedAt: quote?.retrievedAt || null,
       quoteSource: quote?.source || '尚未采集',
       quoteSourceUrl: quote?.sourceUrl || null,
