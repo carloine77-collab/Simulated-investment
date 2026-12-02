@@ -54,7 +54,7 @@ export function normalizeAccount(value){
     return x;
   });
   const corporateActionHistory=requireRows('corporateActionHistory').map((x,index)=>{
-    if(!x.id||!x.securityId||x.verified!==true||!/^https:\/\/\//i.test(String(x.sourceUrl||'')))throw new Error('公司行动记录 '+(index+1)+' 缺少核验信息；为避免静默丢账，已停止恢复');
+    if(!x.id||!x.securityId||x.verified!==true||!/^https:\/\//i.test(String(x.sourceUrl||'')))throw new Error('公司行动记录 '+(index+1)+' 缺少核验信息；为避免静默丢账，已停止恢复');
     return x;
   });
   const feeSettings={...DEFAULT_FEE_SETTINGS,...(value.feeSettings||{})};
