@@ -149,13 +149,14 @@ def main():
                 market = item.get("market")
                 if market in master_counts:
                     master_counts[market] += 1
+    base_master_ids = set(master_ids)
     ipo_override_path = DATA_DIR / "ipo-status-overrides.json"
     if ipo_override_path.exists():
         ipo_rows = json.loads(ipo_override_path.read_text(encoding="utf-8")).get("securities", [])
         for item in ipo_rows:
             if item.get("id"):
                 master_ids.add(item["id"])
-                if item["id"] not in {row["id"] for filename in master_files if (DATA_DIR / filename).exists() for row in json.loads((DATA_DIR / filename).read_text(encoding="utf-8"))} and item.get("market") in master_counts:
+                if item["id"] not in base_master_ids and item.get("market") in master_counts:
                     master_counts[item["market"]] += 1
 
     jobs = [
