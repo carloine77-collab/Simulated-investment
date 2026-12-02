@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "src" / "data"
 SNAPSHOT_PATH = DATA_DIR / "market-snapshot.json"
 WATCHLIST_PATH = ROOT / "scripts" / "market-watchlist.json"
-ENDPOINTS = ("https://push2.eastmoney.com/api/qt/stock/get", "https://push2delay.eastmoney.com/api/qt/stock/get", "https://82.push2.eastmoney.com/api/qt/stock/get", "https://91.push2.eastmoney.com/api/qt/stock/get")
+ENDPOINTS = ("https://push2.eastmoney.com/api/qt/stock/get", "https://82.push2.eastmoney.com/api/qt/stock/get", "https://91.push2.eastmoney.com/api/qt/stock/get", "https://push2delay.eastmoney.com/api/qt/stock/get")
 FIELDS = "f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170"
 SOURCE = "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）"
 USER_AGENT = (
@@ -84,7 +84,7 @@ def fetch_one(group, symbol):
         "fields": FIELDS,
         "fltt": "2",
         "invt": "2",
-        "ut": "fa5fd1943c7b386f172d6893dbbd1d0c",
+        "ut": "fa5fd1943c7b386f172d6893dbf1b0c",
         "_": str(int(time.time() * 1000)),
     })
     headers = {
