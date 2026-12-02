@@ -466,7 +466,7 @@ function App(){
     setModal('');
     flash(result.message);
   }
-  function cancelOrder(id){setAccount(a=>{const result=cancelPendingOrder(a,id,new Date());if(!result.ok){flash(result.reason);return a;}flash('委托已撤销；剩余冻结资金已释放。');return result.account;});}
+  function cancelOrder(id){setAccount(a=>cancelPendingOrder(a,id,new Date()).account||a);flash('委托已撤销；剩余冻结资金已释放。');}
   function exportUnparsedAccount(){
     const raw=getAccountRecoverySnapshot()?.raw;
     if(raw==null){flash('浏览器未能读取原始存档内容。');return;}
