@@ -4,11 +4,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_run:
+    workflows:
+      - "Refresh HKEX VCM eligibility list"
+      - "Refresh A-share IPO listing dates"
+    types: [completed]
+    branches: [main]
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
