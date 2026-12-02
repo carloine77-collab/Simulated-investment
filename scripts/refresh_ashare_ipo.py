@@ -181,6 +181,7 @@ def build_overlay(rows, master_by_symbol, previous, updated_at, minimum_matched=
             )
         if prior_date and is_exchange_primary_source(prior.get("ipoSource")):
             record = dict(prior)
+            record.setdefault("ipoSourceType", "exchange-primary")
         else:
             record = {
                 "id": security_id,
@@ -234,6 +235,9 @@ def main():
     master = load_master(previous)
     updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     payload = build_overlay(rows, master, previous, updated_at)
+    if payload.get("securities") == previous.get("securities") and payload.get("coverage") == previous.get("coverage"):
+        print(json.dumps({"unchanged": True, **payload["coverage"]}, ensure_ascii=False))
+        return
     temporary = OVERLAY_PATH.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(OVERLAY_PATH)
