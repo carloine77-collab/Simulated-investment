@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveEastmoneySecid, parseEastmoneyQuote, hasUsableLiveQuote } from './liveQuotes.js';
+import { resolveEastmoneySecid, parseEastmoneyQuote, hasUsableLiveQuote, getPriorityQuoteTargets } from './liveQuotes.js';
 
 test('resolves Eastmoney market identifiers for all supported exchanges', () => {
   assert.equal(resolveEastmoneySecid({exchangeCode:'SSE',symbol:'600519'}).secid,'1.600519');
