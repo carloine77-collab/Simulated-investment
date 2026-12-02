@@ -44,3 +44,17 @@ test('legacy pending buy orders reconstruct reserved buying power', () => {
   assert.equal(normalized.reservedCash.CNY,9900);
   assert.equal(normalized.orderHistory.length,0);
 });
+
+
+test('account normalization preserves valid cash flow and corporate action ledgers',()=>{
+ const normalized=normalizeAccount({...base,
+  externalCashFlows:[{id:'deposit-1',type:'入金',amount:100,amountCNY:100,currency:'CNY',time:'2026-12-01T00:00:00Z'}],
+  corporateActionHistory:[{id:'split-1',securityId:'SSE:600519',verified:true,sourceUrl:'https://www.sse.com.cn/'}]
+ });
+ assert.equal(normalized.externalCashFlows.length,1);
+ assert.equal(normalized.corporateActionHistory.length,1);
+});
+
+test('negative cash balances are rejected during account restoration',()=>{
+ assert.throws(()=>normalizeAccount({...base,cash:{CNY:-1,HKD:0,USD:0}}),/非负数字/);
+});
