@@ -36,16 +36,18 @@
 - [open-stock-data 证券目录及来源说明](https://github.com/irachex/open-stock-data)：项目说明其中国市场证券列表取自交易所公开数据，港股取自 HKEX 列表，美股取自 NASDAQ Screener。
 - [HKEX 证券资料说明](https://www.hkex.com.hk/Services/Market-Data-Services/Historical-Data-Services)：交易所说明证券主文件包含可交易证券及基本资料；完整逐证券买卖单位数据可能受数据产品许可限制。
 
-## 人工行情快照工作流
+## 自动行情快照工作流
 
-- 网站打开时只读取随 GitHub Pages 部署的本地 JSON，不会请求股票行情服务。
-- 用户在聊天中提出“更新行情”后，助手搜集 A 股、港股、美股公开行情，记录市场交易日/时点、采集时间和来源，进行代码匹配、重复检查、价格/涨跌幅/成交量校验。
-- 校验通过的数据写入 `src/data/market-snapshot.json` 并提交仓库；部署完成后网站读取新快照。
-- 数据源缺失、证券停牌或无法核验时保留空报价并记录原因，不猜测价格、不用网页打开时间冒充交易所时间。
-- 行情快照不会按 5 分钟自动过期；页面显示交易所行情日期与采集更新时间。旧快照仍明确标记为本地快照，而不是实时行情。
-- 快照可保存日线历史记录，只有存在真实历史数据时才绘制 K 线/价格图；不再生成随机示意走势图。
+- 网站打开时只读取随 GitHub Pages 部署的本地 JSON，不会直接请求股票行情服务。
+- GitHub Actions 工作流 `.github/workflows/refresh-market-data.yml` 配置为每 30 分钟采集一次，也支持手动触发；实际运行成功与否以 Actions 运行记录和快照时间为准。
+- 当前生产采集器使用东方财富公开行情接口。该来源没有经过交易所授权实时行情核验，页面不得将其标记为实时行情；来源时间戳由接口返回，交易是否可用按逐证券时间戳判断。
+- A 股、港股、美股按精选观察名单采集；北交所和 NYSE American 仅探测东方财富主节点，不再对这两个市场堆叠多个东方财富备用节点。探测失败时记录不可用，不伪造报价。
+- 每条报价分别保存来源时间戳和本地采集时间。采集失败时保留旧记录的原始时间，不刷新旧报价的时间戳；无来源时间戳或来源时间超过 60 分钟的报价不得用于模拟成交。
+- 快照的 `updatedAt` 表示文件生成时间，`collectionDiagnostics.lastAttemptAt` 表示最近一次采集尝试时间；二者都不替代逐证券的行情时间。
+- 数据源缺失、证券停牌或无法核验时保留旧报价并显示其原始时点，不能把它当作新报价；没有报价的证券价格保持空值，不猜测价格。
+- 快照可保存日线历史记录，只有存在真实历史数据时才绘制 K 线/价格图；不生成随机示意走势图。
 
-快照每条报价的主要字段：`id`（与证券主数据库一致，例如 `SSE:600519`）、`symbol`、`price`、`changePercent`、`prevClose`、`open/high/low`、`volume`、`turnover`、`marketDate`、`marketTime`、`retrievedAt`、`source` 和可选 `history`。
+快照每条报价的主要字段：`id`（与证券主数据库一致，例如 `SSE:600519`）、`symbol`、`price`、`changePercent`、`prevClose`、`open/high/low`、`volume`、`turnover`、`marketDate`、`marketTime`、`sourceTimestamp`、`retrievedAt`、`source` 和可选 `history`。
 
 ## 当前功能
 
