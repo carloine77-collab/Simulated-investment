@@ -184,7 +184,7 @@ test('simplified US marketable limit orders execute at the reference quote, not 
    assert.equal(result.account.positions[0].qty,10);
    assert.equal(result.account.trades[0].price,100);
    assert.equal(result.account.orders.length,0);
-   assert.equal(result.account.trades[0].executionMode,'参考价触发（无五档盘口）');
+   assert.equal(result.account.trades[0].executionMode,'公开网页行情参考价成交（无五档盘口）');
 });
 
 test('simplified US non-marketable limit orders wait for a later reference quote',()=>{
