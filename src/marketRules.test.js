@@ -35,7 +35,7 @@ test('HK and US settlement cycles do not block same-day resale', () => {
 
 test('unverified HK board lot blocks order validation', () => {
   const hk={symbol:'09988',market:'港股',exchange:'香港交易所',lot:100,lotVerified:false};
-  const result=validateOrder({stock:hk,side:'买入',quantity:100,price:100,now});
+  const result=validateOrder({stock:hk,side:'买入',quantity:100,price:100,orderType:'限价单',now});
   assert.equal(result.valid,false);
   assert.match(result.reason,/交易单位/);
 });
