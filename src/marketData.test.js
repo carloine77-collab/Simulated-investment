@@ -41,8 +41,9 @@ test('partial real snapshot loads only quoted securities and leaves all other pr
   const stocks = getInitialStocks(now);
   const status = getSnapshotStatus(now);
   assert.ok(MARKET_SNAPSHOT.quotes.length>=296);
-  assert.equal(status.quoteCount, MARKET_SNAPSHOT.quotes.length);
-  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-MARKET_SNAPSHOT.quotes.length);
+  assert.equal(status.validatedQuoteCount, MARKET_SNAPSHOT.quotes.length);
+  assert.equal(status.quoteCount, status.freshQuoteCount);
+  assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-status.validatedQuoteCount);
   assert.equal(status.totalCount, SECURITY_MASTER.length);
   const quoted=stocks.find(s=>s.id==='SSE:601318');
   const quotedMoutai=stocks.find(s=>s.id==='SSE:600519');
@@ -133,7 +134,7 @@ test('Hong Kong board-lot overrides enable only the specifically verified securi
     const stock=stocks.find(item=>item.id===id);
     assert.equal(stock.lot,lot);
     assert.equal(stock.lotVerified,true);
-    assert.equal(stock.quoteMode,'snapshot');
+    assert.ok(['snapshot','stale'].includes(stock.quoteMode));
   }
   const verified=stocks.filter(item=>item.market==='港股'&&item.lotVerified===true);
   assert.ok(verified.length>=4);
@@ -191,7 +192,7 @@ test('expanded snapshot passes identity validation while reporting absent depth 
 test('A-share quote coverage distinguishes sourced prior closes from verified IPO dates',()=>{
   const now=new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000);
   const stocks=getInitialStocks(now);
-  const quoted=stocks.filter(s=>s.market==='A股'&&s.quoteMode==='snapshot');
+  const quoted=stocks.filter(s=>s.market==='A股'&&s.price>0&&['snapshot','stale'].includes(s.quoteMode));
   const priorCloseVerified=quoted.filter(s=>s.prevCloseVerified===true&&s.prevClose>0);
   const ipoVerified=quoted.filter(s=>s.ipoRuleVerified===true&&/^\d{4}-\d{2}-\d{2}$/.test(s.ipoListingDate));
   assert.equal(quoted.length,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='A股').length);

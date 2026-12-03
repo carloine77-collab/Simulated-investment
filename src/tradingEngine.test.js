@@ -7,7 +7,7 @@ const stock = {
   id:'SSE:600519', exchangeCode:'SSE', symbol:'600519', displaySymbol:'600519', name:'贵州茅台',
   market:'A股', currency:'CNY', exchange:'上交所',
   securityType:'EQUITY', lot:100, lotVerified:true, tickSize:0.01,
-  price:100, prevClose:100, quoteMode:'snapshot', quoteMarketDate:'2026-11-30', quoteRetrievedAt:'2026-11-30T01:59:00.000Z', quoteFresh:true, quoteSource:'公开行情'
+  price:100, prevClose:100, quoteMode:'snapshot', quoteMarketDate:'2026-11-30', quoteRetrievedAt:'2026-11-30T01:59:00.000Z', quoteSourceTimestamp:'2026-11-30T01:59:00.000Z', quoteFresh:true, quoteSource:'公开行情'
 };
 const validFxData={status:'reference',rateConvention:'CNY_PER_UNIT',rates:{CNY:1,HKD:0.91,USD:7.12},rateDates:{HKD:'2026-11-30',USD:'2026-11-30'}};
 const account = () => ({
@@ -370,7 +370,7 @@ test('pending foreign-currency orders do not fill when the reference FX rate is 
 
 
 test('foreign-currency trades require verified FX in the engine and use the recorded FX snapshot',()=>{
- const usdStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,prevClose:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:00.000Z',quoteFresh:true,quoteSource:'test quote'};
+ const usdStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,prevClose:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:00.000Z',quoteSourceTimestamp:'2026-11-30T14:59:00.000Z',quoteFresh:true,quoteSource:'test quote'};
  const before=account();before.cash.USD=1000;
  const missing=executeSimulationTrade({account:before,stock:usdStock,side:'买入',quantity:1,now:new Date('2026-11-30T15:00:00.000Z')});
  assert.equal(missing.ok,false);
