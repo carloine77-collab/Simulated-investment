@@ -43,7 +43,7 @@ for (const quote of snapshot.quotes || []) {
   if (quote.id) quoteIdCounts.set(quote.id, (quoteIdCounts.get(quote.id) || 0) + 1);
 }
 for (const quote of snapshot.quotes || []) {
-  if (quoteIdCounts.get(quote.id) === 1 && validateMarketSnapshot({ quotes: [quote] }).valid) {
+  if (!['BSE','AMEX'].includes(String(quote.id||'').split(':')[0]) && quoteIdCounts.get(quote.id) === 1 && validateMarketSnapshot({ quotes: [quote] }).valid) {
     quoteById.set(quote.id, quote);
   }
 }
@@ -317,6 +317,7 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
     if (id && seen.has(id)) errors.push('证券标识重复：' + id);
     if (id) seen.add(id);
     if (id && !ids.has(id)) errors.push('行情对应的证券主键不在主数据库：' + id);
+    if (id && ['BSE','AMEX'].includes(String(id).split(':')[0])) errors.push('行情源暂不支持该交易所：' + id);
     const security = id ? securityById.get(id) : null;
     if (security && row.symbol !== security.symbol) errors.push('证券代码与主数据库不一致：' + id);
     if (security && row.market !== security.market) errors.push('证券市场与主数据库不一致：' + id);
