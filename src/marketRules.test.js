@@ -143,8 +143,8 @@ test('A-share settlement skips the 2026 Spring Festival holiday', () => {
 
 test('US early close on 2026-11-27 ends continuous trading at 13:00 ET', () => {
   const us={symbol:'AAPL',market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1};
-  const before=validateOrder({stock:us,side:'买入',quantity:1,price:200,now:new Date('2026-11-27T17:00:00.000Z')});
-  const after=validateOrder({stock:us,side:'买入',quantity:1,price:200,now:new Date('2026-11-27T18:30:00.000Z')});
+  const before=validateOrder({stock:us,side:'买入',quantity:1,price:200,orderType:'限价单',now:new Date('2026-11-27T17:00:00.000Z')});
+  const after=validateOrder({stock:us,side:'买入',quantity:1,price:200,orderType:'限价单',now:new Date('2026-11-27T18:30:00.000Z')});
   assert.equal(before.valid,true);
   assert.equal(after.valid,false);
 });
