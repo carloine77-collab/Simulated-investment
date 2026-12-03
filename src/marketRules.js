@@ -307,7 +307,6 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   const qty = Number(quantity);
   const px = Number(price);
   const session = getMarketSession(stock, now);
-  if (['港股','美股'].includes(profile.market) && orderType !== '限价单') return { valid:false, reason:'港股和美股当前使用简化模拟模式，只支持限价委托。', profile, session, sellableQty:getSellableQuantity(position,stock,now) };
   const sellableQty = getSellableQuantity(position, stock, now);
 
   if (!Number.isFinite(px) || px <= 0) return { valid: false, reason: '当前证券没有有效成交价格。', profile, session, sellableQty };
@@ -343,5 +342,6 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
     if (Math.abs(steps - Math.round(steps)) > 1e-7) return { valid: false, reason: '委托价格必须符合最小变动单位 ' + tickSize + '。', profile, session, sellableQty };
   }
   if (!session.isOpen) return { valid: false, reason: '当前不在该市场连续交易时段（' + session.label + '）。' + session.calendarNote, profile, session, sellableQty };
+  if (['港股','美股'].includes(profile.market) && orderType !== '限价单') return { valid:false, reason:'港股和美股当前使用简化模拟模式，只支持限价委托。', profile, session, sellableQty };
   return { valid: true, profile, session, sellableQty };
 }
