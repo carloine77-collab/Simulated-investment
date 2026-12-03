@@ -71,7 +71,7 @@ test('snapshot validation rejects duplicate identifiers and invalid prices', () 
 
 test('snapshot validation accepts a known security with a positive quote', () => {
   const result = validateMarketSnapshot({ quotes: [
-    { id: 'SSE:600519', symbol: '600519', market: 'A股', currency: 'CNY', price: 1500, changePercent: 1.2, volume: 1000, marketDate: '2026-12-01', retrievedAt: '2026-12-01T00:00:00.000Z', source: '公开收盘行情' }
+    { id: 'SSE:600519', symbol: '600519', market: 'A股', currency: 'CNY', price: 1500, changePercent: 1.2, volume: 1000, marketDate: '2026-12-01', retrievedAt: '2026-12-01T00:00:02.000Z', sourceTimestamp: '2026-12-01T00:00:00.000Z', source: '公开收盘行情' }
   ] });
   assert.equal(result.valid, true);
   assert.equal(result.quoteCount, 1);
@@ -252,7 +252,7 @@ test('unified security state separates directory, listing, quote, book, eligibil
     exchange:'香港交易所', securityType:'EQUITY', listingStatus:'LISTED',
     tradable:true, lot:100, lotVerified:true, price:10,
     quoteMode:'snapshot', quoteFresh:true, quoteSource:'verified delayed feed',
-    quoteMarketDate:'2026-12-03', quoteRetrievedAt:now.toISOString(),
+    quoteMarketDate:'2026-12-03', quoteRetrievedAt:now.toISOString(), quoteSourceTimestamp:now.toISOString(),
     vcmEligibilityVerified:true, vcmApplicable:false
   };
   const state = getSecurityState(hk, now);
@@ -274,7 +274,7 @@ test('unified security state blocks US securities without a fresh official LULD 
     securityType:'EQUITY', listingStatus:'LISTED', tradable:true,
     lot:1, lotVerified:true, price:100, quoteMode:'snapshot',
     quoteFresh:true, quoteSource:'delayed quote', quoteMarketDate:'2026-12-03',
-    quoteRetrievedAt:now.toISOString()
+    quoteRetrievedAt:now.toISOString(), quoteSourceTimestamp:now.toISOString()
   };
   const state = getSecurityState(us, now);
   assert.equal(state.trading.eligible, false);
@@ -303,4 +303,23 @@ test('snapshot status exposes per-exchange coverage and failed collection diagno
   assert.equal(status.coverage?.quotedByExchange?.AMEX?.total, 306);
   assert.equal(status.coverage?.quotedByExchange?.HKEX?.total, 3211);
   assert.ok(status.sourceNote.length > 0);
+});
+
+test('the 60-minute gate checks both provider time and retrieval time at the boundary', () => {
+  const now = new Date('2026-12-03T12:00:00.000Z');
+  const within = {
+    market:'A股', marketDate:'2026-12-03',
+    retrievedAt:'2026-12-03T11:00:00.000Z',
+    sourceTimestamp:'2026-12-03T11:00:00.000Z'
+  };
+  assert.equal(getQuoteFreshness(within, now).fresh, true);
+  assert.equal(getQuoteFreshness({...within, sourceTimestamp:'2026-12-03T10:59:59.999Z'}, now).fresh, false);
+  assert.equal(getQuoteFreshness({...within, retrievedAt:'2026-12-03T10:59:59.999Z'}, now).fresh, false);
+});
+
+test('unsupported BSE and AMEX quotes are explicitly marked unsupported', () => {
+  const now = new Date('2026-12-03T12:00:00.000Z');
+  const stocks = getInitialStocks(now);
+  assert.equal(stocks.find(s=>s.id.startsWith('BSE:'))?.quoteMode, 'unsupported');
+  assert.equal(stocks.find(s=>s.id.startsWith('AMEX:'))?.quoteMode, 'unsupported');
 });
