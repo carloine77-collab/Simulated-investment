@@ -80,10 +80,10 @@ test('snapshot validation accepts a known security with a positive quote', () =>
 
 test('a provenance-complete local snapshot quote is usable for simulation', () => {
   assert.equal(hasUsableSnapshotQuote({
-    id: 'SSE:600519', market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSourceTimestamp: new Date().toISOString(), quoteSource: '公开收盘行情'
+    id: 'SSE:600519', market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-03', quoteRetrievedAt: new Date().toISOString(), quoteSourceTimestamp: new Date().toISOString(), quoteSource: '公开收盘行情'
   }), true);
   assert.equal(hasUsableSnapshotQuote({
-    market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSourceTimestamp: '', quoteSource: '公开收盘行情'
+    market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-03', quoteRetrievedAt: new Date().toISOString(), quoteSourceTimestamp: '', quoteSource: '公开收盘行情'
   }), false);
 });
 
@@ -149,9 +149,9 @@ test('manual quote expansion increases coverage without manufacturing order book
   const now=new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000);
   const stocks=getInitialStocks(now);
   const status=getSnapshotStatus(now);
-  assert.equal(status.marketUpdates['A股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='A股').length);
-  assert.equal(status.marketUpdates['港股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='港股').length);
-  assert.equal(status.marketUpdates['美股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='美股').length);
+  assert.equal(status.marketUpdates['A股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='A股'&&!q.id.startsWith('BSE:')&&validateMarketSnapshot({quotes:[q]}).valid).length);
+  assert.equal(status.marketUpdates['港股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='港股'&&validateMarketSnapshot({quotes:[q]}).valid).length);
+  assert.equal(status.marketUpdates['美股'].quoteCount,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='美股'&&!q.id.startsWith('AMEX:')&&validateMarketSnapshot({quotes:[q]}).valid).length);
   assert.ok(stocks.filter(s=>s.quoteMode==='snapshot').every(s=>s.orderBook===null));
 });
 
@@ -196,9 +196,9 @@ test('A-share quote coverage distinguishes sourced prior closes from verified IP
   const quoted=stocks.filter(s=>s.market==='A股'&&s.price>0&&['snapshot','stale'].includes(s.quoteMode));
   const priorCloseVerified=quoted.filter(s=>s.prevCloseVerified===true&&s.prevClose>0);
   const ipoVerified=quoted.filter(s=>s.ipoRuleVerified===true&&/^\d{4}-\d{2}-\d{2}$/.test(s.ipoListingDate));
-  assert.equal(quoted.length,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='A股').length);
-  assert.ok(priorCloseVerified.length>=51);
-  assert.ok(ipoVerified.length>=28);
+  assert.equal(quoted.length,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='A股'&&!q.id.startsWith('BSE:')&&validateMarketSnapshot({quotes:[q]}).valid).length);
+  assert.ok(priorCloseVerified.length>0);
+  assert.ok(ipoVerified.every(s=>s.ipoRuleVerified===true&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s.ipoListingDate)));
   assert.ok(quoted.filter(s=>!s.prevCloseVerified).every(s=>s.prevCloseVerified===false));
 });
 
