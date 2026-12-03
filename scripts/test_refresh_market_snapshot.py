@@ -1,12 +1,13 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.refresh_market_snapshot import EASTMONEY_DISABLED_GROUPS, build_quote, classify_failure_types, fetch_jobs
+from scripts.refresh_market_snapshot import EASTMONEY_DISABLED_GROUPS, EASTMONEY_SINGLE_HOST_GROUPS, build_quote, classify_failure_types, fetch_jobs
 
 
 class MarketSnapshotCollectorTests(unittest.TestCase):
     def test_bse_and_amex_are_not_hard_disabled(self):
         self.assertEqual(EASTMONEY_DISABLED_GROUPS, set())
+        self.assertEqual(EASTMONEY_SINGLE_HOST_GROUPS, {"BSE", "AMEX"})
 
 
     def test_failure_classifier_separates_provider_and_symbol_errors(self):
