@@ -312,6 +312,32 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
       next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,lastAttemptReason:'该币种参考汇率缺失或超过7天未更新；已阻止挂单成交。'}:item)};
       continue;
     }
+    if (['港股','美股'].includes(order.market || quote.market)) {
+      if (marketDate(now,quote.market)!==quote.quoteMarketDate) continue;
+      const limit=Number(order.limitPrice), marketPrice=Number(quote.price);
+      const triggered=order.side==='买入'?marketPrice<=limit:marketPrice>=limit;
+      if (!triggered) continue;
+      const remainingQty=Math.max(0,Number(order.remainingQty??order.qty)||0);
+      if (!remainingQty) continue;
+      const currency=order.currency||quote.currency||'CNY';
+      const reservedCash={CNY:0,HKD:0,USD:0,...(next.reservedCash||{})};
+      reservedCash[currency]=Math.max(0,(Number(reservedCash[currency])||0)-(Number(order.reservedAmount)||0));
+      const withoutOrder={...next,orders:next.orders.filter(item=>item.id!==order.id),reservedCash};
+      const result=executeSimulationTrade({
+        account:withoutOrder,stock:{...quote,orderBook:null},side:order.side,
+        quantity:remainingQty,orderType:'限价单',limitPrice:limit,
+        fxRates,fxData,now
+      });
+      if (!result.ok) {
+        next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,lastAttemptReason:result.reason}:item)};
+        continue;
+      }
+      const trades=[...result.account.trades];
+      if(trades.length)trades[0]={...trades[0],orderId:order.id,orderType:'限价单',limitPrice:limit,executionMode:'简化参考报价触发',status:'模拟成交（参考报价触发）',requestedQty:remainingQty,unfilledQty:0};
+      next={...result.account,orderHistory:[{...order,status:'已成交',filledAt:now.toISOString(),fillPrice:marketPrice,executionMode:'简化参考报价触发'},...(result.account.orderHistory||[])],trades};
+      filled+=1;
+      continue;
+    }
     if (order.executionMode === '公开逐笔成交队列估算') {
       if (!quote.orderBook || marketDate(now,quote.market)!==quote.quoteMarketDate || !validateOrderBook(quote.orderBook, now, undefined, {securityId:quote.id,market:quote.market,marketDate:quote.quoteMarketDate}).valid) continue;
       const queue = consumeTradeQueue(order, quote.orderBook.trades || []);
