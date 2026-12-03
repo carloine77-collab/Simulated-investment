@@ -34,11 +34,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main
           git add src/data/market-snapshot.json
           if git diff --cached --quiet; then
             echo "No quote changes to commit."
           else
             git commit -m "chore: refresh public market quotes"
+            git pull --rebase origin main
             git push
           fi
