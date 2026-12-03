@@ -48,11 +48,12 @@ for (const quote of snapshot.quotes || []) {
   }
 }
 
-export const QUOTE_MAX_AGE_MS = { 'A股': 72 * 60 * 60 * 1000, '港股': 72 * 60 * 60 * 1000, '美股': 72 * 60 * 60 * 1000 };
+export const QUOTE_MAX_AGE_MS = { 'A股': 60 * 60 * 1000, '港股': 60 * 60 * 1000, '美股': 60 * 60 * 1000 };
 export const SOURCE_QUOTE_MAX_AGE_MS = 60 * 60 * 1000;
 
 export function getQuoteFreshness(quote, now = new Date()) {
   if (!quote || !quote.retrievedAt || !quote.marketDate) return { fresh: false, reason: '缺少逐证券采集时间或交易日' };
+  if (!['A股', '港股', '美股'].includes(quote.market)) return { fresh: false, reason: '证券市场缺失或不受支持' };
   const retrievedAt = Date.parse(quote.retrievedAt);
   const sourceTimestamp = Date.parse(quote.sourceTimestamp);
   const marketDate = Date.parse(quote.marketDate + 'T00:00:00Z');
@@ -100,8 +101,9 @@ export function getSecurityState(stock, now = new Date()) {
   const inDirectory = Boolean(stock?.id && SECURITY_MASTER_ID_SET.has(stock.id));
   const listingStatus = String(stock?.listingStatus || "UNKNOWN").toUpperCase();
   const listed = listingStatus === "LISTED";
-  const quoteAvailable = Number(stock?.price) > 0 && ["snapshot", "live", "stale"].includes(stock?.quoteMode) && Boolean(stock?.quoteSource);
-  const quoteFresh = quoteAvailable && stock?.quoteFresh === true;
+  const quoteUnsupported = stock?.quoteUnsupported === true || stock?.quoteMode === 'unsupported';
+  const quoteAvailable = !quoteUnsupported && Number(stock?.price) > 0 && ["snapshot", "live", "stale"].includes(stock?.quoteMode) && Boolean(stock?.quoteSource);
+  const quoteFresh = quoteAvailable && stock?.quoteFresh === true && getQuoteFreshness({market:stock.market,marketDate:stock.quoteMarketDate,retrievedAt:stock.quoteRetrievedAt,sourceTimestamp:stock.quoteSourceTimestamp},now).fresh;
   const bookValid = stock?.orderBookStatus?.valid === true && Boolean(stock?.orderBook);
   const fiveLevelBook = bookValid && stock.orderBook.depthComplete === true &&
     stock.orderBook.levelCount?.bids === 5 && stock.orderBook.levelCount?.asks === 5;
@@ -122,8 +124,9 @@ export function getSecurityState(stock, now = new Date()) {
   if (!inDirectory) reasons.push("证券不在证券主目录");
   if (!listed) reasons.push(listingStatus === "UPCOMING" ? "证券尚未上市" : "上市状态未核实");
   if (!profile.isTradable) reasons.push("证券类别或交易单位未满足交易规则");
-  if (!quoteAvailable) reasons.push("没有有效证券报价");
-  else if (!quoteFresh) reasons.push("证券报价已过期或未达到可用新鲜度");
+  if (quoteUnsupported) reasons.push("该交易所当前没有可靠行情源，报价暂不支持");
+  else if (!quoteAvailable) reasons.push("没有有效证券报价");
+  else if (!quoteFresh) reasons.push("证券报价已过期或来源时间戳不完整");
   if (!controlReady) reasons.push(controlReason);
   if (stock?.market === "A股" && stock.requireVerifiedPreviousClose === true && stock.prevCloseVerified !== true && stock.priceLimitExempt !== true && stock.ipoFirstFiveTradingDays !== true) reasons.push("前收盘价未经核验");
   if (stock?.market === "A股" && stock.requireVerifiedIpoStatus === true && stock.ipoRuleVerified !== true) reasons.push("IPO/上市日期状态未经逐证券核验");
@@ -136,7 +139,7 @@ export function getSecurityState(stock, now = new Date()) {
     inDirectory,
     listing: { status: listingStatus, isListed: listed },
     quote: {
-      available: quoteAvailable, fresh: quoteFresh,
+      available: quoteAvailable, fresh: quoteFresh, unsupported: quoteUnsupported,
       source: stock?.quoteSource || null,
       sourceTimestamp: stock?.quoteSourceTimestamp || null,
       retrievedAt: stock?.quoteRetrievedAt || null,
@@ -163,6 +166,7 @@ export function getInitialStocks(now = new Date()) {
     const currentSecurity=ipo?{...security,listingStatus:ipoListed?'LISTED':'UPCOMING',tradable:ipoListed,ipoListingDate:ipo.listingDate,ipoRuleVerified:ipo.ipoRuleVerified===true,ipoSource:ipo.ipoSource,ipoSourceUrl:ipo.ipoSourceUrl,ipoSourceType:ipo.ipoSourceType||null,ipoFirstFiveTradingDays:isAshareIpoPriceLimitExempt({...security,...ipo,ipoListingDate:ipo.listingDate},now)}:security;
     const vcmEligibility=currentSecurity.market==='港股'?getVcmEligibility(currentSecurity.id,now):{verified:false,applicable:null,thresholdPct:null};
     const quote = quoteById.get(security.id);
+    const quoteUnsupported = ['BSE','AMEX'].includes(String(security.id||'').split(':')[0]);
     const validPrice = Number.isFinite(Number(quote?.price)) && Number(quote.price) > 0;
     const freshness = getQuoteFreshness(quote, now);
     const quoteValid = validPrice && validateMarketSnapshot({ quotes: [quote] }).valid;
@@ -178,9 +182,10 @@ export function getInitialStocks(now = new Date()) {
       high: quote?.high != null && Number.isFinite(Number(quote.high)) ? Number(quote.high) : null,
       low: quote?.low != null && Number.isFinite(Number(quote.low)) ? Number(quote.low) : null,
       history: Array.isArray(quote?.history) ? quote.history : [],
-      quoteMode: quoteValid ? (quoteFresh ? 'snapshot' : 'stale') : 'missing',
-      quoteFresh,
-      quoteStaleReason: quoteValid ? freshness.reason : '',
+      quoteMode: quoteUnsupported ? 'unsupported' : quoteValid ? (quoteFresh ? 'snapshot' : 'stale') : 'missing',
+      quoteUnsupported,
+      quoteFresh: quoteUnsupported ? false : quoteFresh,
+      quoteStaleReason: quoteUnsupported ? '该交易所当前没有可靠行情源，报价暂不支持' : quoteValid ? freshness.reason : '',
       quoteMarketDate: quote?.marketDate || snapshot.marketDate || null,
       quoteMarketTime: quote?.marketTime || null,
       quoteSourceTimestamp: quote?.sourceTimestamp || null,
@@ -323,6 +328,8 @@ export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTE
       }
     }
     if (!row.source) errors.push('缺少逐证券行情来源：' + String(id || row.symbol || '空值'));
+    if (!row.sourceTimestamp || !Number.isFinite(Date.parse(row.sourceTimestamp))) errors.push('缺少或无效的行情源原始时间戳：' + String(id || row.symbol || '空值'));
+    if (Number.isFinite(Date.parse(row.sourceTimestamp)) && Number.isFinite(Date.parse(row.retrievedAt)) && Date.parse(row.sourceTimestamp) > Date.parse(row.retrievedAt) + 5_000) errors.push('行情源时间晚于采集时间：' + String(id || row.symbol || '空值'));
     if (!row.market || !row.currency) errors.push('缺少证券市场或计价货币：' + String(id || row.symbol || '空值'));
     if (!row.retrievedAt || Number.isNaN(Date.parse(row.retrievedAt))) errors.push('缺少或无效的逐证券采集时间：' + String(id || row.symbol || '空值'));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(row.marketDate || ''))) errors.push('缺少或无效的交易所行情日期：' + String(id || row.symbol || '空值'));
