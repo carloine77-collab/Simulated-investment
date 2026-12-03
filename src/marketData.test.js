@@ -268,7 +268,7 @@ test('unified security state separates directory, listing, quote, book, eligibil
   assert.ok(state.execution.reasons.some(reason => reason.includes('盘口')));
 });
 
-test('unified security state blocks US securities without a fresh official LULD state', () => {
+test('unified security state permits US simplified trading without a live LULD state', () => {
   const now = new Date('2026-12-03T15:00:00.000Z');
   const us = {
     id:'NASDAQ:AAPL', symbol:'AAPL', market:'美股', exchange:'NASDAQ',
