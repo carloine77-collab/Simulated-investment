@@ -23,10 +23,8 @@ WATCHLIST_PATH = ROOT / "scripts" / "market-watchlist.json"
 ENDPOINTS = ("https://push2.eastmoney.com/api/qt/stock/get", "https://82.push2.eastmoney.com/api/qt/stock/get", "https://91.push2.eastmoney.com/api/qt/stock/get", "https://push2delay.eastmoney.com/api/qt/stock/get")
 FIELDS = "f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170"
 SOURCE = "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）"
-EASTMONEY_UT = "fa5fd1943c7b386f172d6893dbf1b0c"
 USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+"Mozilla/5.0 (compatible; PaperTradeMarketProbe/1.0)"
 )
 EASTMONEY_DISABLED_GROUPS = set()
 EASTMONEY_SINGLE_HOST_GROUPS = {"BSE", "AMEX"}
@@ -88,13 +86,9 @@ def fetch_one(group, symbol, endpoint=None):
         "secid": secid,
         "fields": FIELDS,
         "fltt": "2",
-        "invt": "2",
-        "ut": EASTMONEY_UT,
-        "_": str(int(time.time() * 1000)),
     })
     headers = {
         "User-Agent": USER_AGENT,
-        "Referer": "https://quote.eastmoney.com/",
         "Accept": "application/json,text/plain,*/*",
     }
     candidates = (endpoint,) if endpoint else ENDPOINTS
