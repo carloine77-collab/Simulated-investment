@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.refresh_market_snapshot import EASTMONEY_DISABLED_GROUPS, EASTMONEY_SINGLE_HOST_GROUPS, build_quote, classify_failure_types, fetch_jobs, has_complete_provenance
+from scripts.refresh_market_snapshot import EASTMONEY_DISABLED_GROUPS, EASTMONEY_SINGLE_HOST_GROUPS, build_quote, classify_failure_types, fetch_jobs, has_complete_provenance, should_write_snapshot
 
 
 class MarketSnapshotCollectorTests(unittest.TestCase):
@@ -9,6 +9,11 @@ class MarketSnapshotCollectorTests(unittest.TestCase):
         self.assertEqual(EASTMONEY_DISABLED_GROUPS, {"BSE", "AMEX"})
         self.assertEqual(EASTMONEY_SINGLE_HOST_GROUPS, {"BSE", "AMEX"})
 
+
+    def test_failed_collection_does_not_reach_snapshot_write_threshold(self):
+        self.assertFalse(should_write_snapshot([]))
+        self.assertFalse(should_write_snapshot([{}] * 19))
+        self.assertTrue(should_write_snapshot([{}] * 20))
 
     def test_incomplete_legacy_quote_provenance_is_not_eligible_for_active_snapshot(self):
         quote = {
