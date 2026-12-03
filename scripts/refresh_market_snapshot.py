@@ -29,6 +29,7 @@ USER_AGENT = (
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
 EASTMONEY_DISABLED_GROUPS = set()
+EASTMONEY_SINGLE_HOST_GROUPS = {"BSE", "AMEX"}
 
 GROUPS = {
     "SSE": {"market": "A股", "currency": "CNY", "secid_prefix": "1", "tz": "Asia/Shanghai", "page": "https://quote.eastmoney.com/sh{symbol}.html"},
@@ -258,7 +259,8 @@ def main():
                 "reason": "Eastmoney probe failed across all candidate hosts; independent provider required"
             }
             continue
-        probe_group, probe_symbol, row, error, selected_endpoint = fetch_one(group, symbols[0])
+        probe_endpoint = ENDPOINTS[0] if group in EASTMONEY_SINGLE_HOST_GROUPS else None
+        probe_group, probe_symbol, row, error, selected_endpoint = fetch_one(group, symbols[0], probe_endpoint)
         if error:
             probe_results[group] = {"status": "unavailable", "detail": error}
             errors.append(f"{group}:{probe_symbol}: endpoint probe failed: {error}")
