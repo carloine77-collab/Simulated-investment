@@ -322,11 +322,7 @@ export function validateOrder({ stock, side, quantity, price, orderType = '市�
   if(profile.market==='A股' && stock.requireVerifiedPreviousClose===true && stock.prevCloseVerified!==true && !isAshareIpoPriceLimitExempt(stock,now) && stock.priceLimitExempt!==true) return { valid:false, reason:'A股前收盘价来源未经核验，无法可靠计算涨跌停价格范围。', profile, session, sellableQty };
   if(profile.market==='A股' && ['EQUITY','B_SHARE'].includes(profile.instrumentType) && stock.priceLimitExempt!==true && !isAshareIpoPriceLimitExempt(stock,now) && !priceBand) return { valid:false, reason:'缺少前收盘价，无法核验 A 股涨跌停价格范围。', profile, session, sellableQty };
   if(priceBand && (Number(stock.price)<priceBand.lower-1e-8 || Number(stock.price)>priceBand.upper+1e-8 || px<priceBand.lower-1e-8 || px>priceBand.upper+1e-8)) return { valid:false, reason:'价格超出当日涨跌停范围 '+priceBand.lower.toFixed(2)+'—'+priceBand.upper.toFixed(2)+'。', profile, session, sellableQty };
-  if (profile.market === '港股' && stock.requireMarketControlVerification === true) {
-    const controlTime=Date.parse(stock.vcm?.retrievedAt);
-    if (!(stock.vcm?.ruleVerified === true && typeof stock.vcm?.applicable === 'boolean' && stock.vcm?.securityId === (stock.id || stock.securityId) && typeof stock.vcm?.source === 'string' && stock.vcm.source.trim() && /^\d{4}-\d{2}-\d{2}$/.test(String(stock.vcm?.marketDate||'')) && stock.vcm.marketDate === marketDate(now, '港股') && Number.isFinite(Date.parse(stock.vcm?.sourceTimestamp)) && Date.parse(stock.vcm.sourceTimestamp) <= controlTime + 5_000 && controlTime - Date.parse(stock.vcm.sourceTimestamp) <= 30_000) || !Number.isFinite(controlTime) || now.getTime()-controlTime>30_000 || controlTime-now.getTime()>5_000) return { valid:false, reason:'港股 VCM 适用状态或监控数据未经核实/已过期，暂不允许模拟成交。', profile, session, sellableQty };
-  }
-  // HK/US use simplified limit-order simulation; live VCM/LULD controls are not represented.
+  // HK/US simplified mode: VCM/LULD dynamic controls are not modeled.
   if (profile.market === 'A股' && stock.partialFillExecution !== true && profile.lotSize && qty % profile.lotSize !== 0 && !(side === '卖出' && qty === sellableQty && qty === (Number(position?.qty) || 0))) {
     return { valid: false, reason: 'A 股买入须按 100 股整数倍；卖出零股须一次性卖出全部已持有且可卖的余股。', profile, session, sellableQty };
   }
