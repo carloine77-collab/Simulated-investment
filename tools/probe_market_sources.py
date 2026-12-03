@@ -58,7 +58,7 @@ def parse_east_time(raw):
     return None
 
 def probe_eastmoney(exchange, symbol, market):
-    params = urlencode({"secid": symbol, "fields": "f43,f57,f58,f60,f86,f170", "fltt": "2", "invt": "2"})
+    params = urlencode({"secid": symbol, "fields": "f43,f44,f45,f46,f47,f48,f57,f58,f59,f60,f86,f169,f170", "fltt": "2"})
     status, payload, elapsed, error = request_json(EAST + "?" + params)
     row = payload.get("data") if isinstance(payload, dict) else None
     expected = symbol.split(".", 1)[1]
