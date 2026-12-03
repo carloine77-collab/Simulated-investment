@@ -198,7 +198,7 @@ test('A-share quote coverage distinguishes sourced prior closes from verified IP
   const ipoVerified=quoted.filter(s=>s.ipoRuleVerified===true&&/^\d{4}-\d{2}-\d{2}$/.test(s.ipoListingDate));
   assert.equal(quoted.length,MARKET_SNAPSHOT.quotes.filter(q=>q.market==='A股'&&!q.id.startsWith('BSE:')&&validateMarketSnapshot({quotes:[q]}).valid).length);
   assert.ok(priorCloseVerified.length>0);
-  assert.ok(ipoVerified.every(s=>s.ipoRuleVerified===true&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s.ipoListingDate)));
+  assert.ok(ipoVerified.every(s=>s.ipoRuleVerified===true&&/^\d{4}-\d{2}-\d{2}$/.test(s.ipoListingDate)));
   assert.ok(quoted.filter(s=>!s.prevCloseVerified).every(s=>s.prevCloseVerified===false));
 });
 
