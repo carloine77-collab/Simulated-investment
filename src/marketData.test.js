@@ -81,7 +81,7 @@ test('a provenance-complete local snapshot quote is usable for simulation', () =
     id: 'SSE:600519', market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSourceTimestamp: new Date().toISOString(), quoteSource: '公开收盘行情'
   }), true);
   assert.equal(hasUsableSnapshotQuote({
-    market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSource: ''
+    market: 'A股', quoteMode: 'snapshot', quoteFresh: true, price: 1500, quoteMarketDate: '2026-12-01', quoteRetrievedAt: new Date().toISOString(), quoteSourceTimestamp: '', quoteSource: '公开收盘行情'
   }), false);
 });
 

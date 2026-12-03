@@ -102,7 +102,7 @@ export function executeSimulationTrade({
     return { ok: false, reason: '当前没有有效成交报价，已阻止模拟成交。' };
   }
   if (stock.quoteMode === 'stale') return { ok: false, reason: '当前证券报价已过期，已阻止模拟成交。' };
-  if (stock.quoteMode === 'snapshot' && (!stock.quoteSource || !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh)) return { ok: false, reason: '行情快照缺少有效逐证券来源/采集时间或已超过有效期，已阻止模拟成交。' };
+  if (stock.quoteMode === 'snapshot' && (!stock.quoteSource || !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt, sourceTimestamp: stock.quoteSourceTimestamp }, now).fresh)) return { ok: false, reason: '行情快照缺少有效逐证券来源/采集时间或已超过有效期，已阻止模拟成交。' };
   if (stock.quoteMode === 'live' && !hasUsableLiveQuote(stock, now)) return { ok: false, reason: '当前公开行情报价已过期或时间未核验，已阻止模拟成交。' };
   if (!['snapshot','live'].includes(stock.quoteMode)) return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先更新行情。' };
   const tradeCurrency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
@@ -298,7 +298,7 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
   const pending=[...currentAccount.orders].sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
   for(const order of pending){
     const quote=quotesById.get(order.securityId);
-    const snapshotUsable=quote?.quoteMode==='snapshot'&&Boolean(quote.quoteSource)&&getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt},now).fresh;
+    const snapshotUsable=quote?.quoteMode==='snapshot'&&Boolean(quote.quoteSource)&&getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt,sourceTimestamp:quote.quoteSourceTimestamp},now).fresh;
     if(!quote||(!snapshotUsable&&!hasUsableLiveQuote(quote,now))||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time))continue;
     const orderCurrency=order.currency||quote.currency||'CNY';
     if(!isUsableReferenceFx(fxData,orderCurrency,now)){

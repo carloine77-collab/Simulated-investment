@@ -295,7 +295,7 @@ export function searchMarketStocks(keyword, options = {}) {
 export function hasUsableSnapshotQuote(stock, now = new Date()) {
   if (stock?.quoteMode !== 'snapshot' || stock?.quoteFresh !== true) return false;
   if (!Number.isFinite(Number(stock.price)) || Number(stock.price) <= 0 || !stock.quoteSource || !stock.quoteRetrievedAt || !stock.quoteMarketDate) return false;
-  return getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt }, now).fresh;
+  return getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt, sourceTimestamp: stock.quoteSourceTimestamp }, now).fresh;
 }
 
 export function validateMarketSnapshot(nextSnapshot, securities = SECURITY_MASTER) {

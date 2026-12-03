@@ -130,9 +130,15 @@ export function parseEastmoneyQuote(stock, row, retrievedAt = new Date()) {
     bids,
     asks
   } : null;
+  const depthErrors = [];
+  if (bidBook.hasGap || askBook.hasGap) depthErrors.push('盘口档位存在空档，不能视为连续五档深度');
+  if (bids.length !== 5) depthErrors.push('买盘仅解析出 ' + bids.length + '/5 档有效价格和数量');
+  if (asks.length !== 5) depthErrors.push('卖盘仅解析出 ' + asks.length + '/5 档有效价格和数量');
+  if (sourceAgeMs < -5_000) depthErrors.push('行情源盘口时间位于未来');
+  if (sourceAgeMs > 30_000) depthErrors.push('行情源原始盘口数据超过30秒有效期');
   const orderBookCheck = candidateBook
     ? validateOrderBook(candidateBook,retrieved,undefined,{securityId:stock.id,market:stock.market,marketDate:candidateBook.marketDate})
-    : {valid:false,errors:['盘口字段不完整或源时间超过30秒有效期']};
+    : {valid:false,errors:depthErrors.length?depthErrors:['盘口字段缺失或不完整，未达到连续五档要求']};
   const orderBook = orderBookCheck.valid ? candidateBook : null;
   const quote = {
     price,
