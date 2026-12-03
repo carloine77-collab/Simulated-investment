@@ -170,9 +170,18 @@ function App(){
   const totalReturn=fxValuationReliable&&moneyWeightedReturn&&returnCapital>0?cumulativeProfit/returnCapital*100:null;
   const normalizedQuery=query.trim().toLocaleLowerCase();
   const filtered=stocks.filter(s=>(market==='全部市场'||s.market===market)&&(securityTypeFilter==='全部类型'||s.securityType===securityTypeFilter)&&(industryFilter==='全部行业'||(s.industry||'未分类')===industryFilter)&&(sectorFilter==='全部板块'||(s.sector||'未分类')===sectorFilter)&&(listingStatusFilter==='全部状态'||s.listingStatus===listingStatusFilter)&&(changeFilter==='全部涨跌幅'||(changeFilter==='上涨'&&Number(s.change)>0)||(changeFilter==='下跌'&&Number(s.change)<0)||(changeFilter==='涨幅≥5%'&&Number(s.change)>=5)||(changeFilter==='跌幅≤-5%'&&Number(s.change)<=-5))&&(volumeFilter==='全部成交量'||(volumeFilter==='有成交量'&&Number(s.volume)>0)||(volumeFilter==='≥100万股'&&Number(s.volume)>=1000000)||(volumeFilter==='≥1000万股'&&Number(s.volume)>=10000000))&&(!normalizedQuery||s.symbol.toLocaleLowerCase().includes(normalizedQuery)||s.name.toLocaleLowerCase().includes(normalizedQuery)||s.exchange.toLocaleLowerCase().includes(normalizedQuery)));
-  const pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
+  const prioritizedFiltered=[...filtered].sort((a,b)=>{
+    const aTradable=getSecurityState(a).trading.eligible;
+    const bTradable=getSecurityState(b).trading.eligible;
+    if(aTradable!==bTradable)return aTradable?-1:1;
+    const aHasChange=a.change!=null&&Number.isFinite(Number(a.change));
+    const bHasChange=b.change!=null&&Number.isFinite(Number(b.change));
+    if(aHasChange!==bHasChange)return aHasChange?-1:1;
+    return 0;
+  });
+  const pageCount=Math.max(1,Math.ceil(prioritizedFiltered.length/pageSize));
   const safePage=Math.min(page,pageCount);
-  const pageStocks=filtered.slice((safePage-1)*pageSize,safePage*pageSize);
+  const pageStocks=prioritizedFiltered.slice((safePage-1)*pageSize,safePage*pageSize);
   const selectedSeries=useMemo(()=>chartPeriod==='分时'?(stock.intradaySource&&Array.isArray(stock.intraday)?stock.intraday.map(item=>({t:item.label,v:Number(item.price)})).filter(item=>Number.isFinite(item.v)):[]):(stock.historySource&&Array.isArray(stock.history)?stock.history.map(item=>({t:item.date,v:Number(item.close)})).filter(item=>Number.isFinite(item.v)):[]),[stock.symbol,stock.price,stock.history,stock.intraday,stock.historySource,stock.intradaySource,chartPeriod]);
   const watchStocks=stocks.filter(s=>account.watchlist.includes(s.id));
 
