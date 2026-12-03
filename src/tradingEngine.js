@@ -112,7 +112,7 @@ export function executeSimulationTrade({
   if (stock.quoteMode === 'live' && !hasUsableLiveQuote(stock, now)) return { ok: false, reason: '当前公开行情报价超过实时快照有效期，已阻止模拟成交。' };
   const tradeCurrency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
   if(tradeCurrency!=='CNY'&&!isUsableReferenceFx(fxData,tradeCurrency,now))return {ok:false,reason:tradeCurrency+'参考汇率缺失或过期，交易引擎已阻止外币成交及人民币成本记账。'};
-  if (stock.orderBook) return executeDepthSimulationTrade({account,stock,side,quantity,orderType,limitPrice,fxRates,fxData,now,feeSettingsOverride});
+  if (stock.orderBook && !['港股','美股'].includes(stock.market)) return executeDepthSimulationTrade({account,stock,side,quantity,orderType,limitPrice,fxRates,fxData,now,feeSettingsOverride});
   if (!stock.quoteMarketDate || marketDate(now,stock.market)!==stock.quoteMarketDate) return {ok:false,reason:'没有当日有效五档盘口时，只能在报价所属交易日按参考价模拟；请先更新该证券当日行情。'};
   const tradeNow=stock.executionTime?new Date(stock.executionTime):now;
 
