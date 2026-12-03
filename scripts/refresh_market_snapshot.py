@@ -26,7 +26,9 @@ SOURCE = "东方财富公开行情接口（自动抓取；实时/延迟状态未
 USER_AGENT = (
 "Mozilla/5.0 (compatible; PaperTradeMarketProbe/1.0)"
 )
-EASTMONEY_DISABLED_GROUPS = set()
+# No independently validated quote feed is configured for these venues.
+# Keep their old snapshots visible only as stale history; do not probe Eastmoney.
+EASTMONEY_DISABLED_GROUPS = {"BSE", "AMEX"}
 EASTMONEY_SINGLE_HOST_GROUPS = {"BSE", "AMEX"}
 
 GROUPS = {
