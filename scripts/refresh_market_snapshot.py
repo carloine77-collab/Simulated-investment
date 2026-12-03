@@ -49,7 +49,7 @@ def has_complete_provenance(quote):
         return False
     if not quote.get("source") or not quote.get("currency"):
         return False
-    if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", str(quote.get("marketDate", ""))):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(quote.get("marketDate", ""))):
         return False
     try:
         source_time = datetime.fromisoformat(str(quote.get("sourceTimestamp", "")).replace("Z", "+00:00"))
