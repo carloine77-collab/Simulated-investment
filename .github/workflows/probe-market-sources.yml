@@ -30,11 +30,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main
           git add src/data/provider-probe.json
           if git diff --cached --quiet; then
             echo "Probe report unchanged."
           else
             git commit -m "chore: record market data provider probe"
+            git pull --rebase origin main
             git push
           fi
