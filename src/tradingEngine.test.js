@@ -221,18 +221,17 @@ test('A-share board-lot order can be partially executed below one lot by the exc
 });
 
 
-test('depth partial limit execution calculates fees using the trade timestamp',()=>{
-  const time=new Date('2026-11-30T15:00:00.000Z');
-  const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:3},{price:100.02,quantity:2}]}};
-  const before=account();before.cash.USD=100000;
-  const result=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:100.02,fxData:validFxData,now:time});
-  assert.equal(result.ok,true);
-  assert.equal(result.filledQuantity,5);
-  assert.equal(result.remainingQuantity,5);
-  assert.equal(result.account.orders[0].remainingQty,5);
-  assert.ok(Number.isFinite(result.account.orders[0].reservedAmount));
+test('simplified US marketable limit orders fill at the quote reference price',()=>{
+   const time=new Date('2026-11-30T15:00:00.000Z');
+   const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:3},{price:100.02,quantity:2}]}};
+   const before=account();before.cash.USD=100000;
+   const result=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:100.02,fxData:validFxData,now:time});
+   assert.equal(result.ok,true);
+   assert.equal(result.account.positions[0].qty,10);
+   assert.equal(result.account.trades[0].price,100);
+   assert.equal(result.account.trades[0].time,time.toISOString());
+   assert.equal(result.account.orders.length,0);
 });
-
 
 test('reference-price execution rejects a quote from a prior trading day without depth',()=>{
   const oldQuote={...stock,quoteMarketDate:'2026-11-28',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z'};
@@ -242,12 +241,13 @@ test('reference-price execution rejects a quote from a prior trading day without
 });
 
 
-test('depth execution rejects a fresh book from a different market date',()=>{
-  const time=new Date('2026-11-30T15:00:00.000Z');
-  const wrongDate={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-28',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
-  const result=executeSimulationTrade({account:account(),stock:wrongDate,side:'买入',quantity:1,now:time});
-  assert.equal(result.ok,false);
-  assert.match(result.reason,/盘口/);
+test('simplified US mode ignores a mismatched L2 book and rests a limit order',()=>{
+   const time=new Date('2026-11-30T15:00:00.000Z');
+   const wrongDate={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,price:100,quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-28',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:58:59.000Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
+   const result=executeSimulationTrade({account:account(),stock:wrongDate,side:'买入',quantity:1,orderType:'限价单',limitPrice:99,now:time});
+   assert.equal(result.ok,true);
+   assert.equal(result.account.orders.length,1);
+   assert.equal(result.account.orders[0].executionMode,'参考价触发（无五档盘口）');
 });
 
 
