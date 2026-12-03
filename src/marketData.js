@@ -255,6 +255,7 @@ export function getSnapshotStatus(now = new Date()) {
     missingQuoteIds: SECURITY_MASTER.filter(s => !quoteById.has(s.id)).map(s => s.id),
     staleQuoteIds: staleQuotes.map(q => q.id),
     updatedAt: snapshot.updatedAt || retrievalTimes.at(-1) || null,
+    lastAttemptAt: snapshot.collectionDiagnostics?.lastAttemptAt || snapshot.lastAttemptAt || null,
     marketDate: snapshot.marketDate || marketDates.at(-1) || null,
     source: snapshot.source || (sources.length === 1 ? sources[0] : sources.length ? '多来源（' + sources.length + '）' : '尚未采集'),
     quoteCount: freshQuotes.length,
