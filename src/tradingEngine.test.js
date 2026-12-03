@@ -408,3 +408,40 @@ test('cancelling a partially filled buy order releases only the remaining reserv
  assert.equal(cancelled.account.orderHistory[0].status,'已撤销');
  assert.equal(cancelled.account.orderHistory[0].remainingQty,100);
 });
+
+
+test('execution rejects a missing provider timestamp even when the fetch time is recent',()=>{
+ const before=account();
+ const result=executeSimulationTrade({
+  account:before,stock:{...stock,quoteSourceTimestamp:''},side:'买入',quantity:100,now
+ });
+ assert.equal(result.ok,false);
+ assert.match(result.reason,/缺少行情源原始时间戳/);
+ assert.equal(before.cash.CNY,100000);
+ assert.equal(before.positions.length,0);
+});
+
+test('execution rejects provider timestamps older than 60 minutes',()=>{
+ const before=account();
+ const result=executeSimulationTrade({
+  account:before,
+  stock:{...stock,quoteRetrievedAt:now.toISOString(),quoteSourceTimestamp:new Date(now.getTime()-60*60*1000-1).toISOString()},
+  side:'买入',quantity:100,now
+ });
+ assert.equal(result.ok,false);
+ assert.match(result.reason,/超过60分钟有效期/);
+ assert.equal(before.cash.CNY,100000);
+});
+
+test('a successful quote refresh restores eligibility and allows the normal buy path',()=>{
+ const before=account();
+ const refreshed={...stock,quoteMode:'snapshot',quoteFresh:true,quoteRetrievedAt:now.toISOString(),quoteSourceTimestamp:now.toISOString()};
+ const result=executeSimulationTrade({
+  account:before,stock:refreshed,side:'买入',quantity:100,now,
+  fxRates:{CNY:1,HKD:0.91,USD:7.12}
+ });
+ assert.equal(result.ok,true);
+ assert.equal(result.kind,'filled');
+ assert.equal(result.account.positions[0].qty,100);
+ assert.equal(result.account.trades.length,1);
+});
