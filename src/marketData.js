@@ -107,19 +107,10 @@ export function getSecurityState(stock, now = new Date()) {
   const bookValid = stock?.orderBookStatus?.valid === true && Boolean(stock?.orderBook);
   const fiveLevelBook = bookValid && stock.orderBook.depthComplete === true &&
     stock.orderBook.levelCount?.bids === 5 && stock.orderBook.levelCount?.asks === 5;
-  const controlDate = stock?.quoteMarketDate || marketDate(now, stock?.market);
-  let controlReady = true;
-  let controlReason = "";
-  if (stock?.market === "港股") {
-    controlReady = stock.vcmEligibilityVerified === true && (
-      stock.vcmApplicable === false ||
-      (stock.vcmApplicable === true && isVerifiedVcmSnapshot(stock.vcm, now, stock.id, controlDate))
-    );
-    if (!controlReady) controlReason = "VCM 适用名单或逐证券动态状态未经官方核验/已过期";
-  } else if (stock?.market === "美股") {
-    controlReady = isVerifiedLuldSnapshot(stock.luld, now, stock.id, controlDate);
-    if (!controlReady) controlReason = "缺少有效的 CTA/UTP SIP LULD 动态状态";
-  }
+  const controlReady = stock?.market === "港股" || stock?.market === "美股" ? false : true;
+  const controlReason = stock?.market === "港股"
+    ? "简化模拟模式：未接入实时 VCM 动态风控"
+    : stock?.market === "美股" ? "简化模拟模式：未接入实时 LULD 动态风控" : "";
   const reasons = [];
   if (!inDirectory) reasons.push("证券不在证券主目录");
   if (!listed) reasons.push(listingStatus === "UPCOMING" ? "证券尚未上市" : "上市状态未核实");
@@ -154,7 +145,7 @@ export function getSecurityState(stock, now = new Date()) {
     },
     marketControl: { verified: controlReady, reason: controlReason },
     trading: { eligible, reasons },
-    execution: { ready: eligible && fiveLevelBook, reasons: executionReasons }
+    execution: { ready: eligible && (stock?.market === '港股' || stock?.market === '美股' || fiveLevelBook), reasons: executionReasons }
   };
 }
 
@@ -195,7 +186,7 @@ export function getInitialStocks(now = new Date()) {
       priceLimitPct: quote?.priceLimitPct ?? security.priceLimitPct ?? null,
       priceLimitExempt: quote?.priceLimitExempt === true,
       quoteError: quote?.validationError || '',
-      orderBook: quote?.orderBook?.depthComplete === true && quote.orderBook.levelCount?.bids === 5 && quote.orderBook.levelCount?.asks === 5 && Date.parse(quote.orderBook.retrievedAt)<=Date.parse(quote.retrievedAt)+5_000 && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate}).valid ? quote.orderBook : null,
+      orderBook: ['港股','美股'].includes(currentSecurity.market) ? null : (quote?.orderBook?.depthComplete === true && quote.orderBook.levelCount?.bids === 5 && quote.orderBook.levelCount?.asks === 5 && Date.parse(quote.orderBook.retrievedAt)<=Date.parse(quote.retrievedAt)+5_000 && validateOrderBook(quote.orderBook, now, undefined, {securityId:currentSecurity.id,market:currentSecurity.market,marketDate:quote.marketDate}).valid ? quote.orderBook : null),
       orderBookStatus: quote?.orderBook ? (
         quote.orderBook.depthComplete !== true || quote.orderBook.levelCount?.bids !== 5 || quote.orderBook.levelCount?.asks !== 5
           ? {valid:false,errors:['盘口未通过完整五档验收']}
