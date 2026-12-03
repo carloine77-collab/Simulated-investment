@@ -124,8 +124,10 @@ export function getSecurityState(stock, now = new Date()) {
   if (!profile.lotVerified) reasons.push("交易单位未经核验");
   const eligible = reasons.length === 0;
   const executionReasons = [...reasons];
-  if (!bookValid) executionReasons.push("没有有效真实盘口");
-  else if (!fiveLevelBook) executionReasons.push("盘口未通过完整五档验收");
+  if (!['港股','美股'].includes(stock?.market)) {
+    if (!bookValid) executionReasons.push("没有有效真实盘口");
+    else if (!fiveLevelBook) executionReasons.push("盘口未通过完整五档验收");
+  }
   return {
     inDirectory,
     listing: { status: listingStatus, isListed: listed },
