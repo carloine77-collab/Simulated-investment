@@ -28,7 +28,7 @@ USER_AGENT = (
 "Mozilla/5.0 (compatible; PaperTradeMarketProbe/1.0)"
 )
 # No independently validated quote feed is configured for these venues.
-# Keep their old snapshots visible only as stale history; do not probe Eastmoney.
+# Do not probe Eastmoney; old unsupported rows are excluded from the active snapshot.
 EASTMONEY_DISABLED_GROUPS = {"BSE", "AMEX"}
 EASTMONEY_SINGLE_HOST_GROUPS = {"BSE", "AMEX"}
 
@@ -41,6 +41,10 @@ GROUPS = {
     "NYSE": {"market": "美股", "currency": "USD", "secid_prefix": "106", "tz": "America/New_York", "page": "https://quote.eastmoney.com/us/{symbol}.html"},
     "AMEX": {"market": "美股", "currency": "USD", "secid_prefix": "107", "tz": "America/New_York", "page": "https://quote.eastmoney.com/us/{symbol}.html"},
 }
+
+def should_write_snapshot(valid_updates, minimum=20):
+    return len(valid_updates) >= minimum
+
 
 def has_complete_provenance(quote):
     if not isinstance(quote, dict):
@@ -303,7 +307,7 @@ def main():
         valid_updates.append(quote)
     updated = valid_updates
 
-    if len(updated) < 20:
+    if not should_write_snapshot(updated):
         total_watchlist_count = sum(len(symbols) for symbols in jobs_by_group.values())
         successful_probes = sum(1 for result in probe_results.values() if result.get("status") == "available")
         details = "; ".join(errors[:12]) if errors else "source returned too few valid rows"
@@ -409,6 +413,7 @@ def main():
         "status": "partial" if errors or any(result.get("status") == "disabled" for result in probe_results.values()) else "success",
         "successfulExchangeProbes": sum(1 for result in probe_results.values() if result.get("status") == "available"),
         "successfulQuoteUpdates": len(updated),
+        "attemptedQuoteRequests": sum(item["attempted"] for item in coverage["scrapedByExchange"].values()),
         "retainedPriorQuoteCount": max(0, len(quotes) - len(updated)),
         "failureTypesByExchange": failure_types_by_group,
         "probeResults": probe_results,
@@ -432,7 +437,8 @@ def main():
     SNAPSHOT_PATH.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "updatedQuotes": len(updated),
-        "attempted": sum(len(items) for items in jobs_by_group.values()),
+        "attempted": sum(item["attempted"] for item in coverage["scrapedByExchange"].values()),
+        "watchlistSecurities": sum(len(items) for items in jobs_by_group.values()),
         "selectedHosts": selected_hosts,
         "probeResults": probe_results,
         "coverage": coverage,
