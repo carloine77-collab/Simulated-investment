@@ -1,14 +1,25 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.refresh_market_snapshot import EASTMONEY_DISABLED_GROUPS, EASTMONEY_SINGLE_HOST_GROUPS, build_quote, classify_failure_types, fetch_jobs
+from scripts.refresh_market_snapshot import EASTMONEY_DISABLED_GROUPS, EASTMONEY_SINGLE_HOST_GROUPS, build_quote, classify_failure_types, fetch_jobs, has_complete_provenance
 
 
 class MarketSnapshotCollectorTests(unittest.TestCase):
-    def test_bse_and_amex_are_not_hard_disabled(self):
-        self.assertEqual(EASTMONEY_DISABLED_GROUPS, set())
+    def test_bse_and_amex_remain_disabled_without_independent_sources(self):
+        self.assertEqual(EASTMONEY_DISABLED_GROUPS, {"BSE", "AMEX"})
         self.assertEqual(EASTMONEY_SINGLE_HOST_GROUPS, {"BSE", "AMEX"})
 
+
+    def test_incomplete_legacy_quote_provenance_is_not_eligible_for_active_snapshot(self):
+        quote = {
+            "market": "A股", "currency": "CNY", "source": "legacy provider",
+            "marketDate": "2026-12-02", "retrievedAt": "2026-12-02T08:00:02Z"
+        }
+        self.assertFalse(has_complete_provenance(quote))
+        quote["sourceTimestamp"] = "2026-12-02T08:00:00Z"
+        self.assertTrue(has_complete_provenance(quote))
+        quote["sourceTimestamp"] = "2026-12-02T08:00:10Z"
+        self.assertFalse(has_complete_provenance(quote))
 
     def test_failure_classifier_separates_provider_and_symbol_errors(self):
         self.assertEqual(classify_failure_types("HTTPError: HTTP Error 502: Bad Gateway"), ["http_502"])
