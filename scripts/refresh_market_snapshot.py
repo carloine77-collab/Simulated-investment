@@ -7,9 +7,10 @@ It deliberately does not fabricate order books, prints, VCM, or LULD states.
 from __future__ import annotations
 
 import json
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -40,6 +41,25 @@ GROUPS = {
     "NYSE": {"market": "美股", "currency": "USD", "secid_prefix": "106", "tz": "America/New_York", "page": "https://quote.eastmoney.com/us/{symbol}.html"},
     "AMEX": {"market": "美股", "currency": "USD", "secid_prefix": "107", "tz": "America/New_York", "page": "https://quote.eastmoney.com/us/{symbol}.html"},
 }
+
+def has_complete_provenance(quote):
+    if not isinstance(quote, dict):
+        return False
+    if quote.get("market") not in {"A股", "港股", "美股"}:
+        return False
+    if not quote.get("source") or not quote.get("currency"):
+        return False
+    if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", str(quote.get("marketDate", ""))):
+        return False
+    try:
+        source_time = datetime.fromisoformat(str(quote.get("sourceTimestamp", "")).replace("Z", "+00:00"))
+        retrieved_time = datetime.fromisoformat(str(quote.get("retrievedAt", "")).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return False
+    if source_time.tzinfo is None or retrieved_time.tzinfo is None:
+        return False
+    return source_time <= retrieved_time + timedelta(seconds=5)
+
 
 def number(value):
     if value is None:
@@ -293,7 +313,11 @@ def main():
             f"Probe results={json.dumps(probe_results, ensure_ascii=False)}. {details}"
         )
 
-    quotes = list(existing.values())
+    # Only complete, supported quote records belong in the active snapshot.
+    # Incomplete legacy rows and disabled BSE/AMEX rows must not masquerade as usable quotes.
+    quotes = [item for item in existing.values()
+              if has_complete_provenance(item)
+              and item.get("id", "").split(":", 1)[0] not in EASTMONEY_DISABLED_GROUPS]
     quotes.sort(key=lambda item: item.get("id", ""))
     by_market = {market: sum(1 for q in quotes if q.get("market") == market) for market in ("A股", "港股", "美股")}
     coverage = snapshot.get("coverage") or {}
@@ -353,7 +377,7 @@ def main():
             "probeReason": probe_results.get(group, {}).get("reason") or probe_results.get(group, {}).get("detail")
         }
     coverage["total"] = len(master_ids)
-    valid_ids = {q["id"] for q in quotes if q.get("id") in master_ids and number(q.get("price")) and number(q.get("price")) > 0 and q.get("source") and q.get("market") and q.get("currency") and q.get("marketDate") and q.get("retrievedAt")}
+    valid_ids = {q["id"] for q in quotes if q.get("id") in master_ids and number(q.get("price")) and number(q.get("price")) > 0 and has_complete_provenance(q)}
     id_counts = {}
     for quote in quotes:
         if quote.get("id"):
@@ -362,7 +386,7 @@ def main():
     snapshot["validation"] = {
         "status": "complete" if len(valid_ids) == len(master_ids) else "partial",
         "missingQuotes": max(0, len(master_ids) - len(valid_ids)),
-        "invalidQuotes": sum(1 for q in quotes if q.get("id") not in master_ids or not number(q.get("price")) or number(q.get("price")) <= 0 or not q.get("source") or not q.get("market") or not q.get("currency") or not q.get("marketDate") or not q.get("retrievedAt")),
+        "invalidQuotes": sum(1 for q in quotes if q.get("id") not in master_ids or not number(q.get("price")) or number(q.get("price")) <= 0 or not has_complete_provenance(q)),
         "duplicateIds": duplicate_ids,
         "duplicateSymbols": 0,
         "quotedByMarket": by_market,
