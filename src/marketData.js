@@ -107,7 +107,7 @@ export function getSecurityState(stock, now = new Date()) {
   const bookValid = stock?.orderBookStatus?.valid === true && Boolean(stock?.orderBook);
   const fiveLevelBook = bookValid && stock.orderBook.depthComplete === true &&
     stock.orderBook.levelCount?.bids === 5 && stock.orderBook.levelCount?.asks === 5;
-  const controlReady = stock?.market === "港股" || stock?.market === "美股" ? false : true;
+  const controlReady = true;
   const controlReason = stock?.market === "港股"
     ? "简化模拟模式：未接入实时 VCM 动态风控"
     : stock?.market === "美股" ? "简化模拟模式：未接入实时 LULD 动态风控" : "";
@@ -143,7 +143,7 @@ export function getSecurityState(stock, now = new Date()) {
       retrievedAt: stock?.orderBook?.retrievedAt || null,
       reason: bookValid ? (fiveLevelBook ? "" : "盘口未通过完整五档验收") : (stock?.orderBookStatus?.errors?.join("；") || "没有有效真实盘口")
     },
-    marketControl: { verified: controlReady, reason: controlReason },
+    marketControl: { verified: !controlReason, simplified: Boolean(controlReason), reason: controlReason },
     trading: { eligible, reasons },
     execution: { ready: eligible && (stock?.market === '港股' || stock?.market === '美股' || fiveLevelBook), reasons: executionReasons }
   };
