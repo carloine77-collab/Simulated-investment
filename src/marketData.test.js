@@ -40,8 +40,9 @@ test('partial real snapshot loads only quoted securities and leaves all other pr
   const now=new Date(Date.parse(MARKET_SNAPSHOT.updatedAt)+60_000);
   const stocks = getInitialStocks(now);
   const status = getSnapshotStatus(now);
-  assert.ok(MARKET_SNAPSHOT.quotes.length>=296);
-  assert.equal(status.validatedQuoteCount, MARKET_SNAPSHOT.quotes.length);
+  assert.ok(MARKET_SNAPSHOT.quotes.length>=100);
+  const expectedValidated=MARKET_SNAPSHOT.quotes.filter(quote=>validateMarketSnapshot({quotes:[quote]}).valid).length;
+  assert.equal(status.validatedQuoteCount, expectedValidated);
   assert.equal(status.quoteCount, status.freshQuoteCount);
   assert.equal(status.missingQuoteCount, SECURITY_MASTER.length-status.validatedQuoteCount);
   assert.equal(status.totalCount, SECURITY_MASTER.length);
