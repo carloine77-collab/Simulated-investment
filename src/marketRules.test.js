@@ -318,6 +318,6 @@ test('verified HKEX non-VCM securities do not require a VCM live-state feed',()=
     price:100,vcmEligibilityVerified:true,vcmApplicable:false,
     requireMarketControlVerification:false
   };
-  const result=validateOrder({stock:hk,side:'买入',quantity:100,price:100,now});
+  const result=validateOrder({stock:hk,side:'买入',quantity:100,price:100,orderType:'限价单',now});
   assert.equal(result.valid,true);
 });
