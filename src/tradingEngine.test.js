@@ -199,7 +199,7 @@ test('limit order consumes executable depth then reserves only the unfilled rema
 });
 
 test('depth snapshots older than 30 seconds are rejected for execution',()=>{
-  const depthStock={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:00.000Z',sourceTimestamp:'2026-11-30T14:58:59.900Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
+  const depthStock={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:00.000Z',sourceTimestamp:'2026-11-30T14:58:59.900Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
   const result=executeSimulationTrade({account:account(),stock:depthStock,side:'买入',quantity:1,fxData:validFxData,now:new Date('2026-11-30T15:00:00.000Z')});
   assert.equal(result.ok,false);
   assert.match(result.reason,/30秒/);
@@ -251,19 +251,19 @@ test('depth partial limit execution calculates fees using the trade timestamp',(
 
 
 test('reference-price execution rejects a quote from a prior trading day without depth',()=>{
-  const oldQuote={...stock,quoteMarketDate:'2026-11-28',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z'};
+  const oldQuote={...stock,quoteMarketDate:'2026-11-28',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z'};
   const result=executeSimulationTrade({account:account(),stock:oldQuote,side:'买入',quantity:100,now:new Date('2026-11-30T15:00:00.000Z')});
   assert.equal(result.ok,false);
-  assert.match(result.reason,/报价所属交易日/);
+  assert.match(result.reason,/交易所行情日期过旧/);
 });
 
 
 test('depth execution rejects a fresh book from a different market date',()=>{
   const time=new Date('2026-11-30T15:00:00.000Z');
-  const wrongDate={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteMarketDate:'2026-11-28',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-28',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
+  const wrongDate={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-28',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
   const result=executeSimulationTrade({account:account(),stock:wrongDate,side:'买入',quantity:1,now:time});
   assert.equal(result.ok,false);
-  assert.match(result.reason,/当前交易日/);
+  assert.match(result.reason,/盘口/);
 });
 
 
