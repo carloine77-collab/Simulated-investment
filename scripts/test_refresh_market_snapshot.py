@@ -5,8 +5,8 @@ from scripts.refresh_market_snapshot import EASTMONEY_DISABLED_GROUPS, build_quo
 
 
 class MarketSnapshotCollectorTests(unittest.TestCase):
-    def test_bse_and_amex_are_disabled_for_eastmoney(self):
-        self.assertEqual(EASTMONEY_DISABLED_GROUPS, {"BSE", "AMEX"})
+    def test_bse_and_amex_are_not_hard_disabled(self):
+        self.assertEqual(EASTMONEY_DISABLED_GROUPS, set())
 
 
     def test_failure_classifier_separates_provider_and_symbol_errors(self):
