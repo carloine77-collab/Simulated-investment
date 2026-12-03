@@ -261,11 +261,11 @@ test('unified security state separates directory, listing, quote, book, eligibil
   assert.equal(state.listing.isListed, true);
   assert.equal(state.quote.available, true);
   assert.equal(state.quote.fresh, true);
-  assert.equal(state.marketControl.verified, true);
+  assert.equal(state.marketControl.verified, false);
+  assert.equal(state.marketControl.simplified, true);
   assert.equal(state.trading.eligible, true);
   assert.equal(state.orderBook.valid, false);
-  assert.equal(state.execution.ready, false);
-  assert.ok(state.execution.reasons.some(reason => reason.includes('盘口')));
+  assert.equal(state.execution.ready, true);
 });
 
 test('unified security state permits US simplified trading without a live LULD state', () => {
@@ -278,8 +278,9 @@ test('unified security state permits US simplified trading without a live LULD s
     quoteRetrievedAt:now.toISOString(), quoteSourceTimestamp:now.toISOString()
   };
   const state = getSecurityState(us, now);
-  assert.equal(state.trading.eligible, false);
-  assert.ok(state.trading.reasons.some(reason => reason.includes('LULD')));
+  assert.equal(state.trading.eligible, true);
+  assert.equal(state.marketControl.simplified, true);
+  assert.equal(state.execution.ready, true);
 });
 
 test('unified security state reports unknown listing and quote provenance independently', () => {
