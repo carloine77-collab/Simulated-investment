@@ -1,0 +1,39 @@
+name: Probe market data providers
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/probe_market_sources.py"
+      - ".github/workflows/probe-market-sources.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: provider-source-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe providers
+        run: python tools/probe_market_sources.py
+      - name: Commit probe report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/provider-probe.json
+          if git diff --cached --quiet; then
+            echo "Probe report unchanged."
+          else
+            git commit -m "chore: record market data provider probe"
+            git push
+          fi
