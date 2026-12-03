@@ -28,7 +28,7 @@ USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
-EASTMONEY_DISABLED_GROUPS = {"BSE", "AMEX"}
+EASTMONEY_DISABLED_GROUPS = set()
 
 GROUPS = {
     "SSE": {"market": "A股", "currency": "CNY", "secid_prefix": "1", "tz": "Asia/Shanghai", "page": "https://quote.eastmoney.com/sh{symbol}.html"},
@@ -80,7 +80,7 @@ def open_with_retries(request, attempts=3, timeout=15):
 
 
 def fetch_one(group, symbol, endpoint=None):
-    time.sleep(0.15)
+    time.sleep(0.35)
     cfg = GROUPS[group]
     secid = f"{cfg['secid_prefix']}.{symbol}"
     params = urlencode({
@@ -114,6 +114,8 @@ def fetch_one(group, symbol, endpoint=None):
             if returned_symbol != symbol.upper():
                 failures.append(f"{candidate_endpoint.split('/')[2]}: symbol mismatch {returned_symbol or 'missing'}")
                 continue
+            row = dict(row)
+            row["_collectorRetrievedAt"] = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
             return group, symbol, row, None, candidate_endpoint
         except Exception as exc:
             failures.append(f"{candidate_endpoint.split('/')[2]}: {type(exc).__name__}: {exc}")
@@ -266,13 +268,13 @@ def main():
         updated.append((probe_group, probe_symbol, row))
         jobs.extend((group, symbol, selected_endpoint) for symbol in symbols[1:])
 
-    fetched_rows, fetch_errors = fetch_jobs(jobs, max_workers=4)
+    fetched_rows, fetch_errors = fetch_jobs(jobs, max_workers=2)
     errors.extend(fetch_errors)
     updated.extend(fetched_rows)
 
     valid_updates = []
     for result_group, result_symbol, row in updated:
-        quote = build_quote(result_group, result_symbol, row, retrieved_at)
+        quote = build_quote(result_group, result_symbol, row, row.get("_collectorRetrievedAt") or retrieved_at)
         if not quote:
             errors.append(f"{result_group}:{result_symbol}: invalid price, change, or source timestamp")
             continue
@@ -369,19 +371,23 @@ def main():
     }
     snapshot["coverage"] = coverage
     snapshot["quotes"] = quotes
-    snapshot["updatedAt"] = retrieved_at
+    completed_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    snapshot["updatedAt"] = completed_at
+    snapshot["lastAttemptAt"] = completed_at
     snapshot["marketDate"] = max((q["marketDate"] for q in updated), default=snapshot.get("marketDate"))
     snapshot["snapshotId"] = "public-scrape-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     snapshot["source"] = SOURCE
     snapshot["selectedHosts"] = selected_hosts
     snapshot["probeResults"] = probe_results
     snapshot["collectionDiagnostics"] = {
-        "lastAttemptAt": retrieved_at,
+        "startedAt": retrieved_at,
+        "lastAttemptAt": completed_at,
+        "completedAt": completed_at,
         "provider": SOURCE,
         "status": "partial" if errors or any(result.get("status") == "disabled" for result in probe_results.values()) else "success",
         "successfulExchangeProbes": sum(1 for result in probe_results.values() if result.get("status") == "available"),
         "successfulQuoteUpdates": len(updated),
-        "snapshotPreserved": False,
+        "retainedPriorQuoteCount": max(0, len(quotes) - len(updated)),
         "failureTypesByExchange": failure_types_by_group,
         "probeResults": probe_results,
         "disabledExchangeGroups": [group for group, result in probe_results.items() if result.get("status") == "disabled"]
