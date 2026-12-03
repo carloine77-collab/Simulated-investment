@@ -169,62 +169,46 @@ test('limit orders cannot fill against a snapshot collected before the order was
 });
 
 
-test('verified depth market orders walk visible levels and cancel unfilled IOC remainder',()=>{
-  const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:3},{price:100.02,quantity:2},{price:100.03,quantity:2}]}};
-  const time=new Date('2026-11-30T15:00:00.000Z');
-  const before=account();before.cash.USD=100000;
-  const result=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,fxData:validFxData,now:time});
-  assert.equal(result.ok,true);
-  assert.equal(result.filledQuantity,7);
-  assert.equal(result.remainingQuantity,3);
-  assert.equal(result.account.positions[0].qty,7);
-  assert.equal(result.account.trades[0].executionMode,'五档盘口逐档撮合');
-  assert.equal(result.account.trades[0].depthFills.length,3);
-  assert.ok(result.account.trades[0].slippageBps>0);
-  assert.match(result.account.orderHistory[0].status,/余量撤销/);
+test('simplified US mode rejects market orders even if a depth snapshot is present',()=>{
+   const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:3}]}};
+   const result=executeSimulationTrade({account:account(),stock:depthStock,side:'买入',quantity:1,fxData:validFxData,now:new Date('2026-11-30T15:00:00.000Z')});
+   assert.equal(result.ok,false);
+   assert.match(result.reason,/只支持限价委托/);
 });
 
-test('limit order consumes executable depth then reserves only the unfilled remainder',()=>{
-  const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:3},{price:100.02,quantity:2},{price:100.03,quantity:2}]}};
-  const time=new Date('2026-11-30T15:00:00.000Z');
-  const before=account();before.cash.USD=100000;
-  const result=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:100.02,fxData:validFxData,now:time});
-  assert.equal(result.ok,true);
-  assert.equal(result.filledQuantity,5);
-  assert.equal(result.remainingQuantity,5);
-  assert.equal(result.account.positions[0].qty,5);
-  assert.equal(result.account.orders[0].remainingQty,5);
-  assert.equal(result.account.orders[0].status,'部分成交，等待排队');
-  assert.ok(result.account.reservedCash.USD>0);
+test('simplified US marketable limit orders execute at the reference quote, not L2 depth',()=>{
+   const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:3},{price:100.02,quantity:2}]}};
+   const before=account();before.cash.USD=100000;
+   const result=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:100.02,fxData:validFxData,now:new Date('2026-11-30T15:00:00.000Z')});
+   assert.equal(result.ok,true);
+   assert.equal(result.account.positions[0].qty,10);
+   assert.equal(result.account.trades[0].price,100);
+   assert.equal(result.account.orders.length,0);
+   assert.equal(result.account.trades[0].executionMode,'参考价触发（无五档盘口）');
 });
 
-test('depth snapshots older than 30 seconds are rejected for execution',()=>{
-  const depthStock={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,price:100,quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-30',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:00.000Z',sourceTimestamp:'2026-11-30T14:58:59.900Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
-  const result=executeSimulationTrade({account:account(),stock:depthStock,side:'买入',quantity:1,fxData:validFxData,now:new Date('2026-11-30T15:00:00.000Z')});
-  assert.equal(result.ok,false);
-  assert.match(result.reason,/30秒/);
+test('simplified US non-marketable limit orders wait for a later reference quote',()=>{
+   const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:20}]}};
+   const before=account();before.cash.USD=100000;
+   const pending=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:99.99,fxData:validFxData,now:new Date('2026-11-30T15:00:00.000Z')});
+   assert.equal(pending.ok,true);
+   assert.equal(pending.account.orders[0].executionMode,'参考价触发（无五档盘口）');
+   assert.equal(pending.account.orders[0].queueAhead,undefined);
+   const nextQuote={...depthStock,price:99.90,quoteRetrievedAt:'2026-11-30T15:00:10.000Z',orderBook:null};
+   const matched=matchPendingLimitOrders({account:pending.account,stocks:[nextQuote],fxData:{status:'reference',rateConvention:'CNY_PER_UNIT',rates:{CNY:1,HKD:0.91,USD:7.12},rateDates:{HKD:'2026-11-30',USD:'2026-11-30'}},now:new Date('2026-11-30T15:00:11.000Z')});
+   assert.equal(matched.filled,1);
+   assert.equal(matched.account.positions[0].qty,10);
+   assert.equal(matched.account.orders.length,0);
+   assert.equal(matched.account.trades[0].executionMode,'简化参考报价触发');
 });
 
-
-test('resting limit order fills only after public prints consume estimated queue ahead',()=>{
-  const time=new Date('2026-11-30T15:00:00.000Z');
-  const depthStock={id:'NASDAQ:AAPL',symbol:'AAPL',displaySymbol:'AAPL',name:'Apple',market:'美股',currency:'USD',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,tickSize:0.01,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:59.000Z',sourceTimestamp:'2026-11-30T14:59:58.900Z',bids:[{price:99.99,quantity:10}],asks:[{price:100.01,quantity:20}]}};
-  const before=account();before.cash.USD=100000;
-  const pending=executeSimulationTrade({account:before,stock:depthStock,side:'买入',quantity:10,orderType:'限价单',limitPrice:99.99,fxData:validFxData,now:time});
-  assert.equal(pending.ok,true);
-  assert.equal(pending.account.orders[0].queueAhead,10);
-  const nextQuote={...depthStock,price:100,quoteRetrievedAt:'2026-11-30T15:00:10.000Z',orderBook:{verified:true,securityId:'NASDAQ:AAPL',market:'美股',marketDate:'2026-11-30',source:'test L2',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T15:00:10.000Z',sourceTimestamp:'2026-11-30T15:00:10.000Z',bids:[{price:99.99,quantity:5}],asks:[{price:100.01,quantity:20}],trades:[{id:'t1',time:'2026-11-30T15:00:05.000Z',price:99.99,quantity:15,aggressorSide:'卖方主动'}]}};
-  const matched=matchPendingLimitOrders({account:pending.account,stocks:[nextQuote],fxData:{status:'reference',rateConvention:'CNY_PER_UNIT',rates:{CNY:1,HKD:0.91,USD:7.12},rateDates:{HKD:'2026-11-30',USD:'2026-11-30'}},now:new Date('2026-11-30T15:00:11.000Z')});
-  assert.equal(matched.filled,1);
-  assert.equal(matched.account.positions[0].qty,5);
-  assert.equal(matched.account.orders[0].remainingQty,5);
-  assert.equal(matched.account.orders[0].queueAhead,0);
-  assert.equal(matched.account.trades[0].executionMode,'逐笔成交队列模拟');
-  assert.equal(matched.account.trades[0].unfilledQty,5);
-  assert.equal(matched.account.trades[0].time,'2026-11-30T15:00:05.000Z');
-  assert.equal(matched.account.reservedCash.USD,matched.account.orders[0].reservedAmount);
+test('simplified US mode ignores stale or mismatched depth snapshots',()=>{
+   const depthStock={...stock,market:'美股',exchange:'NASDAQ',securityType:'EQUITY',lot:1,lotVerified:true,price:100,quoteMode:'snapshot',quoteMarketDate:'2026-11-30',quoteRetrievedAt:'2026-11-30T14:59:59.000Z',quoteSourceTimestamp:'2026-11-30T14:59:59.000Z',quoteSource:'test',orderBook:{verified:true,securityId:'SSE:600519',market:'美股',marketDate:'2026-11-28',source:'test',sourceUrl:'https://example.com/depth',retrievedAt:'2026-11-30T14:59:00.000Z',sourceTimestamp:'2026-11-30T14:58:59.900Z',bids:[{price:99.9,quantity:100}],asks:[{price:100.1,quantity:100}]}};
+   const result=executeSimulationTrade({account:account(),stock:depthStock,side:'买入',quantity:1,orderType:'限价单',limitPrice:99,fxData:validFxData,now:new Date('2026-11-30T15:00:00.000Z')});
+   assert.equal(result.ok,true);
+   assert.equal(result.account.orders.length,1);
+   assert.equal(result.account.orders[0].executionMode,'参考价触发（无五档盘口）');
 });
-
 
 test('A-share board-lot order can be partially executed below one lot by the exchange book',()=>{
   const time=new Date('2026-11-30T02:00:00.000Z');
