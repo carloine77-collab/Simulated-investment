@@ -101,10 +101,15 @@ export function executeSimulationTrade({
   if (!Number.isFinite(Number(stock.price)) || Number(stock.price) <= 0) {
     return { ok: false, reason: '当前没有有效成交报价，已阻止模拟成交。' };
   }
-  if (stock.quoteMode === 'stale') return { ok: false, reason: '当前证券报价已过期，已阻止模拟成交。' };
-  if (stock.quoteMode === 'snapshot' && (!stock.quoteSource || !getQuoteFreshness({ market: stock.market, marketDate: stock.quoteMarketDate, retrievedAt: stock.quoteRetrievedAt, sourceTimestamp: stock.quoteSourceTimestamp }, now).fresh)) return { ok: false, reason: '行情快照缺少有效逐证券来源/采集时间或已超过有效期，已阻止模拟成交。' };
-  if (stock.quoteMode === 'live' && !hasUsableLiveQuote(stock, now)) return { ok: false, reason: '当前公开行情报价已过期或时间未核验，已阻止模拟成交。' };
-  if (!['snapshot','live'].includes(stock.quoteMode)) return { ok: false, reason: '当前证券没有有效的行情快照，已阻止模拟成交。请先更新行情。' };
+  if (!['snapshot','live'].includes(stock.quoteMode)) return { ok: false, reason: stock.quoteMode === 'unsupported' ? '该交易所当前没有可靠行情源，已阻止模拟成交。' : '当前证券没有有效的行情快照，已阻止模拟成交。请先更新行情。' };
+  const quoteFreshness = getQuoteFreshness({
+    market: stock.market, marketDate: stock.quoteMarketDate,
+    retrievedAt: stock.quoteRetrievedAt, sourceTimestamp: stock.quoteSourceTimestamp
+  }, now);
+  if (!stock.quoteSource || !stock.market || !stock.quoteMarketDate || !quoteFreshness.fresh) {
+    return { ok: false, reason: '报价来源信息不完整或已超过60分钟有效期（' + (quoteFreshness.reason || '缺少逐证券来源') + '），已阻止模拟成交。' };
+  }
+  if (stock.quoteMode === 'live' && !hasUsableLiveQuote(stock, now)) return { ok: false, reason: '当前公开行情报价超过实时快照有效期，已阻止模拟成交。' };
   const tradeCurrency=stock.currency||(stock.market==='A股'?'CNY':stock.market==='港股'?'HKD':'USD');
   if(tradeCurrency!=='CNY'&&!isUsableReferenceFx(fxData,tradeCurrency,now))return {ok:false,reason:tradeCurrency+'参考汇率缺失或过期，交易引擎已阻止外币成交及人民币成本记账。'};
   if (stock.orderBook) return executeDepthSimulationTrade({account,stock,side,quantity,orderType,limitPrice,fxRates,fxData,now,feeSettingsOverride});
@@ -298,8 +303,10 @@ export function matchPendingLimitOrders({account,stocks,fxRates,fxData,now=new D
   const pending=[...currentAccount.orders].sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
   for(const order of pending){
     const quote=quotesById.get(order.securityId);
-    const snapshotUsable=quote?.quoteMode==='snapshot'&&Boolean(quote.quoteSource)&&getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt,sourceTimestamp:quote.quoteSourceTimestamp},now).fresh;
-    if(!quote||(!snapshotUsable&&!hasUsableLiveQuote(quote,now))||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time))continue;
+    const quoteFresh=Boolean(quote?.quoteSource)&&getQuoteFreshness({market:quote.market,marketDate:quote.quoteMarketDate,retrievedAt:quote.quoteRetrievedAt,sourceTimestamp:quote.quoteSourceTimestamp},now).fresh;
+    const snapshotUsable=quote?.quoteMode==='snapshot'&&quoteFresh;
+    const liveUsable=quote?.quoteMode==='live'&&quoteFresh&&hasUsableLiveQuote(quote,now);
+    if(!quote||(!snapshotUsable&&!liveUsable)||!quote.quoteSource||Date.parse(quote.quoteRetrievedAt)<=Date.parse(order.time))continue;
     const orderCurrency=order.currency||quote.currency||'CNY';
     if(!isUsableReferenceFx(fxData,orderCurrency,now)){
       next={...next,orders:next.orders.map(item=>item.id===order.id?{...item,lastAttemptReason:'该币种参考汇率缺失或超过7天未更新；已阻止挂单成交。'}:item)};
