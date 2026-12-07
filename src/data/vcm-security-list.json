@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "source": "HKEX VCM Securities List",
   "sourceUrl": "https://www.hkex.com.hk/Services/Trading/Securities/Securities-Lists/Volatility-Control-Mechanism-%28VCM%29-Securities?sc_lang=en",
-  "csvUrl": "https://www.hkex.com.hk/-/media/HKEX-Market/Services/Trading/Securities/Securities-Lists/Volatility-Control-Mechanism-(VCM)-Securities/VCM_list20261201_csv.csv",
-  "effectiveDate": "2026-12-01",
-  "updatedAt": "2026-12-04T02:04:37Z",
-  "count": 609,
+  "csvUrl": "https://www.hkex.com.hk/-/media/HKEX-Market/Services/Trading/Securities/Securities-Lists/Volatility-Control-Mechanism-(VCM)-Securities/VCM_list20261207_csv.csv",
+  "effectiveDate": "2026-12-07",
+  "updatedAt": "2026-12-07T09:56:29Z",
+  "count": 611,
   "securities": [
     {
       "id": "HKEX:00001",
@@ -621,11 +621,6 @@
       "id": "HKEX:00839",
       "stockCode": "00839",
       "thresholdPct": 20
-    },
-    {
-      "id": "HKEX:00853",
-      "stockCode": "00853",
-      "thresholdPct": 15
     },
     {
       "id": "HKEX:00855",
@@ -1553,11 +1548,6 @@
       "thresholdPct": 20
     },
     {
-      "id": "HKEX:02172",
-      "stockCode": "02172",
-      "thresholdPct": 20
-    },
-    {
       "id": "HKEX:02186",
       "stockCode": "02186",
       "thresholdPct": 20
@@ -1601,11 +1591,6 @@
       "id": "HKEX:02238",
       "stockCode": "02238",
       "thresholdPct": 20
-    },
-    {
-      "id": "HKEX:02252",
-      "stockCode": "02252",
-      "thresholdPct": 15
     },
     {
       "id": "HKEX:02259",
@@ -1771,6 +1756,11 @@
       "id": "HKEX:02473",
       "stockCode": "02473",
       "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:02475",
+      "stockCode": "02475",
+      "thresholdPct": 15
     },
     {
       "id": "HKEX:02476",
@@ -2166,6 +2156,11 @@
       "id": "HKEX:03306",
       "stockCode": "03306",
       "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:03308",
+      "stockCode": "03308",
+      "thresholdPct": 15
     },
     {
       "id": "HKEX:03310",
@@ -2608,6 +2603,11 @@
       "thresholdPct": 20
     },
     {
+      "id": "HKEX:06802",
+      "stockCode": "06802",
+      "thresholdPct": 15
+    },
+    {
       "id": "HKEX:06808",
       "stockCode": "06808",
       "thresholdPct": 15
@@ -2651,6 +2651,11 @@
       "id": "HKEX:06872",
       "stockCode": "06872",
       "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:06880",
+      "stockCode": "06880",
+      "thresholdPct": 15
     },
     {
       "id": "HKEX:06881",
@@ -2806,6 +2811,11 @@
       "id": "HKEX:09699",
       "stockCode": "09699",
       "thresholdPct": 20
+    },
+    {
+      "id": "HKEX:09856",
+      "stockCode": "09856",
+      "thresholdPct": 15
     },
     {
       "id": "HKEX:09858",
