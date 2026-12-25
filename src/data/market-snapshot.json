@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "snapshotId": "public-scrape-20261225T084654Z",
+  "snapshotId": "public-scrape-20261225T213048Z",
   "marketDate": "2026-12-25",
-  "updatedAt": "2026-12-25T08:46:54.241Z",
+  "updatedAt": "2026-12-25T21:30:48.160Z",
   "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
-  "sourceNote": "自动抓取精选证券的公开行情快照。来源未提供交易所授权实时行情证明，因此页面不得将其标记为实时行情；报价可能延迟。未生成盘口、逐笔成交、VCM 或 LULD 数据。 本轮有效更新 86 条；按市场统计：{\"A股\": 47, \"港股\": 33, \"美股\": 6}；失败分组：{\"NASDAQ\": 45, \"NYSE\": 41}；分交易所成功率：{\"SSE\": {\"universe\": 19, \"attempted\": 19, \"success\": 19, \"failed\": 0, \"successRate\": 1.0, \"latestSourceTimestamp\": \"2026-12-25T08:12:01.000Z\", \"latestRetrievedAt\": \"2026-12-25T08:44:42.413Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"SZSE\": {\"universe\": 28, \"attempted\": 28, \"success\": 28, \"failed\": 0, \"successRate\": 1.0, \"latestSourceTimestamp\": \"2026-12-25T07:34:57.000Z\", \"latestRetrievedAt\": \"2026-12-25T08:45:11.673Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"HKEX\": {\"universe\": 33, \"attempted\": 33, \"success\": 33, \"failed\": 0, \"successRate\": 1.0, \"latestSourceTimestamp\": \"2026-12-24T04:08:49.000Z\", \"latestRetrievedAt\": \"2026-12-25T08:45:47.793Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"NASDAQ\": {\"universe\": 50, \"attempted\": 50, \"success\": 5, \"failed\": 45, \"successRate\": 0.1, \"latestSourceTimestamp\": \"2026-12-24T18:00:00.000Z\", \"latestRetrievedAt\": \"2026-12-25T08:45:54.575Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"NYSE\": {\"universe\": 42, \"attempted\": 42, \"success\": 1, \"failed\": 41, \"successRate\": 0.0238, \"latestSourceTimestamp\": \"2026-12-24T18:00:00.000Z\", \"latestRetrievedAt\": \"2026-12-25T08:44:20.453Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"BSE\": {\"universe\": 5, \"attempted\": 0, \"success\": 0, \"failed\": 0, \"successRate\": null, \"latestSourceTimestamp\": null, \"latestRetrievedAt\": null, \"probeStatus\": \"disabled\", \"probeReason\": \"Eastmoney probe failed across all candidate hosts; independent provider required\"}, \"AMEX\": {\"universe\": 5, \"attempted\": 0, \"success\": 0, \"failed\": 0, \"successRate\": null, \"latestSourceTimestamp\": null, \"latestRetrievedAt\": null, \"probeStatus\": \"disabled\", \"probeReason\": \"Eastmoney probe failed across all candidate hosts; independent provider required\"}}；分交易所失败类型：{\"NASDAQ\": {\"http_502\": 45}, \"NYSE\": {\"http_502\": 41}}；行情源探测：{\"SSE\": {\"status\": \"available\", \"host\": \"push2.eastmoney.com\"}, \"SZSE\": {\"status\": \"available\", \"host\": \"push2.eastmoney.com\"}, \"HKEX\": {\"status\": \"available\", \"host\": \"push2.eastmoney.com\"}, \"NASDAQ\": {\"status\": \"available\", \"host\": \"push2.eastmoney.com\"}, \"NYSE\": {\"status\": \"available\", \"host\": \"push2.eastmoney.com\"}, \"BSE\": {\"status\": \"disabled\", \"reason\": \"Eastmoney probe failed across all candidate hosts; independent provider required\"}, \"AMEX\": {\"status\": \"disabled\", \"reason\": \"Eastmoney probe failed across all candidate hosts; independent provider required\"}}；失败示例：NASDAQ:ABNB: all candidate quote hosts failed: push2.eastmoney.com: HTTPError: HTTP Error 502: Bad Gateway | NASDAQ:AMZN: all candidate quote hosts failed: push2.eastmoney.com: HTTPError: HTTP Error 502: Bad Gateway | NASDAQ:APP: all candidate quote hosts failed: push2.eastmoney.com: HTTPError: HTTP Error 502: Bad Gateway | NASDAQ:ARM: all candidate quote hosts failed: push2.eastmoney.com: HTTPError: HTTP Error 502: Bad Gateway | NASDAQ:ASML: all candidate quote hosts failed: push2.eastmoney.com: HTTPError: HTTP Error 502: Bad Gateway | NASDAQ:AVGO: all candidate quote hosts failed: push2.eastmoney.com: HTTPError: HTTP Error 502: Bad Gateway | NASDAQ:CDNS: all candidate quote hosts failed: push2.eastmoney.com: HTTPError: HTTP Error 502: Bad Gateway | NASDAQ:BKNG: all candidate quote hosts failed: push2.eastmoney.com: HTTPError: HTTP Error 502: Bad Gateway",
+  "sourceNote": "自动抓取精选证券的公开行情快照。来源未提供交易所授权实时行情证明，因此页面不得将其标记为实时行情；报价可能延迟。未生成盘口、逐笔成交、VCM 或 LULD 数据。 本轮有效更新 27 条；按市场统计：{\"A股\": 24, \"港股\": 1, \"美股\": 2}；失败分组：{\"SSE\": 6, \"SZSE\": 17, \"HKEX\": 32, \"NASDAQ\": 49, \"NYSE\": 41}；分交易所成功率：{\"SSE\": {\"universe\": 19, \"attempted\": 19, \"success\": 13, \"failed\": 6, \"successRate\": 0.6842, \"latestSourceTimestamp\": \"2026-12-25T08:12:01.000Z\", \"latestRetrievedAt\": \"2026-12-25T21:28:40.877Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"SZSE\": {\"universe\": 28, \"attempted\": 28, \"success\": 11, \"failed\": 17, \"successRate\": 0.3929, \"latestSourceTimestamp\": \"2026-12-25T07:34:54.000Z\", \"latestRetrievedAt\": \"2026-12-25T21:29:12.056Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"HKEX\": {\"universe\": 33, \"attempted\": 33, \"success\": 1, \"failed\": 32, \"successRate\": 0.0303, \"latestSourceTimestamp\": \"2026-12-24T04:08:48.000Z\", \"latestRetrievedAt\": \"2026-12-25T21:28:07.256Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"NASDAQ\": {\"universe\": 50, \"attempted\": 50, \"success\": 1, \"failed\": 49, \"successRate\": 0.02, \"latestSourceTimestamp\": \"2026-12-24T18:00:00.000Z\", \"latestRetrievedAt\": \"2026-12-25T21:28:14.877Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"NYSE\": {\"universe\": 42, \"attempted\": 42, \"success\": 1, \"failed\": 41, \"successRate\": 0.0238, \"latestSourceTimestamp\": \"2026-12-24T18:00:00.000Z\", \"latestRetrievedAt\": \"2026-12-25T21:28:17.748Z\", \"probeStatus\": \"available\", \"probeReason\": null}, \"BSE\": {\"universe\": 5, \"attempted\": 0, \"success\": 0, \"failed\": 0, \"successRate\": null, \"latestSourceTimestamp\": null, \"latestRetrievedAt\": null, \"probeStatus\": \"disabled\", \"probeReason\": \"Eastmoney probe failed across all candidate hosts; independent provider required\"}, \"AMEX\": {\"universe\": 5, \"attempted\": 0, \"success\": 0, \"failed\": 0, \"successRate\": null, \"latestSourceTimestamp\": null, \"latestRetrievedAt\": null, \"probeStatus\": \"disabled\", \"probeReason\": \"Eastmoney probe failed across all candidate hosts; independent provider required\"}}；分交易所失败类型：{\"SSE\": {\"timeout\": 6}, \"SZSE\": {\"remote_disconnected\": 15, \"http_502\": 2}, \"HKEX\": {\"http_502\": 31, \"timeout\": 1}, \"NASDAQ\": {\"remote_disconnected\": 49}, \"NYSE\": {\"http_502\": 40, \"timeout\": 1}}；行情源探测：{\"SSE\": {\"status\": \"available\", \"host\": \"push2.eastmoney.com\"}, \"SZSE\": {\"status\": \"available\", \"host\": \"82.push2.eastmoney.com\"}, \"HKEX\": {\"status\": \"available\", \"host\": \"push2.eastmoney.com\"}, \"NASDAQ\": {\"status\": \"available\", \"host\": \"82.push2.eastmoney.com\"}, \"NYSE\": {\"status\": \"available\", \"host\": \"push2.eastmoney.com\"}, \"BSE\": {\"status\": \"disabled\", \"reason\": \"Eastmoney probe failed across all candidate hosts; independent provider required\"}, \"AMEX\": {\"status\": \"disabled\", \"reason\": \"Eastmoney probe failed across all candidate hosts; independent provider required\"}}；失败示例：SSE:600036: all candidate quote hosts failed: push2.eastmoney.com: URLError: <urlopen error _ssl.c:994: The handshake operation timed out> | SSE:600276: all candidate quote hosts failed: push2.eastmoney.com: URLError: <urlopen error _ssl.c:994: The handshake operation timed out> | SSE:601857: all candidate quote hosts failed: push2.eastmoney.com: URLError: <urlopen error _ssl.c:994: The handshake operation timed out> | SSE:601939: all candidate quote hosts failed: push2.eastmoney.com: URLError: <urlopen error _ssl.c:994: The handshake operation timed out> | SSE:601988: all candidate quote hosts failed: push2.eastmoney.com: URLError: <urlopen error _ssl.c:994: The handshake operation timed out> | SSE:603259: all candidate quote hosts failed: push2.eastmoney.com: URLError: <urlopen error _ssl.c:994: The handshake operation timed out> | SZSE:002050: all candidate quote hosts failed: 82.push2.eastmoney.com: RemoteDisconnected: Remote end closed connection without response | SZSE:002230: all candidate quote hosts failed: 82.push2.eastmoney.com: RemoteDisconnected: Remote end closed connection without response",
   "coverage": {
     "A股": 4967,
     "港股": 3211,
@@ -17,9 +17,9 @@
     },
     "quotedTotal": 172,
     "scrapedByMarket": {
-      "A股": 47,
-      "港股": 33,
-      "美股": 6
+      "A股": 24,
+      "港股": 1,
+      "美股": 2
     },
     "quotedByExchange": {
       "SSE": {
@@ -69,12 +69,12 @@
     },
     "latestQuoteTimeByExchange": {
       "SSE": {
-        "latestRetrievedAt": "2026-12-25T08:44:42.413Z",
+        "latestRetrievedAt": "2026-12-25T21:28:40.877Z",
         "latestSourceTimestamp": "2026-12-25T08:12:01.000Z",
         "latestMarketDate": "2026-12-25"
       },
       "SZSE": {
-        "latestRetrievedAt": "2026-12-25T08:45:11.673Z",
+        "latestRetrievedAt": "2026-12-25T21:29:12.056Z",
         "latestSourceTimestamp": "2026-12-25T07:34:57.000Z",
         "latestMarketDate": "2026-12-25"
       },
@@ -84,17 +84,17 @@
         "latestMarketDate": null
       },
       "HKEX": {
-        "latestRetrievedAt": "2026-12-25T08:45:47.793Z",
+        "latestRetrievedAt": "2026-12-25T21:28:07.256Z",
         "latestSourceTimestamp": "2026-12-24T04:08:49.000Z",
         "latestMarketDate": "2026-12-24"
       },
       "NASDAQ": {
-        "latestRetrievedAt": "2026-12-25T08:45:54.575Z",
+        "latestRetrievedAt": "2026-12-25T21:28:14.877Z",
         "latestSourceTimestamp": "2026-12-24T18:00:00.000Z",
         "latestMarketDate": "2026-12-24"
       },
       "NYSE": {
-        "latestRetrievedAt": "2026-12-25T08:44:20.453Z",
+        "latestRetrievedAt": "2026-12-25T21:28:17.748Z",
         "latestSourceTimestamp": "2026-12-24T18:00:00.000Z",
         "latestMarketDate": "2026-12-24"
       },
@@ -108,44 +108,44 @@
       "SSE": {
         "universe": 19,
         "attempted": 19,
-        "success": 19,
-        "failed": 0,
-        "successRate": 1.0,
+        "success": 13,
+        "failed": 6,
+        "successRate": 0.6842,
         "latestSourceTimestamp": "2026-12-25T08:12:01.000Z",
-        "latestRetrievedAt": "2026-12-25T08:44:42.413Z",
+        "latestRetrievedAt": "2026-12-25T21:28:40.877Z",
         "probeStatus": "available",
         "probeReason": null
       },
       "SZSE": {
         "universe": 28,
         "attempted": 28,
-        "success": 28,
-        "failed": 0,
-        "successRate": 1.0,
-        "latestSourceTimestamp": "2026-12-25T07:34:57.000Z",
-        "latestRetrievedAt": "2026-12-25T08:45:11.673Z",
+        "success": 11,
+        "failed": 17,
+        "successRate": 0.3929,
+        "latestSourceTimestamp": "2026-12-25T07:34:54.000Z",
+        "latestRetrievedAt": "2026-12-25T21:29:12.056Z",
         "probeStatus": "available",
         "probeReason": null
       },
       "HKEX": {
         "universe": 33,
         "attempted": 33,
-        "success": 33,
-        "failed": 0,
-        "successRate": 1.0,
-        "latestSourceTimestamp": "2026-12-24T04:08:49.000Z",
-        "latestRetrievedAt": "2026-12-25T08:45:47.793Z",
+        "success": 1,
+        "failed": 32,
+        "successRate": 0.0303,
+        "latestSourceTimestamp": "2026-12-24T04:08:48.000Z",
+        "latestRetrievedAt": "2026-12-25T21:28:07.256Z",
         "probeStatus": "available",
         "probeReason": null
       },
       "NASDAQ": {
         "universe": 50,
         "attempted": 50,
-        "success": 5,
-        "failed": 45,
-        "successRate": 0.1,
+        "success": 1,
+        "failed": 49,
+        "successRate": 0.02,
         "latestSourceTimestamp": "2026-12-24T18:00:00.000Z",
-        "latestRetrievedAt": "2026-12-25T08:45:54.575Z",
+        "latestRetrievedAt": "2026-12-25T21:28:14.877Z",
         "probeStatus": "available",
         "probeReason": null
       },
@@ -156,7 +156,7 @@
         "failed": 41,
         "successRate": 0.0238,
         "latestSourceTimestamp": "2026-12-24T18:00:00.000Z",
-        "latestRetrievedAt": "2026-12-25T08:44:20.453Z",
+        "latestRetrievedAt": "2026-12-25T21:28:17.748Z",
         "probeStatus": "available",
         "probeReason": null
       },
@@ -184,11 +184,23 @@
       }
     },
     "failureTypesByExchange": {
+      "SSE": {
+        "timeout": 6
+      },
+      "SZSE": {
+        "remote_disconnected": 15,
+        "http_502": 2
+      },
+      "HKEX": {
+        "http_502": 31,
+        "timeout": 1
+      },
       "NASDAQ": {
-        "http_502": 45
+        "remote_disconnected": 49
       },
       "NYSE": {
-        "http_502": 41
+        "http_502": 40,
+        "timeout": 1
       }
     }
   },
@@ -203,7 +215,7 @@
       "marketDate": "2026-12-24",
       "marketTime": "12:08:48 HKT",
       "sourceTimestamp": "2026-12-24T04:08:48.000Z",
-      "retrievedAt": "2026-12-25T08:44:16.243Z",
+      "retrievedAt": "2026-12-25T21:28:07.256Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/hk/00001.html",
       "prevClose": 64.0,
@@ -929,7 +941,7 @@
       "marketDate": "2026-12-24",
       "marketTime": "13:00:00 EST",
       "sourceTimestamp": "2026-12-24T18:00:00.000Z",
-      "retrievedAt": "2026-12-25T08:44:18.357Z",
+      "retrievedAt": "2026-12-25T21:28:14.877Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/us/AAPL.html",
       "prevClose": 342.43,
@@ -2029,7 +2041,7 @@
       "marketDate": "2026-12-24",
       "marketTime": "13:00:00 EST",
       "sourceTimestamp": "2026-12-24T18:00:00.000Z",
-      "retrievedAt": "2026-12-25T08:44:20.453Z",
+      "retrievedAt": "2026-12-25T21:28:17.748Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/us/ABBV.html",
       "prevClose": 290.74,
@@ -2953,7 +2965,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:58 CST",
       "sourceTimestamp": "2026-12-25T08:11:58.000Z",
-      "retrievedAt": "2026-12-25T08:44:11.864Z",
+      "retrievedAt": "2026-12-25T21:27:54.632Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh600028.html",
       "prevClose": 5.75,
@@ -2975,7 +2987,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:59 CST",
       "sourceTimestamp": "2026-12-25T08:11:59.000Z",
-      "retrievedAt": "2026-12-25T08:44:22.677Z",
+      "retrievedAt": "2026-12-25T21:28:20.506Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh600030.html",
       "prevClose": 25.09,
@@ -3041,7 +3053,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:45 CST",
       "sourceTimestamp": "2026-12-25T08:11:45.000Z",
-      "retrievedAt": "2026-12-25T08:44:24.977Z",
+      "retrievedAt": "2026-12-25T21:28:27.474Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh600309.html",
       "prevClose": 66.87,
@@ -3063,7 +3075,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:41 CST",
       "sourceTimestamp": "2026-12-25T08:11:41.000Z",
-      "retrievedAt": "2026-12-25T08:44:27.045Z",
+      "retrievedAt": "2026-12-25T21:28:28.828Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh600519.html",
       "prevClose": 1526.75,
@@ -3085,7 +3097,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:33 CST",
       "sourceTimestamp": "2026-12-25T08:11:33.000Z",
-      "retrievedAt": "2026-12-25T08:44:29.612Z",
+      "retrievedAt": "2026-12-25T21:28:30.130Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh600887.html",
       "prevClose": 33.75,
@@ -3107,7 +3119,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:36 CST",
       "sourceTimestamp": "2026-12-25T08:11:36.000Z",
-      "retrievedAt": "2026-12-25T08:44:29.514Z",
+      "retrievedAt": "2026-12-25T21:28:33.046Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh600900.html",
       "prevClose": 30.92,
@@ -3129,7 +3141,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:45 CST",
       "sourceTimestamp": "2026-12-25T08:11:45.000Z",
-      "retrievedAt": "2026-12-25T08:44:31.707Z",
+      "retrievedAt": "2026-12-25T21:28:32.919Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh600941.html",
       "prevClose": 104.27,
@@ -3151,7 +3163,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:12:01 CST",
       "sourceTimestamp": "2026-12-25T08:12:01.000Z",
-      "retrievedAt": "2026-12-25T08:44:31.720Z",
+      "retrievedAt": "2026-12-25T21:28:35.511Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh601012.html",
       "prevClose": 10.15,
@@ -3173,7 +3185,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:38 CST",
       "sourceTimestamp": "2026-12-25T08:11:38.000Z",
-      "retrievedAt": "2026-12-25T08:44:33.819Z",
+      "retrievedAt": "2026-12-25T21:28:35.590Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh601088.html",
       "prevClose": 51.37,
@@ -3195,7 +3207,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:50 CST",
       "sourceTimestamp": "2026-12-25T08:11:50.000Z",
-      "retrievedAt": "2026-12-25T08:44:33.812Z",
+      "retrievedAt": "2026-12-25T21:28:38.167Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh601166.html",
       "prevClose": 19.77,
@@ -3217,7 +3229,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:33 CST",
       "sourceTimestamp": "2026-12-25T08:11:33.000Z",
-      "retrievedAt": "2026-12-25T08:44:36.165Z",
+      "retrievedAt": "2026-12-25T21:28:38.275Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh601288.html",
       "prevClose": 7.53,
@@ -3239,7 +3251,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:35 CST",
       "sourceTimestamp": "2026-12-25T08:11:35.000Z",
-      "retrievedAt": "2026-12-25T08:44:35.955Z",
+      "retrievedAt": "2026-12-25T21:28:40.868Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh601318.html",
       "prevClose": 54.3,
@@ -3295,7 +3307,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "16:11:41 CST",
       "sourceTimestamp": "2026-12-25T08:11:41.000Z",
-      "retrievedAt": "2026-12-25T08:44:38.050Z",
+      "retrievedAt": "2026-12-25T21:28:40.877Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sh601398.html",
       "prevClose": 8.83,
@@ -3405,7 +3417,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:36 CST",
       "sourceTimestamp": "2026-12-25T07:34:36.000Z",
-      "retrievedAt": "2026-12-25T08:44:14.072Z",
+      "retrievedAt": "2026-12-25T21:28:04.573Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz000001.html",
       "prevClose": 12.06,
@@ -3427,7 +3439,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:36 CST",
       "sourceTimestamp": "2026-12-25T07:34:36.000Z",
-      "retrievedAt": "2026-12-25T08:44:42.682Z",
+      "retrievedAt": "2026-12-25T21:28:56.729Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz000002.html",
       "prevClose": 2.72,
@@ -3449,7 +3461,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:54 CST",
       "sourceTimestamp": "2026-12-25T07:34:54.000Z",
-      "retrievedAt": "2026-12-25T08:44:44.988Z",
+      "retrievedAt": "2026-12-25T21:28:57.112Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz000063.html",
       "prevClose": 27.59,
@@ -3471,7 +3483,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:06 CST",
       "sourceTimestamp": "2026-12-25T07:34:06.000Z",
-      "retrievedAt": "2026-12-25T08:44:44.961Z",
+      "retrievedAt": "2026-12-25T21:28:58.937Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz000100.html",
       "prevClose": 4.62,
@@ -3493,7 +3505,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:00 CST",
       "sourceTimestamp": "2026-12-25T07:34:00.000Z",
-      "retrievedAt": "2026-12-25T08:44:47.270Z",
+      "retrievedAt": "2026-12-25T21:28:59.403Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz000333.html",
       "prevClose": 94.32,
@@ -3515,7 +3527,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:12 CST",
       "sourceTimestamp": "2026-12-25T07:34:12.000Z",
-      "retrievedAt": "2026-12-25T08:44:47.076Z",
+      "retrievedAt": "2026-12-25T21:29:01.204Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz000651.html",
       "prevClose": 39.12,
@@ -3537,7 +3549,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:03 CST",
       "sourceTimestamp": "2026-12-25T07:34:03.000Z",
-      "retrievedAt": "2026-12-25T08:44:49.256Z",
+      "retrievedAt": "2026-12-25T21:29:01.683Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz000725.html",
       "prevClose": 4.24,
@@ -3559,7 +3571,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:42 CST",
       "sourceTimestamp": "2026-12-25T07:34:42.000Z",
-      "retrievedAt": "2026-12-25T08:44:49.368Z",
+      "retrievedAt": "2026-12-25T21:29:03.447Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz000858.html",
       "prevClose": 75.75,
@@ -3581,7 +3593,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:12 CST",
       "sourceTimestamp": "2026-12-25T07:34:12.000Z",
-      "retrievedAt": "2026-12-25T08:44:51.344Z",
+      "retrievedAt": "2026-12-25T21:29:04.203Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz002027.html",
       "prevClose": 5.6,
@@ -3845,7 +3857,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:42 CST",
       "sourceTimestamp": "2026-12-25T07:34:42.000Z",
-      "retrievedAt": "2026-12-25T08:45:04.349Z",
+      "retrievedAt": "2026-12-25T21:29:11.793Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz300033.html",
       "prevClose": 195.0,
@@ -3867,7 +3879,7 @@
       "marketDate": "2026-12-25",
       "marketTime": "15:34:45 CST",
       "sourceTimestamp": "2026-12-25T07:34:45.000Z",
-      "retrievedAt": "2026-12-25T08:45:05.059Z",
+      "retrievedAt": "2026-12-25T21:29:12.056Z",
       "source": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
       "sourceUrl": "https://quote.eastmoney.com/sz300059.html",
       "prevClose": 17.84,
@@ -4027,21 +4039,33 @@
     }
   },
   "collectionDiagnostics": {
-    "startedAt": "2026-12-25T08:44:09.447Z",
-    "lastAttemptAt": "2026-12-25T08:46:54.241Z",
-    "completedAt": "2026-12-25T08:46:54.241Z",
+    "startedAt": "2026-12-25T21:27:51.872Z",
+    "lastAttemptAt": "2026-12-25T21:30:48.160Z",
+    "completedAt": "2026-12-25T21:30:48.160Z",
     "provider": "东方财富公开行情接口（自动抓取；实时/延迟状态未获授权核验）",
     "status": "partial",
     "successfulExchangeProbes": 5,
-    "successfulQuoteUpdates": 86,
+    "successfulQuoteUpdates": 27,
     "attemptedQuoteRequests": 172,
-    "retainedPriorQuoteCount": 86,
+    "retainedPriorQuoteCount": 145,
     "failureTypesByExchange": {
+      "SSE": {
+        "timeout": 6
+      },
+      "SZSE": {
+        "remote_disconnected": 15,
+        "http_502": 2
+      },
+      "HKEX": {
+        "http_502": 31,
+        "timeout": 1
+      },
       "NASDAQ": {
-        "http_502": 45
+        "remote_disconnected": 49
       },
       "NYSE": {
-        "http_502": 41
+        "http_502": 40,
+        "timeout": 1
       }
     },
     "probeResults": {
@@ -4051,7 +4075,7 @@
       },
       "SZSE": {
         "status": "available",
-        "host": "push2.eastmoney.com"
+        "host": "82.push2.eastmoney.com"
       },
       "HKEX": {
         "status": "available",
@@ -4059,7 +4083,7 @@
       },
       "NASDAQ": {
         "status": "available",
-        "host": "push2.eastmoney.com"
+        "host": "82.push2.eastmoney.com"
       },
       "NYSE": {
         "status": "available",
@@ -4081,9 +4105,9 @@
   },
   "selectedHosts": {
     "SSE": "https://push2.eastmoney.com/api/qt/stock/get",
-    "SZSE": "https://push2.eastmoney.com/api/qt/stock/get",
+    "SZSE": "https://82.push2.eastmoney.com/api/qt/stock/get",
     "HKEX": "https://push2.eastmoney.com/api/qt/stock/get",
-    "NASDAQ": "https://push2.eastmoney.com/api/qt/stock/get",
+    "NASDAQ": "https://82.push2.eastmoney.com/api/qt/stock/get",
     "NYSE": "https://push2.eastmoney.com/api/qt/stock/get"
   },
   "probeResults": {
@@ -4093,7 +4117,7 @@
     },
     "SZSE": {
       "status": "available",
-      "host": "push2.eastmoney.com"
+      "host": "82.push2.eastmoney.com"
     },
     "HKEX": {
       "status": "available",
@@ -4101,7 +4125,7 @@
     },
     "NASDAQ": {
       "status": "available",
-      "host": "push2.eastmoney.com"
+      "host": "82.push2.eastmoney.com"
     },
     "NYSE": {
       "status": "available",
@@ -4116,5 +4140,5 @@
       "reason": "Eastmoney probe failed across all candidate hosts; independent provider required"
     }
   },
-  "lastAttemptAt": "2026-12-25T08:46:54.241Z"
+  "lastAttemptAt": "2026-12-25T21:30:48.160Z"
 }
